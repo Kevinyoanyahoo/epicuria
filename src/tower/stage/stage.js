@@ -514,12 +514,31 @@ export function createStage({ quality = 'medium' } = {}) {
       return;
     }
     if (dialogOpen() || sheetOpen() || introOpen()) return;
+    if (readBusy()) setBusy(false);
     const fn = t.kind === 'door' ? window.useDoor : window.useFurni;
     if (typeof fn !== 'function') return;
     try {
       fn(t.ref);
     } catch (err) {
       console.error('[scène 3D] action', err);
+    }
+    flushArrive();
+  }
+
+  // En 3D le joueur est déjà devant la porte ou l'objet : l'ancien « marche puis agis »
+  // n'a plus de déplacement à jouer, on déclenche donc l'arrivée tout de suite.
+  function flushArrive() {
+    const g = cur;
+    if (!g || !g.p) return;
+    if (Array.isArray(g.p.path)) g.p.path.length = 0;
+    if (typeof g.p.onArrive === 'function') {
+      const f = g.p.onArrive;
+      g.p.onArrive = null;
+      try {
+        f();
+      } catch (err) {
+        console.error('[scène 3D] arrivée', err);
+      }
     }
   }
 
@@ -603,7 +622,7 @@ export function createStage({ quality = 'medium' } = {}) {
         best = { kind: s.kind, ref: s.ref, label: s.act, name: s.name, ask: !!s.ask };
       }
     });
-    const same = target && best && target.kind === best.kind && target.ref === best.ref;
+    const same = target && best && target.kind === best.kind && target.ref === best.ref && target.label === best.label;
     if (same) return;
     target = best;
     if (target) {
