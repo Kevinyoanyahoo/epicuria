@@ -98,13 +98,13 @@ function createDistrict(handlers) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.dpr));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.1;
   renderer.shadowMap.enabled = shadows;
   renderer.shadowMap.type = level3d === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(new THREE.Color('#e0a071'), 90, 460);
-  const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 1600);
+  scene.fog = new THREE.Fog(new THREE.Color('#e8a878'), 70, 420);
+  const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 1600);
 
   /* ---------- lumière : soleil bas, ombres longues ---------- */
   const hemi = new THREE.HemisphereLight(0xffd2a6, 0x5a4636, 0.55);
@@ -148,8 +148,8 @@ function createDistrict(handlers) {
       if (near) fire(near);
     },
   });
-  controls.state.dist = window.innerWidth < 760 ? 3.2 : 3.7;
-  controls.state.pitch = 0.08;
+  controls.state.dist = window.innerWidth < 760 ? 4.3 : 4.9;
+  controls.state.pitch = 0.1;
 
   const hud = document.getElementById('twHud');
   const prevHud = hud ? hud.style.display : null;

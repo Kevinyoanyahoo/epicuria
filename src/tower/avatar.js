@@ -70,11 +70,11 @@ export function createAvatar({ name, level, look = {}, isSelf }) {
   const accs = Array.isArray(look.accs) ? look.accs : [];
   const has = (id) => accs.indexOf(id) >= 0;
 
-  const skinMat = mat(skin, { roughness: 0.72 });
+  const skinMat = mat(skin, { roughness: 0.62 });
   const hairMat = mat(hairCol, { roughness: 0.85 });
-  const topMat = mat(outfit, { roughness: 0.78 });
-  const secondMat = mat(outfit2, { roughness: 0.7 });
-  const pantMat = mat(pants, { roughness: 0.86 });
+  const topMat = mat(outfit, { roughness: 0.6 });
+  const secondMat = mat(outfit2, { roughness: 0.58 });
+  const pantMat = mat(pants, { roughness: 0.78 });
   const shoeMat = mat(SHOE, { roughness: 0.6 });
   const darkMat = mat('#2a2233', { roughness: 0.8 });
   const metalMat = mat('#d9c48a', { roughness: 0.32, metalness: 0.6 });
@@ -84,8 +84,8 @@ export function createAvatar({ name, level, look = {}, isSelf }) {
   [-0.105, 0.105].forEach((x) => {
     const pivot = new THREE.Group();
     pivot.position.set(x, 0.9, 0);
-    const leg = mesh(new THREE.CylinderGeometry(0.082, 0.07, 0.78, 7), skirt ? skinMat : pantMat);
-    leg.position.y = -0.39;
+    const leg = mesh(new THREE.CylinderGeometry(0.098, 0.082, 0.8, 8), skirt ? skinMat : pantMat);
+    leg.position.y = -0.4;
     pivot.add(leg);
     const shoeKind = look.shoes || 0;
     const shoe = mesh(
@@ -109,16 +109,23 @@ export function createAvatar({ name, level, look = {}, isSelf }) {
     sk.position.y = 0.71;
     body.add(sk);
   } else {
-    const hips = mesh(new THREE.CylinderGeometry(0.2, 0.185, 0.2, 9), pantMat);
-    hips.position.y = 0.92;
+    const hips = mesh(new THREE.CylinderGeometry(0.218, 0.202, 0.22, 10), pantMat);
+    hips.position.y = 0.93;
     body.add(hips);
   }
 
   /* ---------- buste ---------- */
+  // Silhouette d'action-aventure urbaine : épaules larges, taille marquée, membres pleins.
   const wide = top === 'boubou' || top === 'trench';
-  const torso = mesh(new THREE.CylinderGeometry(wide ? 0.26 : 0.235, wide ? 0.235 : 0.195, 0.6, 10), topMat);
-  torso.position.y = 1.28;
+  const torso = mesh(new THREE.CylinderGeometry(wide ? 0.3 : 0.272, wide ? 0.265 : 0.228, 0.62, 12), topMat);
+  torso.position.y = 1.29;
   body.add(torso);
+  [-1, 1].forEach((s) => {
+    const sh = mesh(new THREE.SphereGeometry(0.098, 10, 8), topMat);
+    sh.position.set(s * 0.25, 1.51, 0);
+    sh.scale.set(1.12, 0.78, 1);
+    body.add(sh);
+  });
 
   const collar = (kind) => {
     if (kind === 'turtleneck') {
@@ -171,8 +178,8 @@ export function createAvatar({ name, level, look = {}, isSelf }) {
     body.add(trim);
   }
 
-  const neck = mesh(new THREE.CylinderGeometry(0.062, 0.07, 0.1, 8), skinMat);
-  neck.position.y = 1.6;
+  const neck = mesh(new THREE.CylinderGeometry(0.074, 0.082, 0.11, 8), skinMat);
+  neck.position.y = 1.61;
   body.add(neck);
 
   /* ---------- bras ---------- */
@@ -180,11 +187,11 @@ export function createAvatar({ name, level, look = {}, isSelf }) {
   const sleeves = top === 'shirt' || top === 'blouse' || top === 'polo' ? secondMat : topMat;
   [-1, 1].forEach((side) => {
     const pivot = new THREE.Group();
-    pivot.position.set(side * 0.245, 1.5, 0);
-    const sleeve = mesh(new THREE.CylinderGeometry(0.062, 0.055, 0.56, 7), sleeves);
+    pivot.position.set(side * 0.268, 1.5, 0);
+    const sleeve = mesh(new THREE.CylinderGeometry(0.074, 0.062, 0.56, 8), sleeves);
     sleeve.position.y = -0.28;
     pivot.add(sleeve);
-    const hand = mesh(new THREE.SphereGeometry(0.062, 8, 6), skinMat);
+    const hand = mesh(new THREE.SphereGeometry(0.068, 8, 6), skinMat);
     hand.position.y = -0.6;
     pivot.add(hand);
     if (side > 0 && has('watch')) {
@@ -199,7 +206,7 @@ export function createAvatar({ name, level, look = {}, isSelf }) {
 
   /* ---------- tête ---------- */
   const headGroup = new THREE.Group();
-  headGroup.position.y = 1.78;
+  headGroup.position.y = 1.8;
   body.add(headGroup);
 
   const face = look.face || 0;

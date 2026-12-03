@@ -3,13 +3,17 @@ import { ROOM } from './config.js';
 import { box, at, mat, floorTexture, chair, sofa, plant, fountain, counter, bookshelf, roundTable, coffeeBar, bigScreen, wallSign, rug, floatingLabel, deskParts, chairParts, instanced } from './props.js';
 import { waxRug, wallArt, waxCushion } from './decor.js';
 import { openPanel, toast } from './game.js';
+import { buildOffice } from './floorOffice.js';
 
-// Contenu des trois étages livrés + étage générique « en construction ».
+// Hall, cafétéria, bureaux aménagés et étages encore en chantier.
 export function buildContent(floor, quality) {
   const group = new THREE.Group();
   const colliders = [];
   const interactables = [];
   const kind = floor.kind;
+
+  // Étages de travail : bureau 3D aux couleurs de l'employeur du joueur.
+  if (kind === 'office') return buildOffice(floor, quality);
 
   const floorKind = kind === 'ground' ? 'stone' : kind === 'juniors' ? 'carpet' : kind === 'cafeteria' ? 'wood' : 'concrete';
   const floorMesh = new THREE.Mesh(

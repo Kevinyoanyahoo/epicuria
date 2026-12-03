@@ -128,7 +128,7 @@ export function createStage({ quality = 'medium' } = {}) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#1a1226');
-  const camera = new THREE.PerspectiveCamera(58, 1, 0.08, 220);
+  const camera = new THREE.PerspectiveCamera(56, 1, 0.08, 220);
 
   const hemi = new THREE.HemisphereLight(0xffe0c0, 0x6a5540, 1.15);
   const amb = new THREE.AmbientLight(0xfff0dd, 0.65);
@@ -258,7 +258,8 @@ export function createStage({ quality = 'medium' } = {}) {
     document.addEventListener('pointerup', onUp, true);
     document.addEventListener('pointercancel', onUp, true);
     inp.state.yaw = 0;
-    inp.state.pitch = 0.26;
+    inp.state.pitch = 0.2;
+    inp.state.dist = 9.4;
     let seen = false;
     try {
       seen = localStorage.getItem('epicuria.ctrl3d') === '1';
@@ -439,11 +440,11 @@ export function createStage({ quality = 'medium' } = {}) {
 
   /* ---------- caméra 3e personne ---------- */
   function clampInside(R, v) {
-    const hw = (R.w * T) / 2 - 0.5;
-    const hd = (R.h * T) / 2 - 0.5;
+    const hw = (R.w * T) / 2 - 0.32;
+    const hd = (R.h * T) / 2 - 0.32;
     v.x = Math.max(-hw, Math.min(hw, v.x));
     v.z = Math.max(-hd, Math.min(hd, v.z));
-    v.y = Math.max(0.85, Math.min(3.1, v.y));
+    v.y = Math.max(0.85, Math.min(3.18, v.y));
     return v;
   }
 
@@ -465,13 +466,14 @@ export function createStage({ quality = 'medium' } = {}) {
       const l = Math.hypot(dx, dz) || 1;
       dx /= l;
       dz /= l;
-      camGoal.set(mx - dz * 3.1, 2.3, mz + dx * 3.1);
-      focusGoal.set(mx, 1.3, mz);
+      // Plan de dialogue large : les deux personnages et le décor restent lisibles.
+      camGoal.set(mx - dz * 5.6, 2.9, mz + dx * 5.6);
+      focusGoal.set(mx, 1.35, mz);
     } else {
       const st = inp.state;
       const cp = Math.cos(st.pitch);
       camGoal.set(px + Math.sin(st.yaw) * st.dist * cp, 1.1 + Math.sin(st.pitch) * st.dist, pz + Math.cos(st.yaw) * st.dist * cp);
-      focusGoal.set(px, 1.25, pz);
+      focusGoal.set(px, 1.35, pz);
     }
     clampInside(R, camGoal);
     camera.position.lerp(camGoal, k);

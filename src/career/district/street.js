@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { billboardTexture, riverTexture } from '../../tower/cityArt.js';
+import { billboardTexture, riverTexture, paintedFacade } from '../../tower/cityArt.js';
 import { glowSprite, glowTexture } from '../../tower/lux.js';
 import { surface } from '../../tower/assets.js';
 
@@ -11,9 +11,9 @@ const SHIRTS = ['#e05a4a', '#3f8fb5', '#e0b64a', '#7a5ea8', '#4a9c72', '#d98a4a'
 export function buildStreet({ quality, assets, models }) {
   const level = (quality && quality.level) || 'medium';
   const dens = level === 'low' ? 0.34 : level === 'medium' ? 0.68 : 1;
-  const carCount = Math.max(4, Math.round(24 * dens));
-  const pedCount = Math.max(6, Math.round(36 * dens));
-  const treeCount = Math.max(6, Math.round(16 * dens));
+  const carCount = Math.max(8, Math.round(34 * dens));
+  const pedCount = Math.max(10, Math.round(48 * dens));
+  const treeCount = Math.max(9, Math.round(21 * dens));
   const group = new THREE.Group();
   const rnd = (() => {
     let s = 1337;
@@ -146,10 +146,19 @@ export function buildStreet({ quality, assets, models }) {
   ];
   for (let i = 0; i < treeCount; i++) {
     const palm = i % 2 === 0;
-    const ang = (i / treeCount) * Math.PI * 2 + 0.5;
-    const rad = 31 + rnd() * 9;
-    const x = Math.cos(ang) * rad;
-    const z = Math.sin(ang) * rad;
+    let x;
+    let z;
+    if (i % 3 === 0) {
+      // Rangée de palmiers le long du boulevard : la rue a une colonne vertébrale.
+      const side = i % 6 === 0 ? -50.6 : -77.4;
+      x = -120 + Math.floor(i / 3) * 42 + (rnd() - 0.5) * 5;
+      z = side;
+    } else {
+      const ang = (i / treeCount) * Math.PI * 2 + 0.5;
+      const rad = 31 + rnd() * 9;
+      x = Math.cos(ang) * rad;
+      z = Math.sin(ang) * rad;
+    }
     const tree = new THREE.Group();
     // Modèle GLB (Quaternius) s'il a été déposé dans public/assets/models/.
     const glb = palm ? models && models.palm : models && models.mango;
@@ -170,21 +179,26 @@ export function buildStreet({ quality, assets, models }) {
       trees.push(tree);
       return;
     }
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.5, palm ? 9 : 5, 6), trunkMat);
-    trunk.position.y = palm ? 4.5 : 2.5;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(palm ? 0.26 : 0.32, palm ? 0.52 : 0.5, palm ? 10.5 : 5, palm ? 7 : 6), trunkMat);
+    trunk.position.y = palm ? 5.25 : 2.5;
     trunk.castShadow = true;
     tree.add(trunk);
     const crown = new THREE.Group();
-    crown.position.y = palm ? 9 : 5;
+    crown.position.y = palm ? 10.5 : 5;
     if (palm) {
-      for (let k = 0; k < 6; k++) {
-        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.9, 5.4, 4), leafMats[k % 2]);
-        const a = (k / 6) * Math.PI * 2;
-        leaf.position.set(Math.cos(a) * 1.9, 0.3, Math.sin(a) * 1.9);
-        leaf.rotation.z = Math.cos(a) * 1.05;
-        leaf.rotation.x = Math.sin(a) * 1.05;
+      for (let k = 0; k < 9; k++) {
+        const len = 4.4 + (k % 3) * 0.7;
+        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.62, len, 4), leafMats[k % 2]);
+        const a = (k / 9) * Math.PI * 2;
+        const droop = k % 2 === 0 ? 1.16 : 0.86;
+        leaf.position.set(Math.cos(a) * 1.5, 0.35 + (k % 2) * 0.26, Math.sin(a) * 1.5);
+        leaf.rotation.z = Math.cos(a) * droop;
+        leaf.rotation.x = Math.sin(a) * droop;
         crown.add(leaf);
       }
+      const nut = new THREE.Mesh(new THREE.SphereGeometry(0.44, 8, 6), leafMats[0]);
+      nut.position.y = -0.1;
+      crown.add(nut);
     } else {
       [[0, 0.6, 0], [1.1, 0, 0.6], [-1.1, -0.2, -0.4]].forEach(([ox, oy, oz], k) => {
         const ball = new THREE.Mesh(new THREE.SphereGeometry(1.9 - k * 0.25, 8, 6), leafMats[k % 2]);
@@ -285,6 +299,116 @@ export function buildStreet({ quality, assets, models }) {
   shimmer.position.set(-40, 0.12, -215);
   group.add(shimmer);
 
+  /* ---------- fronts d'immeubles : la ville continue derrière le boulevard ---------- */
+  const blockCount = level === 'low' ? 9 : level === 'medium' ? 15 : 22;
+  for (let i = 0; i < blockCount; i++) {
+    const far = i % 4 !== 0;
+    const x = far
+      ? -150 + (i / Math.max(1, blockCount - 1)) * 300 + (rnd() - 0.5) * 7
+      : (i % 8 === 0 ? 1 : -1) * (58 + rnd() * 40);
+    const z = far ? -92 - rnd() * 26 : -34 + rnd() * 66;
+    const w = 12 + rnd() * 15;
+    const h = far ? 10 + rnd() * 24 + (rnd() > 0.84 ? 14 : 0) : 8 + rnd() * 12;
+    const d = 12 + rnd() * 10;
+    // Une texture peinte par immeuble, répétée à l'échelle de la façade.
+    const facadeTex = paintedFacade({
+      seed: 11 + i * 7,
+      style: i % 3 === 0 ? 'residential' : i % 3 === 1 ? 'tower' : 'office',
+      base: ['#5a4a44', '#3f4652', '#6b5540', '#4a4238'][i % 4],
+      lit: '#ffcf92',
+      dark: '#1a1620',
+    });
+    facadeTex.wrapS = THREE.RepeatWrapping;
+    facadeTex.wrapT = THREE.RepeatWrapping;
+    facadeTex.repeat.set(Math.max(1, Math.round(w / 9)), Math.max(1, Math.round(h / 13)));
+    const facade = new THREE.MeshStandardMaterial({ map: facadeTex, roughness: 0.92, metalness: 0.04 });
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), facade);
+    b.position.set(x, h / 2, z);
+    b.castShadow = level === 'high' && far;
+    b.receiveShadow = true;
+    group.add(b);
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(w + 0.7, 0.55, d + 0.7), facade);
+    crown.position.set(x, h + 0.27, z);
+    group.add(crown);
+    if (rnd() > 0.5) {
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 5 + rnd() * 7, 4), metalMat);
+      mast.position.set(x + (rnd() - 0.5) * w * 0.5, h + 3.2, z + (rnd() - 0.5) * d * 0.5);
+      group.add(mast);
+      const beacon = glowSprite('#ff6a5a', 2.8, 0.3);
+      beacon.position.set(mast.position.x, h + 6.6, mast.position.z);
+      group.add(beacon);
+    }
+  }
+
+  /* ---------- voitures garées le long des trottoirs ---------- */
+  const parkCount = level === 'low' ? 3 : level === 'medium' ? 6 : 9;
+  const parkedCars = [];
+  for (let i = 0; i < parkCount; i++) {
+    parkedCars.push({
+      x: -112 + i * 27 + (rnd() - 0.5) * 9,
+      z: i % 2 === 0 ? -52.6 : -75.4,
+      dir: i % 2 === 0 ? 1 : -1,
+      color: CAR_COLORS[Math.floor(rnd() * CAR_COLORS.length)],
+      tall: rnd() > 0.82,
+    });
+  }
+  const parkChassis = new THREE.InstancedMesh(chassisGeo, paintMat, parkedCars.length);
+  const parkCabins = new THREE.InstancedMesh(cabinGeo, glassCarMat, parkedCars.length);
+  const parkRoofs = new THREE.InstancedMesh(roofGeo, paintMat, parkedCars.length);
+  const parkWheels = new THREE.InstancedMesh(wheelGeo, tyreMat, parkedCars.length * 4);
+  const pm = new THREE.Matrix4();
+  const pq = new THREE.Quaternion();
+  const pe = new THREE.Euler();
+  const pv = new THREE.Vector3();
+  const ps = new THREE.Vector3();
+  parkedCars.forEach((c, i) => {
+    const yaw = c.dir > 0 ? 0 : Math.PI;
+    const tall = c.tall ? 1.28 : 1;
+    pq.setFromEuler(pe.set(0, yaw, 0));
+    parkChassis.setMatrixAt(i, pm.compose(pv.set(c.x, 0.72, c.z), pq, ps.set(1, tall, 1)));
+    parkCabins.setMatrixAt(i, pm.compose(pv.set(c.x - c.dir * 0.18, 0.72 + 0.62 * tall, c.z), pq, ps.set(1, c.tall ? 1.35 : 1, 1)));
+    parkRoofs.setMatrixAt(i, pm.compose(pv.set(c.x - c.dir * 0.2, 0.72 + (c.tall ? 1.32 : 1), c.z), pq, ps.set(1, 1, 1)));
+    parkChassis.setColorAt(i, col.set(c.color));
+    parkRoofs.setColorAt(i, col.set(c.color));
+    [
+      [1.45, 0.92],
+      [1.45, -0.92],
+      [-1.45, 0.92],
+      [-1.45, -0.92],
+    ].forEach(([ox, oz], k) => {
+      parkWheels.setMatrixAt(i * 4 + k, pm.compose(pv.set(c.x + ox * c.dir, 0.36, c.z + oz), pq, ps.set(1, 1, 1)));
+    });
+  });
+  [parkChassis, parkCabins, parkRoofs, parkWheels].forEach((m) => {
+    m.instanceMatrix.needsUpdate = true;
+    m.castShadow = level !== 'low';
+    group.add(m);
+  });
+
+  /* ---------- passage piéton et feux : le carrefour vit ---------- */
+  const zebra = new THREE.InstancedMesh(new THREE.BoxGeometry(3, 0.05, 0.55), new THREE.MeshBasicMaterial({ color: '#f2e6c8' }), 11);
+  for (let i = 0; i < 11; i++) zebra.setMatrixAt(i, dm.makeTranslation(0, 0.07, -55.6 - i * 1.7));
+  zebra.instanceMatrix.needsUpdate = true;
+  zebra.frustumCulled = false;
+  group.add(zebra);
+  [
+    [-46, -52.4, '#ff5a4a'],
+    [46, -75.6, '#5ce08a'],
+  ].forEach(([x, z, c]) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 4.2, 5), metalMat);
+    post.position.set(x, 2.1, z);
+    group.add(post);
+    const boxHead = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.1, 0.36), metalMat);
+    boxHead.position.set(x, 4.4, z);
+    group.add(boxHead);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), new THREE.MeshBasicMaterial({ color: c }));
+    lamp.position.set(x, 4.72, z + 0.2);
+    group.add(lamp);
+    const halo = glowSprite(c, 2.2, 0.35);
+    halo.position.set(x, 4.72, z + 0.24);
+    group.add(halo);
+  });
+
   /* ---------- animation ---------- */
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -306,7 +430,9 @@ export function buildStreet({ quality, assets, models }) {
       const yaw = c.dir > 0 ? 0 : Math.PI;
       const h = c.tall ? 1.28 : 1;
       const bob = Math.sin(t * 5.5 + c.bob) * 0.012;
-      q.setFromEuler(eul.set(0, yaw, 0));
+      // Roulis de caisse : la voiture plonge au freinage et s'assoit en accélération.
+      const roll = Math.max(-0.05, Math.min(0.05, (c.target - c.speed) * 0.018 + Math.sin(t * 2.6 + c.bob) * 0.007));
+      q.setFromEuler(eul.set(0, yaw, roll));
       pos.set(c.x, 0.72 + bob, c.z);
       m4.compose(pos, q, scl.set(1, h, 1));
       chassis.setMatrixAt(i, m4);

@@ -9,10 +9,10 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 const GradeShader = {
   uniforms: {
     tDiffuse: { value: null },
-    uWarm: { value: 0.62 },
+    uWarm: { value: 0.68 },
     uVignette: { value: 0.36 },
-    uSat: { value: 1.14 },
-    uContrast: { value: 1.07 },
+    uSat: { value: 1.18 },
+    uContrast: { value: 1.1 },
   },
   vertexShader: `varying vec2 vUv;
     void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
@@ -50,7 +50,7 @@ export function createPostFX({ renderer, scene, camera, quality }) {
   }
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), level === 'high' ? 0.4 : 0.3, 0.72, 0.84);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), level === 'high' ? 0.46 : 0.34, 0.74, 0.82);
   composer.addPass(bloom);
   composer.addPass(new ShaderPass(GradeShader));
   composer.addPass(new OutputPass());

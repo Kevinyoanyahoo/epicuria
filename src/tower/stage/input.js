@@ -30,7 +30,8 @@ export function createStageInput({ onInteract } = {}) {
   document.body.appendChild(joy);
   const knob = joy.firstElementChild;
 
-  const state = { yaw: 0, pitch: 0.24, dist: 6.6, joy: { x: 0, y: 0 }, run: false };
+  // Cadrage large : on voit le personnage, ses interlocuteurs et la salle entière.
+  const state = { yaw: 0, pitch: 0.2, dist: 9.4, joy: { x: 0, y: 0 }, run: false };
   const keys = new Set();
   let joyId = null;
   let joyOrigin = null;
@@ -93,7 +94,7 @@ export function createStageInput({ onInteract } = {}) {
       if (touchPts.size >= 2) {
         const [a, b] = [...touchPts.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (pinch > 0) state.dist = Math.max(3.2, Math.min(11, state.dist - (d - pinch) * 0.03));
+        if (pinch > 0) state.dist = Math.max(4.4, Math.min(14, state.dist - (d - pinch) * 0.03));
         pinch = d;
         return;
       }
@@ -137,7 +138,7 @@ export function createStageInput({ onInteract } = {}) {
 
   const onWheel = (e) => {
     if (ui(e.target)) return;
-    state.dist = Math.max(3.2, Math.min(11, state.dist + Math.sign(e.deltaY) * 0.55));
+    state.dist = Math.max(4.4, Math.min(14, state.dist + Math.sign(e.deltaY) * 0.6));
   };
 
   // Clic droit maintenu : on tourne la caméra sans ouvrir le menu du navigateur.
