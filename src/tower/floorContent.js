@@ -1,0 +1,132 @@
+import * as THREE from 'three';
+import { ROOM } from './config.js';
+import { box, at, mat, floorTexture, desk, chair, sofa, plant, fountain, counter, bookshelf, roundTable, coffeeBar, bigScreen, wallSign, rug, person, floatingLabel, deskParts, chairParts, instanced } from './props.js';
+import { openPanel, toast } from './game.js';
+
+// Contenu des trois étages livrés + étage générique « en construction ».
+export function buildContent(floor, quality) {
+  const group = new THREE.Group();
+  const colliders = [];
+  const interactables = [];
+  const kind = floor.kind;
+
+  const floorKind = kind === 'ground' ? 'stone' : kind === 'juniors' ? 'carpet' : kind === 'cafeteria' ? 'wood' : 'concrete';
+  const floorMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(ROOM.w, ROOM.d),
+    mat('#ffffff', { map: floorTexture(floorKind) })
+  );
+  floorMesh.rotation.x = -Math.PI / 2;
+  floorMesh.position.y = 0.01;
+  group.add(floorMesh);
+
+  const add = (obj, x, z, ry = 0, collider) => {
+    at(obj, x, 0, z, ry);
+    group.add(obj);
+    if (collider) colliders.push({ x, z, w: collider[0], d: collider[1] });
+    return obj;
+  };
+  const interact = (x, z, label, action, r = 2.3) => interactables.push({ x, z, r, label, action });
+
+  if (kind === 'ground') {
+    add(counter(7), -8.5, 7.4, 0, [7.4, 1.6]);
+    add(sofa('#7a2846'), 9.6, 7.4, Math.PI, [2.6, 1.2]);
+    add(sofa('#2f6f7a'), 9.6, 4.4, 0, [2.6, 1.2]);
+    add(roundTable('#e6d9bd'), 9.6, 5.9, 0, [1.8, 1.8]);
+    add(fountain(), 13, -7.6, 0, [3.8, 3.8]);
+    add(plant(1.1), -15.4, -10.4, 0, [0.8, 0.8]);
+    add(plant(1.1), 15.4, -10.4, 0, [0.8, 0.8]);
+    add(plant(1), -15.4, 10.4, 0, [0.8, 0.8]);
+    add(rug(9, 6, '#4a2a52'), 0, 6.4, 0);
+
+    const screen = bigScreen('EPICURIA · ACTUALITÉS', [
+      'Les appels d’offres du continent sont ouverts',
+      'Nouveaux savoirs disponibles à la bibliothèque',
+      'La tour recrute à tous les étages',
+    ]);
+    screen.position.set(0, 2.3, -ROOM.d / 2 + 0.25);
+    group.add(screen);
+
+    const welcome = wallSign('EPICURIA', 'Tour du quartier d’affaires', 4.2, 2);
+    welcome.position.set(-ROOM.w / 2 + 0.22, 2.6, -4);
+    welcome.rotation.y = Math.PI / 2;
+    group.add(welcome);
+
+    interact(-8.5, 5.6, 'Comptoir d’accueil · ton profil', () => openPanel('panelProfile'));
+    interact(0, -ROOM.d / 2 + 1.6, 'Écran des actualités', () => openPanel('panelAfrique'), 3);
+    interact(9.6, 5.9, 'Joueurs connectés', () => openPanel('panelOnline'));
+    interact(13, -5.4, 'Fontaine · souffler un instant', () => toast('Un instant de calme avant le prochain dossier.'), 2);
+    return { group, colliders, interactables, spawn: { x: 0, z: 6.2, rot: Math.PI } };
+  }
+
+  if (kind === 'juniors') {
+    const spots = [[-9.5, -7], [9.5, -7], [-9.5, 7], [9.5, 7]];
+    const deskPlaces = [];
+    const chairPlaces = [];
+    spots.forEach(([cx, cz]) => {
+      [-1.1, 1.1].forEach((ox) => {
+        [-0.9, 0.9].forEach((oz) => {
+          const ry = oz > 0 ? Math.PI : 0;
+          deskPlaces.push({ x: cx + ox, z: cz + oz, ry });
+          chairPlaces.push({ x: cx + ox, z: cz + oz + (oz > 0 ? 0.85 : -0.85), ry });
+        });
+      });
+      colliders.push({ x: cx, z: cz, w: 4.6, d: 3.8 });
+    });
+    group.add(instanced(deskParts(), deskPlaces));
+    group.add(instanced(chairParts(), chairPlaces));
+
+    const board = wallSign('Missions', 'Tableau d’affectation', 4.6, 2.3);
+    board.position.set(-ROOM.w / 2 + 0.24, 2.35, -1.5);
+    board.rotation.y = Math.PI / 2;
+    group.add(board);
+
+    const coach = person('#1f8f5a', '#a0663b');
+    coach.rotation.y = -0.8;
+    add(coach, 11.5, -8.4, -0.8, [0.9, 0.9]);
+    const tag = floatingLabel('Coach Ama');
+    tag.position.set(11.5, 2.5, -8.4);
+    group.add(tag);
+
+    add(plant(1.2), -15.4, 10.2, 0, [0.8, 0.8]);
+    add(plant(1.2), 15.4, 10.2, 0, [0.8, 0.8]);
+    add(rug(8, 5, '#2f3a63'), 0, 8.6, 0);
+
+    interact(-ROOM.w / 2 + 1.8, -1.5, 'Tableau des missions', () => openPanel('panelMissions'), 2.6);
+    interact(11.5, -7.2, 'Parler au coach', () => toast('Coach Ama : « Commence par les missions courtes, puis négocie un appui plus long. »'), 2.4);
+    return { group, colliders, interactables, spawn: { x: 0, z: 6.2, rot: Math.PI } };
+  }
+
+  if (kind === 'cafeteria') {
+    add(coffeeBar(), 12.6, 0, Math.PI / 2, [1.6, 4.8]);
+    add(roundTable('#efe2c6'), -7, 6.4, 0, [2, 2]);
+    add(roundTable('#efe2c6'), -7, -6.4, 0, [2, 2]);
+    add(roundTable('#efe2c6'), 4, -8.4, 0, [2, 2]);
+    [[-7, 8.4], [-7, 4.4], [-7, -8.4], [-7, -4.4]].forEach(([x, z]) => add(chair('#8a5a36'), x, z, z > 0 ? 0 : Math.PI));
+    [4, -4].forEach((z) => add(bookshelf(), -ROOM.w / 2 + 0.9, z, 0, [1, 3.6]));
+    add(rug(9, 7, '#3d3358'), 6, 6.5, 0);
+    add(plant(1.1), 15.4, 10.2, 0, [0.8, 0.8]);
+    add(plant(1.1), -15.4, 10.2, 0, [0.8, 0.8]);
+
+    interact(11.2, 0, 'Bar à café', () => openPanel('panelShop'), 2.6);
+    interact(-ROOM.w / 2 + 2.4, 4, 'Étagères · savoirs', () => openPanel('panelSavoirs'), 2.8);
+    interact(6, 6.5, 'Tables de la cafétéria', () => toast('Pause café : les idées repartent mieux après.'), 2);
+    return { group, colliders, interactables, spawn: { x: 0, z: 6.2, rot: Math.PI } };
+  }
+
+  // Étages non livrés : coque brute + chantier.
+  const sign = wallSign('En construction', 'Livraison prochaine', 7, 3.2);
+  sign.position.set(0, 2.5, -ROOM.d / 2 + 0.3);
+  group.add(sign);
+  for (let i = 0; i < 5; i++) {
+    const crate = add(box(1.2, 1, 1.2, '#8a7a5a'), -10 + i * 4.5, -6.5 + (i % 2) * 2.2, 0, [1.2, 1.2]);
+    crate.position.y = 0.5;
+  }
+  [[-9, 0], [9, 0]].forEach(([x, z]) => {
+    const post = add(box(0.18, 4, 0.18, '#7a6a4a'), x, z, 0, [0.4, 0.4]);
+    post.position.y = 2;
+    const beam = add(box(4, 0.16, 0.18, '#7a6a4a'), x + 2, z, 0);
+    beam.position.y = 3.4;
+  });
+  interact(0, -ROOM.d / 2 + 2.4, 'Chantier', () => toast('Cet étage arrive dans un prochain lot.'), 3);
+  return { group, colliders, interactables, spawn: { x: 0, z: 6.2, rot: Math.PI } };
+}

@@ -1,0 +1,530 @@
+import * as THREE from 'three';
+import { detectQuality } from './quality.js';
+import { ROOM, floorById, roomSlug, floorUnlocked } from './config.js';
+import { createEnvironment, FOG_DAY, FOG_NIGHT } from './environment.js';
+import { buildShell } from './floorShell.js';
+import { buildContent } from './floorContent.js';
+import { createAvatar } from './avatar.js';
+import { createControls } from './controls.js';
+import { createElevator } from './elevator.js';
+import { createHud } from './ui.js';
+import { createNet } from './net.js';
+import { ding } from './sound.js';
+import { level, credits, playerName, city, look, toast } from './game.js';
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const hexColor = (v, d) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d);
+const safeLook = (lk) => ({
+  skin: hexColor(lk && lk.skin, '#c98c5c'),
+  hair: hexColor(lk && lk.hair, '#1c1410'),
+  outfit: hexColor(lk && lk.outfit, '#2a5bd7'),
+  female: !!(lk && lk.female),
+});
+function lerpAngle(a, b, t) {
+  let d = (b - a) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return a + d * t;
+}
+
+export async function mountTower() {
+  const quality = detectQuality();
+  const player = { x: 0, z: 6.2, rot: Math.PI };
+  const peers = new Map();
+  const cityName = city();
+  let current = 0;
+  let currentRoom = roomSlug(cityName, 0);
+  let shell = null;
+  let content = null;
+  let colliders = [];
+  let interactables = [];
+  let near = null;
+  let moving = false;
+  let disposed = false;
+  let room = null;
+  let uid = null;
+
+  const hud = createHud({
+    onElevator: () => openLift(),
+    onTop: () => toggleTop(),
+    onFull: () => toggleFull(),
+    onExit: () => dispose(),
+    onInteract: () => doInteract(),
+  });
+  hud.closeDoors();
+  const canvas = hud.canvas;
+
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.antialias, powerPreference: 'high-performance' });
+  } catch (e) {
+    hud.dispose();
+    throw e;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.dpr));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.02;
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(FOG_DAY.clone(), 75, quality.fogFar);
+
+  const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 1600);
+
+  const ambient = new THREE.AmbientLight(0xffe6c8, 0.7);
+  const hemi = new THREE.HemisphereLight(0xffc39a, 0x2a2148, 0.6);
+  const sunLight = new THREE.DirectionalLight(0xffd0a0, 1.4);
+  sunLight.position.set(30, 60, 40);
+  const fill = new THREE.PointLight(0xffd9a8, 0.6, 48, 2);
+  fill.position.set(0, ROOM.h - 0.6, 0);
+  scene.add(ambient, hemi, sunLight, fill);
+
+  const env = createEnvironment(quality);
+  scene.add(env.group);
+
+  // Le jeu classique est mis en pause : plus de rendu 2D ni de présence concurrente.
+  const sGame = document.getElementById('sGame');
+  const wasOn = !!(sGame && sGame.classList.contains('on'));
+  if (sGame) sGame.classList.remove('on');
+  const prevOverflow = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
+
+  const controls = createControls(canvas, { onInteract: () => doInteract(), onElevator: () => openLift() });
+  hud.root.appendChild(controls.joyEl);
+  canvas.tabIndex = 0;
+
+  const me = createAvatar({ name: playerName(), level: level(), look: look(), isSelf: true });
+  scene.add(me.group);
+
+  const lift = createElevator({ onGo: (id) => goTo(id) });
+  window.__twLevel = () => level();
+
+  const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+
+  /* ---------- étages ---------- */
+  function buildFloor(id) {
+    if (shell) scene.remove(shell.group);
+    if (content) scene.remove(content.group);
+    const floor = floorById(id);
+    shell = buildShell(quality);
+    content = buildContent(floor, quality);
+    scene.add(shell.group, content.group);
+    colliders = shell.colliders.concat(content.colliders);
+    interactables = content.interactables.concat([
+      { x: 0, z: ROOM.core / 2 + 1.5, r: 2.7, label: 'Ascenseur · 22 étages', action: () => openLift() },
+    ]);
+    player.x = content.spawn.x;
+    player.z = content.spawn.z;
+    player.rot = content.spawn.rot;
+    controls.state.yaw = 0;
+    controls.state.pitch = 0.2;
+    current = id;
+    currentRoom = roomSlug(cityName, id);
+    const ceiling = shell.group.getObjectByName('ceiling');
+    if (ceiling) ceiling.visible = !controls.state.topdown;
+    me.group.position.set(player.x, 0, player.z);
+    me.group.rotation.y = player.rot;
+    peers.forEach((e) => {
+      scene.remove(e.av.group);
+      e.av.dispose();
+    });
+    peers.clear();
+    hud.setStats({ floor, lv: level(), cr: credits(), room: currentRoom });
+  }
+
+  async function goTo(id) {
+    if (moving || id === current) return;
+    const floor = floorById(id);
+    if (!floorUnlocked(floor, level())) {
+      toast(`Niveau ${floor.req} requis pour cet étage`);
+      return;
+    }
+    moving = true;
+    ding(false);
+    hud.closeDoors();
+    await wait(440);
+    buildFloor(id);
+    net.tick(true);
+    await wait(150);
+    hud.openDoors();
+    ding(true);
+    moving = false;
+  }
+
+  function openLift() {
+    lift.open(current, level());
+  }
+
+  function toggleTop() {
+    controls.state.topdown = !controls.state.topdown;
+    hud.setTop(controls.state.topdown);
+    const ceiling = shell && shell.group.getObjectByName('ceiling');
+    if (ceiling) ceiling.visible = !controls.state.topdown;
+  }
+
+  function toggleFull() {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen();
+    } catch (e) {}
+  }
+
+  /* ---------- réseau (actor Room, un salon par ville et par étage) ---------- */
+  function onPeers(list) {
+    if (disposed) return;
+    const now = performance.now();
+    list.forEach((p) => {
+      if (!p || p.isMe || !p.presence) return;
+      const pr = p.presence;
+      if (pr.rm !== currentRoom || !pr.nm || typeof pr.tx !== 'number' || typeof pr.tz !== 'number') return;
+      let e = peers.get(p.peer);
+      if (!e) {
+        const av = createAvatar({ name: String(pr.nm).slice(0, 14), level: Math.max(1, Math.round(pr.lv || 1)), look: safeLook(pr.lk), isSelf: false });
+        av.group.position.set(pr.tx, 0, pr.tz);
+        scene.add(av.group);
+        e = { av, tx: pr.tx, tz: pr.tz, trot: pr.tr || 0, x: pr.tx, z: pr.tz, rot: pr.tr || 0, seen: now };
+        peers.set(p.peer, e);
+      }
+      e.tx = pr.tx;
+      e.tz = pr.tz;
+      e.trot = typeof pr.tr === 'number' ? pr.tr : 0;
+      e.seen = now;
+    });
+    peers.forEach((e, k) => {
+      if (now - e.seen > 12000) {
+        scene.remove(e.av.group);
+        e.av.dispose();
+        peers.delete(k);
+      }
+    });
+  }
+
+  function onChat(m) {
+    if (disposed || !m || m.rm !== currentRoom) return;
+    if (m.isMe) {
+      me.setBubble(m.text, playerName());
+      return;
+    }
+    const e = peers.get(m.peer);
+    if (e) e.av.setBubble(m.text, '');
+  }
+
+  try {
+    const claude = window.claude;
+    if (claude && typeof claude.use === 'function') {
+      room = await claude.use('room');
+      const user = await claude.use('user');
+      if (user) uid = await user.id();
+    }
+  } catch (e) {
+    room = null;
+  }
+
+  const net = createNet({
+    room,
+    self: () => ({
+      rm: currentRoom,
+      nm: playerName(),
+      lv: level(),
+      lk: look(),
+      uid,
+      x: player.x,
+      z: player.z,
+      rot: player.rot,
+      floor: current,
+    }),
+    onPeers,
+    onChat,
+  });
+
+  /* ---------- chat : on réutilise la barre de chat du jeu ---------- */
+  const bar = document.getElementById('chatbar');
+  const barParent = bar ? bar.parentNode : null;
+  const barNext = bar ? bar.nextSibling : null;
+  const chatInput = bar ? bar.querySelector('#chatIn') : null;
+  const chatBtn = bar ? bar.querySelector('#cbSend') : null;
+  const prevPlaceholder = chatInput ? chatInput.placeholder : '';
+  const prevSendChat = window.sendChat;
+  const prevOnclick = chatBtn ? chatBtn.onclick : null;
+
+  function towerSend() {
+    if (!chatInput) return;
+    const text = chatInput.value.trim().slice(0, 120);
+    if (!text) return;
+    chatInput.value = '';
+    me.setBubble(text, playerName());
+    net.sendChat(text);
+  }
+
+  if (bar) {
+    hud.chatHost.appendChild(bar);
+    bar.style.display = 'flex';
+    if (chatInput) chatInput.placeholder = 'Écris un message à l’étage…';
+    window.sendChat = towerSend;
+    if (chatBtn) chatBtn.onclick = towerSend;
+  }
+
+  const prevPresence = window.netSendPresence;
+  window.netSendPresence = () => net.tick();
+
+  /* ---------- collisions et caméra ---------- */
+  function resolveCollisions() {
+    const r = 0.5;
+    const b = shell.bounds;
+    player.x = Math.min(b.maxX - r, Math.max(b.minX + r, player.x));
+    player.z = Math.min(b.maxZ - r, Math.max(b.minZ + r, player.z));
+    for (let i = 0; i < colliders.length; i++) {
+      const c = colliders[i];
+      const hw = c.w / 2 + r;
+      const hd = c.d / 2 + r;
+      const dx = player.x - c.x;
+      const dz = player.z - c.z;
+      if (Math.abs(dx) < hw && Math.abs(dz) < hd) {
+        const ox = hw - Math.abs(dx);
+        const oz = hd - Math.abs(dz);
+        if (ox < oz) player.x = c.x + Math.sign(dx || 1) * hw;
+        else player.z = c.z + Math.sign(dz || 1) * hd;
+      }
+    }
+  }
+
+  function segBox(px, pz, cx, cz, box) {
+    const dx = cx - px;
+    const dz = cz - pz;
+    let tmin = 0;
+    let tmax = 1;
+    const axes = [[px, dx, box.x - box.w / 2, box.x + box.w / 2], [pz, dz, box.z - box.d / 2, box.z + box.d / 2]];
+    for (let i = 0; i < 2; i++) {
+      const p = axes[i][0];
+      const d = axes[i][1];
+      const lo = axes[i][2];
+      const hi = axes[i][3];
+      if (Math.abs(d) < 1e-6) {
+        if (p < lo || p > hi) return 0;
+        continue;
+      }
+      let t1 = (lo - p) / d;
+      let t2 = (hi - p) / d;
+      if (t1 > t2) {
+        const tmp = t1;
+        t1 = t2;
+        t2 = tmp;
+      }
+      tmin = Math.max(tmin, t1);
+      tmax = Math.min(tmax, t2);
+      if (tmin > tmax) return 0;
+    }
+    return tmin > 0 ? tmin : 0;
+  }
+
+  function clipCam(px, pz, cx, cz) {
+    const b = shell.bounds;
+    let t = 1;
+    const dx = cx - px;
+    const dz = cz - pz;
+    if (dx > 1e-6 && cx > b.maxX) t = Math.min(t, (b.maxX - px) / dx);
+    if (dx < -1e-6 && cx < b.minX) t = Math.min(t, (b.minX - px) / dx);
+    if (dz > 1e-6 && cz > b.maxZ) t = Math.min(t, (b.maxZ - pz) / dz);
+    if (dz < -1e-6 && cz < b.minZ) t = Math.min(t, (b.minZ - pz) / dz);
+    const entry = segBox(px, pz, cx, cz, { x: 0, z: 0, w: ROOM.core + 1.1, d: ROOM.core + 1.1 });
+    if (entry > 0 && entry < t) t = Math.max(0.12, entry - 0.04);
+    t = Math.max(0.12, Math.min(1, t));
+    return { x: px + dx * t, z: pz + dz * t };
+  }
+
+  const camGoal = new THREE.Vector3();
+  const focus = new THREE.Vector3();
+  function updateCamera(dt) {
+    const st = controls.state;
+    const px = player.x;
+    const pz = player.z;
+    if (st.topdown) {
+      camGoal.set(px, 17, pz + 6.5);
+      camera.position.lerp(camGoal, 1 - Math.exp(-dt * 7));
+      focus.set(px, 0, pz);
+      camera.lookAt(focus);
+      return;
+    }
+    const cosP = Math.cos(st.pitch);
+    const cx = px + Math.sin(st.yaw) * st.dist * cosP;
+    const cz = pz + Math.cos(st.yaw) * st.dist * cosP;
+    const cy = 1.5 + Math.sin(st.pitch) * st.dist + 0.9;
+    const clipped = clipCam(px, pz, cx, cz);
+    camGoal.set(clipped.x, Math.max(0.9, Math.min(ROOM.h - 0.25, cy)), clipped.z);
+    camera.position.lerp(camGoal, 1 - Math.exp(-dt * 10));
+    focus.set(px, 1.45, pz);
+    camera.lookAt(focus);
+  }
+
+  function sheetOpen() {
+    const s = document.getElementById('sheet');
+    return !!(s && s.style.display === 'flex');
+  }
+
+  function updatePlayer(dt) {
+    const m = controls.move;
+    if (m.active && !sheetOpen()) {
+      const st = controls.state;
+      const fwdX = -Math.sin(st.yaw);
+      const fwdZ = -Math.cos(st.yaw);
+      const rightX = Math.cos(st.yaw);
+      const rightZ = -Math.sin(st.yaw);
+      let dx = fwdX * -m.z + rightX * m.x;
+      let dz = fwdZ * -m.z + rightZ * m.x;
+      const len = Math.hypot(dx, dz) || 1;
+      dx /= len;
+      dz /= len;
+      const speed = m.run ? 6.4 : 4.1;
+      player.x += dx * speed * dt;
+      player.z += dz * speed * dt;
+      player.rot = lerpAngle(player.rot, Math.atan2(dx, dz), 1 - Math.exp(-dt * 12));
+      me.update(dt, true, m.run ? 1.5 : 1);
+    } else {
+      me.update(dt, false, 1);
+    }
+    resolveCollisions();
+    me.group.position.set(player.x, 0, player.z);
+    me.group.rotation.y = player.rot;
+  }
+
+  function updatePeers(dt) {
+    peers.forEach((e) => {
+      const k = 1 - Math.exp(-dt * 9);
+      e.x += (e.tx - e.x) * k;
+      e.z += (e.tz - e.z) * k;
+      e.rot = lerpAngle(e.rot, e.trot, k);
+      const moving = Math.hypot(e.tx - e.x, e.tz - e.z) > 0.06;
+      e.av.group.position.set(e.x, 0, e.z);
+      e.av.group.rotation.y = e.rot;
+      e.av.update(dt, moving, 1);
+    });
+  }
+
+  function updateNear() {
+    if (moving || sheetOpen()) {
+      if (near) {
+        near = null;
+        hud.setHint(null);
+      }
+      return;
+    }
+    let best = Infinity;
+    let found = null;
+    for (let i = 0; i < interactables.length; i++) {
+      const it = interactables[i];
+      const d = Math.hypot(it.x - player.x, it.z - player.z);
+      if (d < it.r && d < best) {
+        best = d;
+        found = it;
+      }
+    }
+    if (found !== near) {
+      near = found;
+      hud.setHint(found ? found.label : null, isTouch);
+    }
+  }
+
+  function doInteract() {
+    if (!near || moving) return;
+    near.action();
+  }
+
+  /* ---------- boucle ---------- */
+  const resize = () => {
+    const w = hud.root.clientWidth || window.innerWidth;
+    const h = hud.root.clientHeight || window.innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  };
+  window.addEventListener('resize', resize);
+
+  let raf = 0;
+  let last = 0;
+  let lastStats = 0;
+  let lastLevel = level();
+
+  function frame(t) {
+    if (disposed) return;
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
+    last = t;
+    const sky = env.update(dt);
+    sunLight.intensity = 0.3 + sky.light * 1.6;
+    sunLight.position.set(sky.sunX * 0.15, 45, sky.sunZ * 0.15);
+    ambient.intensity = 0.3 + sky.light * 0.45;
+    hemi.intensity = 0.24 + sky.light * 0.42;
+    fill.intensity = 0.22 + (1 - sky.light) * 0.9;
+    if (shell) {
+      const glow = 0.55 + (1 - sky.light) * 0.45;
+      shell.lampMat.color.setRGB(glow, glow * 0.92, glow * 0.74);
+      shell.glassMat.opacity = 0.13 + sky.warm * 0.13;
+    }
+    scene.fog.color.copy(FOG_NIGHT).lerp(FOG_DAY, sky.light);
+    if (!document.hidden) {
+      updatePlayer(dt);
+      updateCamera(dt);
+      updatePeers(dt);
+      updateNear();
+      net.tick();
+      if (t - lastStats > 1000) {
+        lastStats = t;
+        hud.setStats({ floor: floorById(current), lv: level(), cr: credits(), room: currentRoom });
+        const lv = level();
+        if (lv !== lastLevel) {
+          lastLevel = lv;
+          me.setLabel(playerName(), lv);
+        }
+      }
+      renderer.render(scene, camera);
+    }
+  }
+
+  /* ---------- démarrage ---------- */
+  buildFloor(0);
+  resize();
+  updateCamera(0.6);
+  hud.hideLoading();
+  raf = requestAnimationFrame(frame);
+  ding(true);
+  await wait(160);
+  hud.openDoors();
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    cancelAnimationFrame(raf);
+    window.removeEventListener('resize', resize);
+    if (document.fullscreenElement) {
+      try {
+        document.exitFullscreen();
+      } catch (e) {}
+    }
+    if (prevSendChat) window.sendChat = prevSendChat;
+    if (chatBtn) chatBtn.onclick = prevOnclick;
+    if (chatInput) chatInput.placeholder = prevPlaceholder;
+    if (bar && barParent) {
+      bar.style.display = '';
+      barParent.insertBefore(bar, barNext);
+    }
+    if (typeof prevPresence === 'function') window.netSendPresence = prevPresence;
+    delete window.__twLevel;
+    controls.dispose();
+    net.dispose();
+    lift.dispose();
+    peers.forEach((e) => {
+      scene.remove(e.av.group);
+      e.av.dispose();
+    });
+    peers.clear();
+    me.dispose();
+    if (shell) scene.remove(shell.group);
+    if (content) scene.remove(content.group);
+    renderer.dispose();
+    hud.dispose();
+    document.body.style.overflow = prevOverflow;
+    if (wasOn && sGame) sGame.classList.add('on');
+  }
+
+  return { dispose };
+}

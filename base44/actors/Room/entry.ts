@@ -5,7 +5,7 @@ import { Actor } from "base44:runtime/actors";
 type Peer = { peer: string; by: string | null; presence: Record<string, unknown> };
 const TOPICS = ["chat", "dm", "inv"];
 // Seuls ces champs sont publics. Un message privé ou une invitation ne voyage jamais dans la présence.
-const PUBLIC_PRESENCE = ["nm", "uid", "pl", "rm", "ci", "cj", "dir", "lv", "mt", "lk", "em", "et", "ms"];
+const PUBLIC_PRESENCE = ["nm", "uid", "pl", "rm", "ci", "cj", "dir", "lv", "mt", "lk", "em", "et", "ms", "tx", "tz", "tr", "fl"];
 function publicPresence(raw: Record<string, unknown>) {
   const out: Record<string, unknown> = {};
   for (const k of PUBLIC_PRESENCE) if (raw[k] !== undefined) out[k] = raw[k];
