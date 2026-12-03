@@ -7,6 +7,7 @@ import {
 import { startInterview } from './interview.js';
 import { createBackdrop } from '../landing/backdrop.js';
 import { enterDistrict, teleportTo } from './district/scene.js';
+import { enterBuilding } from './enterBuilding.js';
 import { openPanel } from '../tower/game.js';
 import { lang } from '../growth/store.js';
 
@@ -97,6 +98,11 @@ const CSS = `
 #epCar .card .s{font-size:12px;color:#a89ab8;margin-top:4px}
 #epCar .muted{color:var(--ep-mut,#a89ab8);font-size:12.5px;line-height:1.5}
 #epCar .big{font-size:34px;font-weight:800;color:#f9e6ba;line-height:1}
+#epCar .hire{position:relative;border-radius:18px;padding:18px 16px;margin-bottom:10px;text-align:center;background:linear-gradient(160deg,rgba(233,195,122,.22),rgba(27,21,40,.92));border:1px solid rgba(233,195,122,.55);box-shadow:0 18px 44px rgba(0,0,0,.45)}
+#epCar .hire-k{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#f9e6ba;font-weight:700}
+#epCar .hire-t{font-size:21px;font-weight:800;line-height:1.25;margin-top:6px;color:#fff}
+#epCar .hire-s{font-size:13px;color:#f4efe4;opacity:.92;margin-top:8px}
+#epCar .hire-badge{display:inline-block;margin-top:10px;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.32);border:1px solid rgba(233,195,122,.5);color:#f9e6ba;font-size:12px;font-weight:700}
 /* Inscription : la tour 3D reste visible derrière la fenêtre. */
 #sheet.epTowerBack{background:rgba(8,5,15,.3);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
 #epOnb3d{transition:opacity .3s}
@@ -284,7 +290,8 @@ export function openEmployer(empId) {
      </div>
      ${cd > 0 ? `<div class="q">Cet employeur refuse toute candidature pendant encore ${Math.ceil(cd / 3600000)} h.</div>` : ''}
      ${here ? `<div class="q"><b>${c.poste}</b> · étage ${c.floor} · ${c.salary} crédits/jour<br><span class="muted">Depuis le ${new Date(c.since).toLocaleDateString('fr-FR')}</span>
-       <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+       <button class="go" id="epEnterOffice" style="width:100%;margin-top:10px">Entrer dans le bâtiment</button>
+       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
          <button class="ghost" id="epQuit">Démissionner</button>
          ${c.stage ? `<span class="pill">Stage ${c.stage.missions || 0}/2 missions 3★</span>` : ''}
          ${c.stage && c.stage.done ? '<button class="go" id="epDirect">Embauche directe</button>' : ''}
@@ -312,6 +319,8 @@ export function openEmployer(empId) {
         openEmployer(empId);
       }
     };
+  const eb = q('#epEnterOffice');
+  if (eb) eb.onclick = () => enterBuilding(c.floor);
   const qb = q('#epQuit');
   if (qb)
     qb.onclick = () => {

@@ -185,6 +185,8 @@ export async function mountTower() {
     onFull: () => toggleFull(),
   });
   window.__twLevel = () => level();
+  // Après une embauche : entrer directement dans le bureau du joueur (étage du poste).
+  window.__epEnterOffice = (id) => goTo(Math.max(0, Math.min(18, Math.round(Number(id) || 0))), true);
 
   const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 
@@ -242,10 +244,10 @@ export async function mountTower() {
     menu.setFloor(`${floor.id === 0 ? 'RDC' : 'Étage ' + floor.short} · ${floor.label}`);
   }
 
-  async function goTo(id) {
+  async function goTo(id, force) {
     if (moving || id === current) return;
     const floor = floorById(id);
-    if (!floorUnlocked(floor, level())) {
+    if (!force && !floorUnlocked(floor, level())) {
       toast(`Niveau ${floor.req} requis pour cet étage`);
       return;
     }
@@ -644,6 +646,7 @@ export async function mountTower() {
     }
     if (typeof prevPresence === 'function') window.netSendPresence = prevPresence;
     delete window.__twLevel;
+    delete window.__epEnterOffice;
     stopMusic();
     controls.dispose();
     net.dispose();

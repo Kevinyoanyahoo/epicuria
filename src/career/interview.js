@@ -1,6 +1,7 @@
 import { interviewFor, OPEN_QUESTION, employerOf } from './data.js';
 import { career, hire, startStage, setCooldown, promote, reliability, toast, level, save } from './state.js';
 import { installCareerStyles, openEmployer, openDistrict } from './panels.js';
+import { enterBuilding } from './enterBuilding.js';
 
 let ses = null;
 
@@ -57,7 +58,7 @@ export function startInterview(offer, opts) {
   const bank = interviewFor(employerOf(offer.emp), c.track, c);
   const qs = stage ? [bank[0], bank[1], bank[3]] : bank;
   // Mode « défi » : le même entretien, sans embauche, avec un retour au demandeur.
-  ses = { offer, stage, qs, i: 0, score: 0, bad: 0, log: [], open: null, dry: !!(opts && opts.dry), onResult: (opts && opts.onResult) || null };
+  ses = { offer, stage, qs, i: 0, score: 0, bad: 0, log: [], open: null, max: qs.length * 2 + 3, dry: !!(opts && opts.dry), onResult: (opts && opts.onResult) || null };
   step();
 }
 
@@ -66,12 +67,14 @@ function step() {
   if (ses.i >= ses.qs.length) return openQuestion();
   const item = ses.qs[ses.i];
   const prog = `${ses.i + 1}/${ses.qs.length + 1}`;
+  const pct = Math.round((ses.score / Math.max(1, ses.max)) * 100);
   render(
     `Entretien · ${emp.name}`,
     `<div class="row" style="border:0;background:transparent;padding:0 0 6px">
        <div class="who"><b>${emp.kind}</b><small>${ses.offer.poste} · étage ${ses.offer.floor}</small></div>
        <span class="pill">${prog}</span>
      </div>
+     <div class="bars"><div class="bar">Crédit du recruteur<i><b style="width:${pct}%"></b></i>${ses.score}/${ses.max}</div></div>
      <div class="q"><div class="muted" style="margin-bottom:6px">${item.cat}</div><b>${item.q}</b>
        ${item.opts.map((o, k) => `<button class="opt" data-k="${k}">${o.t}</button>`).join('')}
        <div class="why" id="epWhy"></div>
@@ -141,20 +144,19 @@ function finish() {
   if (pass) {
     if (ses.stage) startStage(ses.offer);
     else hire(ses.offer);
-    toast(`✅ ${ses.stage ? 'Stage accepté' : 'Embauche'} chez ${emp.name}`);
-  } else {
-    setCooldown(emp.id, 24);
-    toast('❌ Candidature refusée · nouvel essai dans 24 h');
+    toast(`✅ ${ses.stage ? 'Stage accepté' : 'Embauché'} chez ${emp.name}`);
+    announceHired(emp, lines, openNote, max);
+    return;
   }
+  setCooldown(emp.id, 24);
+  toast('❌ Candidature refusée · nouvel essai dans 24 h');
   render(
-    pass ? 'Débrief · retenu' : 'Débrief · refusé',
+    'Débrief · refusé',
     `<div class="row" style="border:0;background:transparent;padding:0 0 8px">
        <div class="who"><b>${emp.name}</b><small>${ses.offer.poste}</small></div>
-       <span class="pill ${pass ? 'ok' : 'ko'}">${ses.score}/${max}</span>
+       <span class="pill ko">${ses.score}/${max}</span>
      </div>
-     <div class="q">${pass
-       ? `Le recruteur retient ta candidature.${ses.stage ? ' Deux missions 3 étoiles et l’embauche est directe.' : ''}`
-       : `Le recruteur ne retient pas ta candidature. Tu peux retenter chez cet employeur dans 24 h ; les autres tours restent ouvertes.`}</div>
+     <div class="q">Le recruteur ne retient pas ta candidature. Tu peux retenter chez cet employeur dans 24 h ; les autres tours restent ouvertes.</div>
      <h4>Ce que le recruteur attendait</h4>${lines}${openNote}
      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
        <button class="go" id="epEnd" style="flex:1;min-width:150px">Continuer</button>
@@ -162,19 +164,65 @@ function finish() {
      </div>`
   );
   const end = q('#epEnd');
-  if (end)
-    end.onclick = () => {
-      // Après l'embauche : proposer de sauvegarder la carrière invitée.
-      if (pass && window.EPGrowth) window.EPGrowth.afterHire();
-      if (pass) openEmployer(emp.id);
-      else openDistrict();
+  if (end) end.onclick = () => openDistrict();
+  const duel = q('#epDuel');
+  if (duel)
+    duel.onclick = () => {
+      if (window.EPGrowth) window.EPGrowth.challenge(ses.score, max);
+    };
+}
+
+/* ---------- verdict d'embauche : on annonce, puis on entre dans le bâtiment ---------- */
+function announceHired(emp, lines, openNote, max) {
+  const c = career();
+  const floor = (c && c.floor) || ses.offer.floor;
+  const stage = ses.stage;
+  render(
+    stage ? 'Stage accepté' : 'Tu es embauché',
+    `<div class="hire">
+       <div class="hire-k">${stage ? 'Stage accepté' : 'Félicitations'}</div>
+       <div class="hire-t">${stage ? 'Tu intègres' : 'Tu es embauché chez'}<br>${emp.name}</div>
+       <div class="hire-s">${ses.offer.poste} · étage ${floor} · ${ses.offer.salary} crédits/jour</div>
+       <div class="hire-badge">${ses.score}/${max}</div>
+     </div>
+     <div class="q">${
+       stage
+         ? 'Deux missions 3 étoiles et l’embauche est directe. Ton badge ouvre déjà le bâtiment.'
+         : `Ton badge est actif. Ton bureau t’attend à l’étage ${floor} : entre dans le bâtiment pour commencer.`
+     }</div>
+     <button class="go" id="epEnter" style="width:100%">Entrer dans le bâtiment</button>
+     <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+       <button class="ghost" id="epStay" style="flex:1">Rester sur l’esplanade</button>
+       <button class="ghost" id="epDuel">Défier un ami</button>
+     </div>
+     <h4 style="margin-top:14px">Ce que le recruteur a retenu</h4>${lines}${openNote}`
+  );
+  const enter = q('#epEnter');
+  if (enter)
+    enter.onclick = () => {
+      afterHireSoon();
+      enterBuilding(floor);
+    };
+  const stay = q('#epStay');
+  if (stay)
+    stay.onclick = () => {
+      openDistrict();
+      afterHireSoon();
     };
   const duel = q('#epDuel');
   if (duel)
     duel.onclick = () => {
       if (window.EPGrowth) window.EPGrowth.challenge(ses.score, max);
     };
+}
 
+// Invité : proposer de sauvegarder la carrière une fois le bureau ouvert.
+function afterHireSoon() {
+  setTimeout(() => {
+    try {
+      if (window.EPGrowth) window.EPGrowth.afterHire();
+    } catch (e) {}
+  }, 900);
 }
 
 /* ---------- évaluation de performance (promotion) ---------- */

@@ -176,6 +176,16 @@ export function interviewFor(emp, trackId, career) {
         { t: 'Ce que j’en pense n’a pas d’importance.', s: 'bad', why: 'La désinvolture est éliminatoire.' },
       ],
     },
+    {
+      cat: 'Disponibilité',
+      q: 'Quand peux-tu commencer, et quelles sont tes contraintes ?',
+      opts: [
+        { t: 'Je suis disponible immédiatement, et je te donne mes contraintes sans détour.', s: 'top', why: 'Une disponibilité claire évite les mauvaises surprises au démarrage.' },
+        { t: 'Dans un mois : je dois prévenir mon employeur actuel.', s: 'ok', why: 'Correct, mais le délai doit être tenu au mot près.' },
+        { t: 'Je ne sais pas encore, on verra bien.', s: 'bad', why: 'Une date floue rend le recruteur méfiant.' },
+        { t: 'Dès demain si le salaire double.', s: 'bad', why: 'Poser un chantage salarial dès l’entretien est éliminatoire.' },
+      ],
+    },
   ];
   if (career && career.lastEmployer) {
     qs.splice(4, 0, {
