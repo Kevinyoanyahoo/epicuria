@@ -26,6 +26,8 @@ const SECTIONS = [
       { panel: 'panelMissions', icon: 'missions', label: 'Missions', hint: 'Tes dossiers en cours' },
       { panel: 'panelTenders', icon: 'tenders', label: 'Appels d’offres', hint: 'Marchés du continent' },
       { panel: 'panelAfrique', icon: 'africa', label: 'Carte de l’Afrique', hint: 'Villes et enjeux' },
+      { act: 'career', icon: 'rank', label: 'Ma carrière', hint: 'Poste, fiabilité, formations' },
+      { act: 'jobs', icon: 'tenders', label: 'Offres d’emploi', hint: 'Le quartier des affaires' },
     ],
   },
   {
@@ -178,7 +180,15 @@ export function createMenu(handlers = {}) {
     const actBtn = e.target.closest('button[data-act]');
     if (!actBtn) return;
     const act = actBtn.dataset.act;
-    if (act === 'sound') {
+    if (act === 'career') {
+      close();
+      if (window.EPCareer) window.EPCareer.career();
+      else toast('Carrière indisponible pour cette session');
+    } else if (act === 'jobs') {
+      close();
+      if (window.EPCareer) window.EPCareer.district();
+      else toast('Offres indisponibles pour cette session');
+    } else if (act === 'sound') {
       toggleMute();
       refresh();
     } else if (act === 'quality' && handlers.onQuality) {
