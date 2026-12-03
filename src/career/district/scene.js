@@ -187,6 +187,7 @@ function createDistrict(handlers) {
   let street = null;
   let fountain = null;
   let postfx = null;
+  const towerTicks = [];
   let moveTarget = null;
   let disposed = false;
   let worldBuilt = false;
@@ -278,6 +279,7 @@ function createDistrict(handlers) {
       built.group.position.set(pos[0], 0, pos[1]);
       built.group.rotation.y = Math.atan2(-pos[0], -pos[1]);
       scene.add(built.group);
+      if (built.tick) towerTicks.push(built.tick);
       colliders.push({ x: pos[0], z: pos[1], r: built.radius });
 
       const len = Math.hypot(pos[0], pos[1]) || 1;
@@ -524,6 +526,7 @@ function createDistrict(handlers) {
     updateSpots(elapsed);
     if (fountain) fountain.update(dt, elapsed);
     if (street) street.update(dt, elapsed);
+    for (let i = 0; i < towerTicks.length; i++) towerTicks[i](dt, elapsed);
     if (t - mapTick > 110) {
       mapTick = t;
       overlay.draw({ px: player.x, pz: player.z, rot: player.rot, spots, next: nextObjective(), t });

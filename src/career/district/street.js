@@ -59,39 +59,57 @@ export function buildStreet({ quality, assets, models }) {
   dashes.frustumCulled = false;
   group.add(dashes);
 
-  /* ---------- voitures instanciées ---------- */
+  /* ---------- voitures instanciées : carrosserie, vitres, roues, phares ---------- */
   const cars = [];
   for (let i = 0; i < carCount; i++) {
     const lane = i % 4;
     const dir = lane % 2 === 0 ? 1 : -1;
+    const speed = 7.5 + rnd() * 7;
     cars.push({
       x: -150 + rnd() * 300,
       z: -58.5 - lane * 3.4,
       dir,
-      speed: 9 + rnd() * 8,
+      speed,
+      target: speed,
       color: CAR_COLORS[Math.floor(rnd() * CAR_COLORS.length)],
-      tall: rnd() > 0.72,
+      tall: rnd() > 0.74,
+      wheel: rnd() * 6.28,
+      bob: rnd() * 6.28,
     });
   }
-  const bodyGeo = new THREE.BoxGeometry(4.4, 1.1, 2);
-  const cabinGeo = new THREE.BoxGeometry(2.3, 0.95, 1.85);
-  const bodyMat = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.35 });
-  const cabinMat = new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.2, color: '#26303c' });
-  const bodies = new THREE.InstancedMesh(bodyGeo, bodyMat, cars.length);
-  const cabins = new THREE.InstancedMesh(cabinGeo, cabinMat, cars.length);
-  const lightMat = new THREE.MeshBasicMaterial({ color: '#fff2c0' });
-  const lights = new THREE.InstancedMesh(new THREE.BoxGeometry(0.4, 0.2, 0.5), lightMat, cars.length * 2);
+  const paintMat = new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.55, envMapIntensity: 1.5 });
+  const glassCarMat = new THREE.MeshStandardMaterial({ color: '#1b2531', roughness: 0.07, metalness: 0.55, envMapIntensity: 1.9 });
+  const tyreMat = new THREE.MeshStandardMaterial({ color: '#14151a', roughness: 0.95 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: '#b9bcc2', roughness: 0.35, metalness: 0.85 });
+  const headMat = new THREE.MeshBasicMaterial({ color: '#fff3c4' });
+  const tailMat = new THREE.MeshBasicMaterial({ color: '#ff5a4a' });
+  const chassisGeo = new THREE.BoxGeometry(4.5, 0.62, 1.98);
+  const cabinGeo = new THREE.BoxGeometry(2.35, 0.66, 1.8);
+  const roofGeo = new THREE.BoxGeometry(2.15, 0.14, 1.72);
+  const wheelGeo = new THREE.CylinderGeometry(0.35, 0.35, 0.24, 14);
+  wheelGeo.rotateZ(Math.PI / 2);
+  const rimGeo = new THREE.CylinderGeometry(0.19, 0.19, 0.26, 10);
+  rimGeo.rotateZ(Math.PI / 2);
+  const lampGeo = new THREE.BoxGeometry(0.16, 0.22, 0.42);
+  const chassis = new THREE.InstancedMesh(chassisGeo, paintMat, cars.length);
+  const cabins = new THREE.InstancedMesh(cabinGeo, glassCarMat, cars.length);
+  const roofs = new THREE.InstancedMesh(roofGeo, paintMat, cars.length);
+  const wheels = new THREE.InstancedMesh(wheelGeo, tyreMat, cars.length * 4);
+  const rims = new THREE.InstancedMesh(rimGeo, rimMat, cars.length * 4);
+  const heads = new THREE.InstancedMesh(lampGeo, headMat, cars.length * 2);
+  const tails = new THREE.InstancedMesh(lampGeo, tailMat, cars.length * 2);
   const col = new THREE.Color();
   cars.forEach((c, i) => {
-    bodies.setColorAt(i, col.set(c.color));
+    chassis.setColorAt(i, col.set(c.color));
+    roofs.setColorAt(i, col.set(c.color));
   });
-  bodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  cabins.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  lights.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  bodies.frustumCulled = false;
-  cabins.frustumCulled = false;
-  lights.frustumCulled = false;
-  group.add(bodies, cabins, lights);
+  [chassis, cabins, roofs, wheels, rims, heads, tails].forEach((m) => {
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.frustumCulled = false;
+    group.add(m);
+  });
+  chassis.castShadow = true;
+  roofs.castShadow = true;
 
   /* ---------- passants instanciés ---------- */
   const peds = [];
@@ -270,30 +288,66 @@ export function buildStreet({ quality, assets, models }) {
   /* ---------- animation ---------- */
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
+  const spinQ = new THREE.Quaternion();
+  const axisX = new THREE.Vector3(1, 0, 0);
+  const eul = new THREE.Euler();
   const one = new THREE.Vector3(1, 1, 1);
+  const scl = new THREE.Vector3(1, 1, 1);
   const pos = new THREE.Vector3();
 
   function update(dt, t) {
     cars.forEach((c, i) => {
+      // Accélérations et freinages doux : la circulation respire au lieu de glisser.
+      c.speed += (c.target - c.speed) * Math.min(1, dt * 1.4);
+      if (Math.abs(c.speed - c.target) < 0.3 && Math.random() < 0.006) c.target = 6 + Math.random() * 9;
       c.x += c.dir * c.speed * dt;
       if (c.x > 158) c.x = -158;
       if (c.x < -158) c.x = 158;
-      q.setFromEuler(new THREE.Euler(0, c.dir > 0 ? 0 : Math.PI, 0));
-      pos.set(c.x, 0.62, c.z);
-      m4.compose(pos, q, one);
-      bodies.setMatrixAt(i, m4);
-      pos.set(c.x - c.dir * 0.2, c.tall ? 1.55 : 1.25, c.z);
-      m4.compose(pos, q, new THREE.Vector3(1, c.tall ? 1.35 : 1, 1));
+      const yaw = c.dir > 0 ? 0 : Math.PI;
+      const h = c.tall ? 1.28 : 1;
+      const bob = Math.sin(t * 5.5 + c.bob) * 0.012;
+      q.setFromEuler(eul.set(0, yaw, 0));
+      pos.set(c.x, 0.72 + bob, c.z);
+      m4.compose(pos, q, scl.set(1, h, 1));
+      chassis.setMatrixAt(i, m4);
+      pos.set(c.x - c.dir * 0.18, 0.72 + bob + 0.62 * h, c.z);
+      m4.compose(pos, q, scl.set(1, c.tall ? 1.35 : 1, 1));
       cabins.setMatrixAt(i, m4);
-      [-0.75, 0.75].forEach((off, k) => {
-        pos.set(c.x + c.dir * 2.2, 0.62, c.z + off);
+      pos.set(c.x - c.dir * 0.2, 0.72 + bob + (c.tall ? 1.32 : 1), c.z);
+      m4.compose(pos, q, scl.set(1, 1, 1));
+      roofs.setMatrixAt(i, m4);
+      // Roues qui tournent vraiment, plus vite quand la voiture accélère.
+      c.wheel += c.speed * dt * 2.8;
+      spinQ.setFromAxisAngle(axisX, c.wheel);
+      q.multiply(spinQ);
+      [
+        [1.45, 0.92],
+        [1.45, -0.92],
+        [-1.45, 0.92],
+        [-1.45, -0.92],
+      ].forEach(([ox, oz], k) => {
+        pos.set(c.x + ox * c.dir, 0.36, c.z + oz);
         m4.compose(pos, q, one);
-        lights.setMatrixAt(i * 2 + k, m4);
+        wheels.setMatrixAt(i * 4 + k, m4);
+        rims.setMatrixAt(i * 4 + k, m4);
+      });
+      q.setFromEuler(eul.set(0, yaw, 0));
+      [-0.6, 0.6].forEach((off, k) => {
+        pos.set(c.x + c.dir * 2.26, 0.8, c.z + off);
+        m4.compose(pos, q, one);
+        heads.setMatrixAt(i * 2 + k, m4);
+        pos.set(c.x - c.dir * 2.26, 0.8, c.z + off);
+        m4.compose(pos, q, one);
+        tails.setMatrixAt(i * 2 + k, m4);
       });
     });
-    bodies.instanceMatrix.needsUpdate = true;
+    chassis.instanceMatrix.needsUpdate = true;
     cabins.instanceMatrix.needsUpdate = true;
-    lights.instanceMatrix.needsUpdate = true;
+    roofs.instanceMatrix.needsUpdate = true;
+    wheels.instanceMatrix.needsUpdate = true;
+    rims.instanceMatrix.needsUpdate = true;
+    heads.instanceMatrix.needsUpdate = true;
+    tails.instanceMatrix.needsUpdate = true;
 
     peds.forEach((p, i) => {
       p.x += p.dir * p.speed * dt;

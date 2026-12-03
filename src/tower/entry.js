@@ -18,6 +18,20 @@ export function installTowerEntry() {
   }
 }
 
+// Départ de partie : l'esplanade du quartier (ou le choix ville / filière au premier lancement).
+function openEsplanade() {
+  const career = window.EPCareer;
+  if (!career || !mounted) return;
+  let s = null;
+  try {
+    s = (0, eval)('S');
+  } catch (e) {
+    s = window.S;
+  }
+  if (s && !s.city) career.onboarding();
+  else career.district();
+}
+
 export async function openTower() {
   if (mounted || loading) return;
   loading = true;
@@ -39,6 +53,8 @@ export async function openTower() {
         mounted = null;
       },
     };
+    // On atterrit directement sur l'esplanade du quartier des affaires.
+    setTimeout(() => openEsplanade(), 900);
   } catch (e) {
     console.error('Tour 3D', e);
     loader.fail();

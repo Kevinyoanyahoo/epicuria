@@ -9,21 +9,28 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 const GradeShader = {
   uniforms: {
     tDiffuse: { value: null },
-    uWarm: { value: 0.55 },
-    uVignette: { value: 0.32 },
+    uWarm: { value: 0.62 },
+    uVignette: { value: 0.36 },
+    uSat: { value: 1.14 },
+    uContrast: { value: 1.07 },
   },
   vertexShader: `varying vec2 vUv;
     void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uWarm; uniform float uVignette; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uWarm; uniform float uVignette; uniform float uSat; uniform float uContrast;
+    varying vec2 vUv;
     void main(){
       vec4 c = texture2D(tDiffuse, vUv);
-      vec3 warm = vec3(1.08, 1.0, 0.88);
-      vec3 cool = vec3(0.9, 0.97, 1.1);
+      vec3 warm = vec3(1.1, 1.0, 0.86);
+      vec3 cool = vec3(0.88, 0.96, 1.12);
       vec3 tint = mix(cool, warm, clamp(uWarm, 0.0, 1.0));
       c.rgb *= tint;
-      c.rgb = mix(c.rgb, c.rgb * c.rgb * (3.0 - 2.0 * c.rgb), 0.14);
+      // Contraste et saturation façon jeu de ville ouvert des années 2000 remasterisé.
+      c.rgb = (c.rgb - 0.5) * uContrast + 0.5;
+      float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+      c.rgb = mix(vec3(l), c.rgb, uSat);
+      c.rgb = mix(c.rgb, c.rgb * c.rgb * (3.0 - 2.0 * c.rgb), 0.16);
       float d = distance(vUv, vec2(0.5));
-      c.rgb *= 1.0 - uVignette * smoothstep(0.38, 0.86, d);
+      c.rgb *= 1.0 - uVignette * smoothstep(0.36, 0.88, d);
       gl_FragColor = c;
     }`,
 };
@@ -43,9 +50,9 @@ export function createPostFX({ renderer, scene, camera, quality }) {
   }
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), level === 'high' ? 0.34 : 0.24, 0.7, 0.86);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), level === 'high' ? 0.4 : 0.3, 0.72, 0.84);
   composer.addPass(bloom);
-  if (level === 'high') composer.addPass(new ShaderPass(GradeShader));
+  composer.addPass(new ShaderPass(GradeShader));
   composer.addPass(new OutputPass());
   return {
     enabled: true,

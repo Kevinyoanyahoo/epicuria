@@ -118,14 +118,28 @@ function addDetails(g, { w, d, y, seed = 3, ac = 4, balconies = 0, trim }) {
   }
 }
 
-function addRoof(g, { w, d, y, seed = 5, tank = true }) {
+function addRoof(g, { w, d, y, seed = 5, tank = true, accent = '#e9c37a' }) {
   const r = rng(seed);
   const parapet = new THREE.Mesh(boxGeo(w + 0.4, 0.7, d + 0.4), new THREE.MeshStandardMaterial({ color: '#8d8478', roughness: 0.9 }));
   parapet.position.y = y + 0.35;
   parapet.castShadow = true;
   g.add(parapet);
-  if (!tank) return;
   const metal = new THREE.MeshStandardMaterial({ color: '#4a4a52', roughness: 0.5, metalness: 0.7 });
+
+  // Drapeau de l'entreprise : il flotte en haut de la tour.
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 5.4, 5), metal);
+  mast.position.set(-w * 0.26, y + 2.9, d * 0.26);
+  g.add(mast);
+  const flag = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.5, 1.4, 8, 3),
+    new THREE.MeshStandardMaterial({ color: accent, roughness: 0.8, side: THREE.DoubleSide })
+  );
+  flag.position.set(-w * 0.26 + 1.25, y + 4.9, d * 0.26);
+  g.add(flag);
+  g.userData.anim = g.userData.anim || [];
+  g.userData.anim.push({ kind: 'flag', mesh: flag, phase: (seed % 10) * 0.6 });
+
+  if (!tank) return;
   for (let i = 0; i < 2; i++) {
     const t = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 2.6, 10), metal);
     t.position.set((r() - 0.5) * w * 0.4, y + 1.9, (r() - 0.5) * d * 0.4);
@@ -138,12 +152,39 @@ function addRoof(g, { w, d, y, seed = 5, tank = true }) {
   const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 6, 4), metal);
   ant.position.set(w * 0.3, y + 3.6, -d * 0.28);
   g.add(ant);
-  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff5a5a' }));
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff5a5a', transparent: true }));
   beacon.position.set(w * 0.3, y + 6.7, -d * 0.28);
   g.add(beacon);
   const glow = glowSprite('#ff6a5a', 3.4, 0.35);
   glow.position.copy(beacon.position);
   g.add(glow);
+  g.userData.anim.push({ kind: 'beacon', mat: beacon.material, phase: (seed % 7) * 0.9 });
+}
+
+// Salissure en pied de façade : les murs portent la trace de la rue.
+function addGrime(g, w, d) {
+  const band = new THREE.Mesh(
+    boxGeo(w + 0.18, 1.5, d + 0.18),
+    new THREE.MeshStandardMaterial({ color: '#2e2822', roughness: 1, transparent: true, opacity: 0.4, depthWrite: false })
+  );
+  band.position.y = 0.75;
+  g.add(band);
+}
+
+// Animation des bâtiments : drapeaux qui flottent, balises de toit qui clignotent.
+function towerTick(group) {
+  const anim = group.userData.anim || [];
+  return (dt, t) => {
+    for (let i = 0; i < anim.length; i++) {
+      const a = anim[i];
+      if (a.kind === 'flag') {
+        a.mesh.rotation.y = Math.sin(t * 1.7 + a.phase) * 0.3;
+        a.mesh.scale.x = 1 + Math.sin(t * 2.6 + a.phase) * 0.06;
+      } else if (a.kind === 'beacon') {
+        a.mat.opacity = 0.3 + (Math.sin(t * 3 + a.phase) * 0.5 + 0.5) * 0.7;
+      }
+    }
+  };
 }
 
 // Petite enseigne lumineuse au-dessus de l'entrée.
@@ -188,6 +229,7 @@ function sterling(emp, assets) {
   ];
   sections.forEach(([w, h, d, y]) => {
     slab(g, w, h, d, 0, y, 0, y > 40 ? steel : concrete);
+    if (y - h / 2 < 0.6) addGrime(g, w, d);
     addWindows(g, { w, d, y0: y - h / 2 + 1.6, y1: y + h / 2 - 1.4, cols: 7, rows: Math.max(3, Math.round(h / 4)), seed: 21 + y, lit: 0.34, warm: '#ffe6bb' });
     addDetails(g, { w, d, y: y + h / 2, seed: 31 + y, ac: 3, trim });
   });
@@ -199,7 +241,7 @@ function sterling(emp, assets) {
       g.add(m);
     })
   );
-  addRoof(g, { w: 11, d: 11, y: 78, seed: 41 });
+  addRoof(g, { w: 11, d: 11, y: 78, seed: 41, accent: emp.palette.accent });
   addSign(g, emp, 59, 7.7, 5);
   addEntrance(g, assets, 9.1, 7.5);
   return { group: g, radius: 12.5, marker: 15.5 };
@@ -218,6 +260,7 @@ function baobab(emp, assets) {
   ];
   sections.forEach(([w, h, d, y]) => {
     slab(g, w, h, d, 0, y, 0, wall);
+    if (y - h / 2 < 0.6) addGrime(g, w, d);
     addWindows(g, { w, d, y0: y - h / 2 + 1.4, y1: y + h / 2 - 1.2, cols: 4, rows: Math.max(2, Math.round(h / 3.6)), seed: 61 + y, lit: 0.5, warm: '#ffcf8a' });
     addDetails(g, { w, d, y: y + h / 2, seed: 71 + y, ac: 2, balconies: y > 30 ? 0 : 2, trim });
   });
@@ -231,7 +274,7 @@ function baobab(emp, assets) {
     bush.position.set(x, 2.3, 11.4);
     g.add(bush);
   });
-  addRoof(g, { w: 12, d: 12, y: 40, seed: 81 });
+  addRoof(g, { w: 12, d: 12, y: 40, seed: 81, accent: emp.palette.accent });
   addSign(g, emp, 26, 8.2, 4.6);
   addEntrance(g, assets, 10.1, 6.5);
   return { group: g, radius: 13, marker: 16.5 };
@@ -243,6 +286,7 @@ function kora(emp, assets) {
   const wall = surface(assets, 'concrete', { repeat: [2, 6], color: '#4a6480', roughness: 0.7 });
   const steel = surface(assets, 'metal', { repeat: [1, 4], color: '#24384e', roughness: 0.4, metalness: 0.7 });
   slab(g, 16, 58, 16, 0, 29, 0, wall);
+  addGrime(g, 16, 16);
   addWindows(g, { w: 16, d: 16, y0: 3, y1: 56, cols: 6, rows: 14, seed: 91, lit: 0.55, warm: '#bfefff' });
   addDetails(g, { w: 16, d: 16, y: 58, seed: 95, ac: 2, trim: steel });
   const neon = new THREE.MeshBasicMaterial({ color: '#54f0e0' });
@@ -260,7 +304,7 @@ function kora(emp, assets) {
       g.add(glow);
     }
   }
-  addRoof(g, { w: 16, d: 16, y: 58, seed: 97 });
+  addRoof(g, { w: 16, d: 16, y: 58, seed: 97, accent: emp.palette.accent });
   addSign(g, emp, 50, 8.2, 4.6);
   addEntrance(g, assets, 8.1, 6);
   return { group: g, radius: 11.5, marker: 14.5 };
@@ -272,6 +316,7 @@ function banque(emp, assets) {
   const stone = surface(assets, 'concrete', { repeat: [2, 3], color: '#ded3bd', roughness: 0.85, normalScale: 1.15 });
   const pale = surface(assets, 'concrete', { repeat: [1, 1], color: '#e6dcc6', roughness: 0.8 });
   slab(g, 22, 32, 16, 0, 16, 0, stone);
+  addGrime(g, 22, 16);
   addWindows(g, { w: 22, d: 16, y0: 3.5, y1: 30, cols: 6, rows: 7, seed: 101, lit: 0.45, warm: '#ffe9c0' });
   addDetails(g, { w: 22, d: 16, y: 32, seed: 105, ac: 2, balconies: 2, trim: pale });
   slab(g, 24, 2.4, 18, 0, 33.2, 0, pale);
@@ -284,7 +329,7 @@ function banque(emp, assets) {
   }
   slab(g, 23, 0.7, 6, 0, 9.3, 9.6, pale);
   for (let i = 0; i < 3; i++) slab(g, 24 - i * 1.4, 0.45, 4 + i * 1.6, 0, 0.22 + i * 0.45, 11.2 + i * 1.4, pale);
-  addRoof(g, { w: 22, d: 16, y: 35.4, seed: 109, tank: false });
+  addRoof(g, { w: 22, d: 16, y: 35.4, seed: 109, tank: false, accent: emp.palette.accent });
   addSign(g, emp, 30, 8.2, 4.8);
   addEntrance(g, assets, 9.7, 6);
   return { group: g, radius: 14, marker: 17 };
@@ -294,6 +339,7 @@ export function buildEmployerTower(emp, assets) {
   const built =
     emp.id === 'panafricain' ? baobab(emp, assets) : emp.id === 'scaleup' ? kora(emp, assets) : emp.id === 'institution' ? banque(emp, assets) : sterling(emp, assets);
   built.group.name = emp.id;
+  built.tick = towerTick(built.group);
   return built;
 }
 
