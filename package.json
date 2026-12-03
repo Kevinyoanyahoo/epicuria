@@ -9,7 +9,8 @@
   },
   "dependencies": {
     "@base44/sdk": "^0.8.64",
-    "@base44/vite-plugin": "^1.0.56"
+    "@base44/vite-plugin": "^1.0.56",
+    "three": "^0.169.0"
   },
   "devDependencies": {
     "base44": "latest",
