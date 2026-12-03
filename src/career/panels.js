@@ -6,6 +6,8 @@ import {
 } from './state.js';
 import { startInterview } from './interview.js';
 import { createBackdrop } from '../landing/backdrop.js';
+import { enterDistrict, teleportTo } from './district/scene.js';
+import { openPanel } from '../tower/game.js';
 import { lang } from '../growth/store.js';
 
 // Derrière la fenêtre d'inscription : la tour 3D, jamais l'ancien rendu pixelisé.
@@ -59,6 +61,14 @@ const CSS = `
 #epCar .tower .head b{font-size:15px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
 #epCar .tower .body{padding:10px 12px 12px}
 #epCar .tower .body small{display:block;color:var(--ep-mut,#a89ab8);font-size:11.5px;line-height:1.4}
+/* Les quatre tours sur une seule ligne, en 2×2 sur téléphone. */
+#epCar .towers{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#epCar .tower .head{height:60px;padding:8px 9px}
+#epCar .tower .head b{font-size:12.5px;line-height:1.2}
+#epCar .tower .body{padding:8px 9px 10px}
+#epCar .tower .body small{font-size:10.5px;line-height:1.35}
+#epCar .tower .body small.desc{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:720px){#epCar .towers{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #epCar .row{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;border-radius:13px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.045);margin-bottom:8px}
 #epCar .row .who{flex:1;min-width:0}
 #epCar .row .who b{display:block;font-size:14px}
@@ -168,42 +178,69 @@ export function openOnboarding() {
     };
 }
 
-/* ---------- 2. quartier des affaires ---------- */
+/* ---------- 2. quartier des affaires : à pied sur l'esplanade ---------- */
 export function openDistrict() {
-  const lv = level();
+  closeSheet();
+  const ok = enterDistrict({
+    employer: (id) => openEmployer(id),
+    trainings: () => openTrainings(),
+    career: () => openCareer(),
+    map: () => openDistrictMap(),
+    cafe: () => {
+      if (!openPanel('panelOnline')) toast('Café réseau : la communauté se retrouve depuis le menu de la tour');
+    },
+    closeSheet,
+  });
+  if (!ok) openDistrictMap();
+}
+
+// Carte du quartier : la fenêtre d'origine, pour se téléporter directement.
+export function openDistrictMap() {
   const c = career();
   const towers = EMPLOYERS.map((emp) => {
     const cd = cooldownLeft(emp.id);
     const here = c && c.employer === emp.id;
+    const count = ((offers().find((g) => g.emp.id === emp.id) || {}).list || []).length;
     return `<button class="tower" data-emp="${emp.id}">
       <div class="head" style="background:linear-gradient(180deg,${emp.palette.wall},${emp.palette.floor})">
         <b style="color:#fff">${emp.name}</b>
       </div>
       <div class="body">
         <small>${emp.kind}</small>
-        <small style="margin-top:4px">${emp.desc}</small>
-        <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+        <small class="desc">${emp.desc}</small>
+        <div style="margin-top:6px;display:flex;gap:5px;flex-wrap:wrap">
           ${here ? '<span class="pill ok">Ton employeur</span>' : ''}
-          ${cd > 0 ? `<span class="pill ko">Refus ${Math.ceil(cd / 3600000)} h</span>` : '<span class="pill">${lv} offres</span>'}
+          ${cd > 0 ? `<span class="pill ko">Refus ${Math.ceil(cd / 3600000)} h</span>` : `<span class="pill">${count} offres</span>`}
         </div>
       </div>
     </button>`;
   }).join('');
   sheet(
-    'Quartier des affaires · ' + city().name,
+    'Carte du quartier · ' + city().name,
     `${statusLine()}
      <h4 style="margin-top:14px">Les quatre tours</h4>
-     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">${towers}</div>
-     <p class="muted" style="margin-top:12px">Esplanade : palmiers, fontaine et coucher de soleil. Marche d’une tour à l’autre ou utilise la carte.</p>
+     <div class="towers">${towers}</div>
+     <p class="muted" style="margin-top:12px">Choisis une tour : tu t’y retrouves directement sur l’esplanade. Sur place, marche jusqu’au cercle doré pour ouvrir les offres.</p>
      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+       <button class="ghost" id="epBackPlaza">← Retour à l’esplanade</button>
        <button class="ghost" id="epCareerBtn">Ma carrière</button>
        <button class="ghost" id="epTrainBtn">Formations</button>
        <button class="ghost" id="epCardBtn">Mes cartes</button>
      </div>`
   );
   all('[data-emp]').forEach((b) => {
-    b.onclick = () => openEmployer(b.dataset.emp);
+    b.onclick = () => {
+      const id = b.dataset.emp;
+      closeSheet();
+      if (!teleportTo(id)) openEmployer(id);
+    };
   });
+  const bp = q('#epBackPlaza');
+  if (bp)
+    bp.onclick = () => {
+      closeSheet();
+      openDistrict();
+    };
   const cb = q('#epCareerBtn');
   if (cb) cb.onclick = openCareer;
   const tb = q('#epTrainBtn');
@@ -218,7 +255,7 @@ export function openEmployer(empId) {
   const c = career();
   const here = c && c.employer === empId;
   const cd = cooldownLeft(empId);
-  const list = offers().find((g) => g.emp.id === empId).list;
+  const list = (offers().find((g) => g.emp.id === empId) || { list: [] }).list;
   const rows = list
     .map((o) => {
       const e = eligible(o);

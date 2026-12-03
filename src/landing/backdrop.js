@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { canvas2d, toTexture, skyTexture, glowTexture, facadeTexture } from '../tower/textures.js';
+import { canvas2d, toTexture, glowTexture, facadeTexture } from '../tower/textures.js';
+import { sunsetSky, buildSkyline } from '../tower/cityArt.js';
 
 // Tour vue de l'extérieur au coucher du soleil, avec skyline et lagune.
 // Aucun fichier externe : tout est dessiné en canvas ou en volumes.
@@ -40,8 +41,8 @@ export function createBackdrop(container, { quality = 'medium' } = {}) {
   renderer.toneMappingExposure = 1.35;
 
   const scene = new THREE.Scene();
-  scene.background = skyTexture();
-  scene.fog = new THREE.Fog(new THREE.Color('#3d2748'), 150, 620);
+  scene.background = sunsetSky();
+  scene.fog = new THREE.Fog(new THREE.Color('#c9705f'), 150, 640);
 
   const camera = new THREE.PerspectiveCamera(55, 1, 1, 2200);
 
@@ -134,34 +135,9 @@ export function createBackdrop(container, { quality = 'medium' } = {}) {
   tower.add(plaza);
   scene.add(tower);
 
-  /* ---------- skyline ---------- */
-  const city = new THREE.Group();
-  const cityMat = new THREE.MeshStandardMaterial({ color: '#2f2745', roughness: 0.95 });
-  const litMat = new THREE.MeshBasicMaterial({ map: facadeTexture(), color: '#d9a06a' });
-  const total = low ? 42 : 90;
-  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-  const dark = new THREE.InstancedMesh(boxGeo, cityMat, total);
-  const litCount = Math.round(total * 0.32);
-  const lit = new THREE.InstancedMesh(boxGeo, litMat, litCount);
-  let li = 0;
-  for (let i = 0; i < total; i++) {
-    const ang = (i / total) * Math.PI * 2 + Math.random() * 0.16;
-    const radius = 78 + Math.random() * 250;
-    const h = 16 + Math.random() * (radius > 200 ? 78 : 46);
-    const w = 9 + Math.random() * 15;
-    const x = Math.cos(ang) * radius;
-    const z = Math.sin(ang) * radius - 40;
-    if (Math.abs(x) < 44 && Math.abs(z) < 44) continue;
-    q.setFromEuler(new THREE.Euler(0, Math.random() * 0.6, 0));
-    m4.compose(new THREE.Vector3(x, h / 2, z), q, new THREE.Vector3(w, h, w));
-    if (li < litCount && radius < 190 && Math.random() > 0.4) lit.setMatrixAt(li++, m4);
-    else dark.setMatrixAt(i, m4);
-  }
-  lit.count = li;
-  lit.instanceMatrix.needsUpdate = true;
-  dark.instanceMatrix.needsUpdate = true;
-  city.add(dark, lit);
-  scene.add(city);
+  /* ---------- skyline peinte ---------- */
+  const skyline = buildSkyline({ count: low ? 56 : 120, span: low ? 260 : 400, baseY: 0, seed: 9 });
+  scene.add(skyline.group);
 
   // Palmiers en silhouette au premier plan.
   const palmMat = new THREE.MeshStandardMaterial({ color: '#241c33', roughness: 1 });

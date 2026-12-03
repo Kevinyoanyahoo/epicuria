@@ -156,6 +156,73 @@ export function stopMusic() {
   timer = null;
 }
 
+/* ---------- ambiance de ville (quartier des affaires) ---------- */
+let cityTimer = null;
+let cityLoop = null;
+
+function cityBed(a) {
+  const len = Math.floor(a.sampleRate * 2);
+  const buf = a.createBuffer(1, len, a.sampleRate);
+  const d = buf.getChannelData(0);
+  let v = 0;
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    v = (v + 0.02 * w) / 1.02;
+    d[i] = v * 3.4;
+  }
+  const src = a.createBufferSource();
+  src.buffer = buf;
+  src.loop = true;
+  const lp = a.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 560;
+  const g = a.createGain();
+  g.gain.value = 0.0001;
+  src.connect(lp);
+  lp.connect(g);
+  g.connect(master);
+  src.start();
+  g.gain.setTargetAtTime(0.15, a.currentTime, 1.4);
+  return { src, g };
+}
+
+function horn() {
+  if (!ctx || muted) return;
+  const t = ctx.currentTime + Math.random() * 0.25;
+  const f = 250 + Math.random() * 150;
+  tone(f, t, 0.16, 'sawtooth', 0.03);
+  tone(f * 1.24, t + 0.15, 0.2, 'sawtooth', 0.024);
+}
+
+export function startCity() {
+  if (!ac() || muted || cityTimer) return;
+  if (!cityLoop) cityLoop = cityBed(ctx);
+  cityTimer = setInterval(() => {
+    if (Math.random() < 0.55) horn();
+  }, 3200);
+}
+
+export function stopCity() {
+  if (cityTimer) clearInterval(cityTimer);
+  cityTimer = null;
+  if (cityLoop && ctx) {
+    const loop = cityLoop;
+    cityLoop = null;
+    loop.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.3);
+    setTimeout(() => {
+      try {
+        loop.src.stop();
+      } catch (e) {}
+    }, 900);
+  }
+}
+
+// Baisse la musique à l'entrée des tours, la remonte sur l'esplanade.
+export function setMusicLevel(v) {
+  if (!musicGain || !ctx) return;
+  musicGain.gain.setTargetAtTime(Math.max(0, Math.min(1, v)), ctx.currentTime, 0.5);
+}
+
 export function isMuted() {
   return muted;
 }

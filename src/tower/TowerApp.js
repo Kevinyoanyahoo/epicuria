@@ -132,8 +132,9 @@ export async function mountTower() {
   document.body.style.overflow = 'hidden';
 
   const controls = createControls(canvas, {
-    onInteract: () => { if (!stage.active) doInteract(); },
-    onElevator: () => { if (!stage.active) openLift(); },
+    // Le quartier des affaires a ses propres commandes : la tour ne répond plus.
+    onInteract: () => { if (!stage.active && !window.__epDistrict) doInteract(); },
+    onElevator: () => { if (!stage.active && !window.__epDistrict) openLift(); },
   });
   // Caméra plus éloignée et un peu plus haute : personnage entier et bonne partie de la pièce.
   controls.state.dist = 8.8;
@@ -566,6 +567,8 @@ export async function mountTower() {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
     last = t;
+    // Le quartier des affaires occupe l'écran : la tour se met en veille.
+    if (window.__epDistrict) return;
     if (stage.sync()) {
       stage.update(dt);
       stage.render(renderer);
