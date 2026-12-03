@@ -14,7 +14,7 @@ function keyOf(color, opts) {
 }
 export function mat(color, opts) {
   const key = keyOf(color, opts);
-  if (!mats.has(key)) mats.set(key, new THREE.MeshLambertMaterial({ color, ...(opts || {}) }));
+  if (!mats.has(key)) mats.set(key, new THREE.MeshStandardMaterial({ color, roughness: 0.88, metalness: 0.04, ...(opts || {}) }));
   return mats.get(key);
 }
 const basicMats = new Map();

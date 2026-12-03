@@ -51,6 +51,21 @@ export function buildContent(floor, quality) {
     welcome.rotation.y = Math.PI / 2;
     group.add(welcome);
 
+    const missionKiosk = box(1.9, 1.05, 1, '#2f3a63');
+    add(missionKiosk, -6.5, -6.6, 0, [1.9, 1]);
+    missionKiosk.position.y = 0.52;
+    const missionTag = floatingLabel('Missions');
+    missionTag.position.set(-6.5, 2.1, -6.6);
+    group.add(missionTag);
+    const shopKiosk = box(1.9, 1.05, 1, '#5a2f63');
+    add(shopKiosk, 6.5, -6.6, 0, [1.9, 1]);
+    shopKiosk.position.y = 0.52;
+    const shopTag = floatingLabel('Boutique');
+    shopTag.position.set(6.5, 2.1, -6.6);
+    group.add(shopTag);
+
+    interact(-6.5, -5.3, 'Bureau des missions', () => openPanel('panelMissions'), 2.2);
+    interact(6.5, -5.3, 'Boutique de la tour', () => openPanel('panelShop'), 2.2);
     interact(-8.5, 5.6, 'Comptoir d’accueil · ton profil', () => openPanel('panelProfile'));
     interact(0, -ROOM.d / 2 + 1.6, 'Écran des actualités', () => openPanel('panelAfrique'), 3);
     interact(9.6, 5.9, 'Joueurs connectés', () => openPanel('panelOnline'));

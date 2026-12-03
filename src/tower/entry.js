@@ -38,6 +38,18 @@ export function installTowerEntry() {
     }, 700);
   }
 
+  // Refonte : entrer dans le jeu ouvre la tour 3D, plus jamais la vue 2D.
+  const start = window.startPlaza;
+  if (typeof start === 'function' && !start.__towerWrapped) {
+    const wrapped = function (...args) {
+      const out = start.apply(this, args);
+      setTimeout(() => openTower(), 80);
+      return out;
+    };
+    wrapped.__towerWrapped = true;
+    window.startPlaza = wrapped;
+  }
+
   // Accès principal depuis l'écran titre (surtout sur ordinateur, où la tour est l'entrée naturelle).
   const title = document.getElementById('sTitle');
   if (title && !document.getElementById('twTitleCta')) {

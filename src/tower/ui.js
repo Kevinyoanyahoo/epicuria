@@ -1,7 +1,8 @@
 const CSS = `
 #twRoot{position:fixed;inset:0;z-index:15;background:#140c22;overflow:hidden;font-family:'Barlow',system-ui,sans-serif;color:#f4ecff}
-#twCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#twHud{position:absolute;inset:0;pointer-events:none}
+#twCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;filter:saturate(1.08) contrast(1.05)}
+#twVignette{position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 45%,rgba(12,4,22,.42) 100%)}
+#twHud{position:absolute;inset:0;pointer-events:none;z-index:2}
 #twStats{position:absolute;left:10px;top:10px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;max-width:min(62vw,420px)}
 #twStats b{font-family:'Barlow Condensed',system-ui,sans-serif;font-size:15px;letter-spacing:1.1px;text-transform:uppercase;background:linear-gradient(#ffd84a,#ff9a1f);color:#1b0d2a;padding:5px 10px;border-radius:9px;border:2px solid #1b0d2a}
 #twStats span{font-size:12.5px;font-weight:700;background:rgba(20,10,34,.68);border:1px solid rgba(255,255,255,.16);padding:5px 9px;border-radius:9px;color:#8ff0ff}
@@ -74,21 +75,24 @@ export function createHud(handlers) {
     <div id="twHud">
       <div id="twStats"><b id="twFloor">Hall d’accueil</b><span id="twLv">niv. 1</span><span id="twCr">0 crédits</span></div>
       <div id="twBtns">
+        <button id="twMenuBtn" title="Menu">☰<span>Menu</span></button>
         <button id="twLiftBtn" title="Ascenseur">🛗<span>Ascenseur</span></button>
         <button id="twTopBtn" title="Vue du dessus">🗺<span>Dessus</span></button>
         <button id="twFullBtn" title="Plein écran">⛶</button>
-        <button id="twExitBtn" title="Revenir à la vue classique">↩<span>Vue classique</span></button>
+        <button id="twExitBtn" title="Quitter la tour">↩<span>Quitter</span></button>
       </div>
       <div id="twHint"></div>
       <div id="twChat"></div>
       <div id="twLoading">Chargement de la tour…</div>
     </div>
+    <div id="twVignette"></div>
     <div id="twDoors"><i></i><i></i></div>`;
   document.body.appendChild(root);
 
   const q = (s) => root.querySelector(s);
   const hint = q('#twHint');
   hint.onclick = () => handlers.onInteract && handlers.onInteract();
+  q('#twMenuBtn').onclick = () => handlers.onMenu && handlers.onMenu();
   q('#twLiftBtn').onclick = () => handlers.onElevator && handlers.onElevator();
   q('#twTopBtn').onclick = () => handlers.onTop && handlers.onTop();
   q('#twFullBtn').onclick = () => handlers.onFull && handlers.onFull();

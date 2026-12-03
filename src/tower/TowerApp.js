@@ -8,6 +8,7 @@ import { createAvatar } from './avatar.js';
 import { createControls } from './controls.js';
 import { createElevator } from './elevator.js';
 import { createHud } from './ui.js';
+import { createMenu } from './menu.js';
 import { createNet } from './net.js';
 import { ding } from './sound.js';
 import { level, credits, playerName, city, look, toast } from './game.js';
@@ -45,6 +46,7 @@ export async function mountTower() {
   let uid = null;
 
   const hud = createHud({
+    onMenu: () => menu.open(),
     onElevator: () => openLift(),
     onTop: () => toggleTop(),
     onFull: () => toggleFull(),
@@ -64,7 +66,11 @@ export async function mountTower() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.dpr));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.02;
+  renderer.toneMappingExposure = 1.08;
+  // Ombres réelles dès le profil « moyen », coupées sur les appareils les plus faibles.
+  const shadows = quality.level !== 'low';
+  renderer.shadowMap.enabled = shadows;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(FOG_DAY.clone(), 75, quality.fogFar);
@@ -75,6 +81,17 @@ export async function mountTower() {
   const hemi = new THREE.HemisphereLight(0xffc39a, 0x2a2148, 0.6);
   const sunLight = new THREE.DirectionalLight(0xffd0a0, 1.4);
   sunLight.position.set(30, 60, 40);
+  sunLight.castShadow = shadows;
+  sunLight.shadow.mapSize.set(quality.level === 'high' ? 2048 : 1024, quality.level === 'high' ? 2048 : 1024);
+  sunLight.shadow.camera.left = -26;
+  sunLight.shadow.camera.right = 26;
+  sunLight.shadow.camera.top = 24;
+  sunLight.shadow.camera.bottom = -24;
+  sunLight.shadow.camera.near = 1;
+  sunLight.shadow.camera.far = 160;
+  sunLight.shadow.bias = -0.0012;
+  sunLight.shadow.normalBias = 0.03;
+  sunLight.shadow.camera.updateProjectionMatrix();
   const fill = new THREE.PointLight(0xffd9a8, 0.6, 48, 2);
   fill.position.set(0, ROOM.h - 0.6, 0);
   scene.add(ambient, hemi, sunLight, fill);
@@ -84,7 +101,6 @@ export async function mountTower() {
 
   // Le jeu classique est mis en pause : plus de rendu 2D ni de présence concurrente.
   const sGame = document.getElementById('sGame');
-  const wasOn = !!(sGame && sGame.classList.contains('on'));
   if (sGame) sGame.classList.remove('on');
   const prevOverflow = document.body.style.overflow;
   document.body.style.overflow = 'hidden';
@@ -95,8 +111,10 @@ export async function mountTower() {
 
   const me = createAvatar({ name: playerName(), level: level(), look: look(), isSelf: true });
   scene.add(me.group);
+  if (shadows) me.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
   const lift = createElevator({ onGo: (id) => goTo(id) });
+  const menu = createMenu();
   window.__twLevel = () => level();
 
   const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
@@ -109,6 +127,15 @@ export async function mountTower() {
     shell = buildShell(quality);
     content = buildContent(floor, quality);
     scene.add(shell.group, content.group);
+    if (shadows) {
+      [shell.group, content.group].forEach((g) =>
+        g.traverse((o) => {
+          if (!o.isMesh) return;
+          o.castShadow = !(o.material && o.material.transparent);
+          o.receiveShadow = true;
+        })
+      );
+    }
     colliders = shell.colliders.concat(content.colliders);
     interactables = content.interactables.concat([
       { x: 0, z: ROOM.core / 2 + 1.5, r: 2.7, label: 'Ascenseur · 22 étages', action: () => openLift() },
@@ -521,9 +548,11 @@ export async function mountTower() {
     if (shell) scene.remove(shell.group);
     if (content) scene.remove(content.group);
     renderer.dispose();
+    menu.dispose();
     hud.dispose();
     document.body.style.overflow = prevOverflow;
-    if (wasOn && sGame) sGame.classList.add('on');
+    // Refonte : la tour est le jeu. « Quitter » ramène au menu d'accueil, jamais à la vue 2D.
+    if (typeof window.show === 'function') window.show('#sTitle');
   }
 
   return { dispose };
