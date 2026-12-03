@@ -17,13 +17,29 @@ import { createStage } from './stage/stage.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const hexColor = (v, d) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d);
+const HAIRS = ['short', 'afro', 'long', 'bun', 'locks', 'bald', 'bob', 'braids', 'wrap', 'fade', 'ponytail'];
+const TOPS = ['suit', 'blazer', 'shirt', 'turtleneck', 'dress', 'evening', 'blouse', 'boubou', 'polo', 'trench', 'vest', 'smoking'];
+const FACIALS = ['none', 'stache', 'goatee', 'beard'];
+const ACCS = ['glasses', 'tie', 'bowtie', 'scarf', 'watch', 'jewel', 'bag', 'earrings', 'necklace'];
+const oneOf = (arr, v, fb) => (arr.indexOf(v) >= 0 ? v : fb);
+const idx = (v, n) => Math.max(0, Math.min(n - 1, Math.round(Number(v) || 0)));
 const safeLook = (lk) => ({
   skin: hexColor(lk && lk.skin, '#c98c5c'),
   hair: hexColor(lk && lk.hair, '#1c1410'),
   outfit: hexColor(lk && lk.outfit, '#2a5bd7'),
+  outfit2: hexColor(lk && lk.outfit2, '#efe7d6'),
   pants: hexColor(lk && lk.pants, '#2a3046'),
   skirt: !!(lk && lk.skirt),
   female: !!(lk && lk.female),
+  style: oneOf(HAIRS, lk && lk.style, 'short'),
+  top: oneOf(TOPS, lk && lk.top, 'suit'),
+  shoes: idx(lk && lk.shoes, 3),
+  face: idx(lk && lk.face, 3),
+  eyes: idx(lk && lk.eyes, 3),
+  brows: idx(lk && lk.brows, 3),
+  facial: oneOf(FACIALS, lk && lk.facial, 'none'),
+  freckles: !!(lk && lk.freckles),
+  accs: Array.isArray(lk && lk.accs) ? lk.accs.filter((a) => ACCS.indexOf(a) >= 0).slice(0, 6) : [],
 });
 function lerpAngle(a, b, t) {
   let d = (b - a) % (Math.PI * 2);

@@ -10,7 +10,7 @@ export default async function WorldArt() {
   try {
     const assets = await loadPixelAssets();
     AvatarRenderer(assets); FurnitureRenderer(assets);
-    document.querySelectorAll('canvas').forEach(cv => { cv.style.imageRendering = 'pixelated'; });
+    document.querySelectorAll('canvas').forEach(cv => { if (cv.id !== 'twCanvas' && !cv.closest('#prev3d')) cv.style.imageRendering = 'pixelated'; });
     window.EPICURIA_ART = { ...SurfaceTextures(), standard: assets.manifest.standard, sources: assets.manifest.atlases };
     AppearanceControls();
     GameEngine.clearArtCaches();

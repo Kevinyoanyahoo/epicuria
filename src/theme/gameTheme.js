@@ -113,7 +113,8 @@ const CSS = `
 #sGame.stage3d #topbar{margin:10px 12px 6px}
 #sGame.stage3d #hud{margin:0 12px 8px}
 #sGame.stage3d #duelHud{margin:0 12px 8px}
-#sGame.stage3d #panel{position:fixed;left:0;right:0;bottom:0;margin:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));z-index:34;min-height:0;background:linear-gradient(180deg,rgba(10,7,16,0),rgba(10,7,16,.5))}
+#sGame.stage3d #panel{position:fixed;left:0;right:0;bottom:0;margin:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));z-index:60;min-height:0;background:linear-gradient(180deg,rgba(10,7,16,0),rgba(10,7,16,.5))}
+#sGame.stage3d #panel #dialog{z-index:61;box-shadow:0 26px 70px rgba(0,0,0,.6)}
 #sGame.stage3d #panel #controls{display:none!important}
 #sGame.stage3d #dialog{max-width:min(760px,94vw);margin:0 auto}
 #sGame.stage3d .hintc{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(4px + env(safe-area-inset-bottom));z-index:33;font-size:11px;opacity:.7;pointer-events:none;text-align:center;width:100%}

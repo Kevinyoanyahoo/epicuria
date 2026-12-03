@@ -3,8 +3,10 @@ import WorldArt from '@/components/world/WorldArt';
 import { installTowerEntry } from '@/tower/entry.js';
 import { installGameTheme } from '@/theme/gameTheme.js';
 import { installLanding } from '@/landing/landing.js';
+import { installCreateScreen } from '@/create/createScreen.js';
 
 WorldArt();
 installGameTheme();
 installTowerEntry();
 installLanding();
+installCreateScreen();

@@ -340,7 +340,7 @@ body{font-family:'Inter','Barlow',system-ui,sans-serif}
       <div id="txt"></div><div id="opts"></div><div id="nxt">▼</div>
     </div>
   </div>
-  <div class="hintc">Touche le sol pour te déplacer · touche une personne ou un objet pour interagir · touche le texte pour avancer</div>
+  <div class="hintc">ZQSD / WASD pour marcher · Maj pour courir · glisse pour la caméra · E pour parler</div>
 </section>
 
 <section id="sEnd" class="screen"></section>
@@ -2159,7 +2159,7 @@ cv.addEventListener('pointerdown',e=>{if(!$('#sGame').classList.contains('on'))r
 const BOT_LINES_O=['Quelqu’un a battu le comité de la fusion ? Il ne laisse rien passer.','Astuce : valide tes fiches à la Bibliothèque, ça rapporte de l’XP.','Je cherche un joueur de niveau 5 pour une mission Desk.','Le registre des systèmes IA m’a sauvé au contrôle réglementaire.','Qui vient au Salon VIP ? Bonus quotidien dispo.','Pensez à négocier vos pourcentages, ça se respecte.'];
 const BOT_LINES_A=['Qui a réussi le sommet continental ? La négociatrice est coriace.','Astuce : les fiches sur le mobile money valent le détour.','Je cherche un joueur pour une mission sur la fraude au mobile money.','Le financement mixte, c’est la clé au niveau 5.','Rendez-vous au Salon VIP pour le bonus du jour.','Négociez vos parts, c’est comme au marché : ça se discute.'];
 function staffFor(rid){const A=isAfr();
- if(rid==='hall')return[ent(Object.assign({},COACH,{staff:()=>conversation(async()=>{await say(COACH,`Bienvenue à l’Office, ${S.name}. Missions au panneau, savoirs à la Bibliothèque (porte de gauche), boutique au fond à gauche, salon VIP à droite.`);await say(COACH,'Touche le sol pour marcher, touche un joueur pour interagir, et écris en bas pour parler à tout le monde.');}),sp:[3,3]}))];
+ if(rid==='hall')return[ent(Object.assign({},COACH,{staff:()=>conversation(async()=>{await say(COACH,`Bienvenue à l’Office, ${S.name}. Missions au panneau, savoirs à la Bibliothèque (porte de gauche), boutique au fond à gauche, salon VIP à droite.`);await say(COACH,'Marche avec ZQSD ou le joystick, glisse pour tourner la caméra, et appuie sur E près d’une personne pour lui parler.');}),sp:[3,3]}))];
  if(rid==='library')return[ent({id:'lib',name:A?'Mme Adjoa':'Mme Morel',role:'Bibliothécaire',look:{gender:'f',skin:A?4:1,hs:3,hc:5,outfit:3,bottom:'skirt',acc:'glasses'},v:{g:'f',p:0.95,r:1,b:470},staff:()=>conversation(async()=>{await say({name:A?'Mme Adjoa':'Mme Morel',role:'Bibliothécaire',look:{gender:'f',skin:A?4:1,hs:3,hc:5,outfit:3,bottom:'skirt',acc:'glasses'},v:{g:'f',p:0.95,r:1,b:470}},'Chaque mission réussie débloque de nouvelles fiches. Lis-les, puis valide-les par un quiz.');}).then(()=>panelSavoirs()),sp:[5,2]})];
  if(rid==='shop')return[ent({id:'ven',name:A?'Bintou':'Sophie',role:'Boutique',look:{gender:'f',skin:A?5:2,hs:1,hc:0,outfit:4,bottom:'pants',acc:'none'},v:{g:'f',p:1.15,r:1.05,b:560},staff:()=>panelShop(),sp:[5,2]})];
  if(rid==='vip')return[ent({id:'bar',name:'Hôte VIP',role:'Salon',look:{gender:'h',skin:3,hs:0,hc:0,outfit:5,bottom:'pants',acc:'tie'},staff:()=>panelVip(),sp:[6,2]})];

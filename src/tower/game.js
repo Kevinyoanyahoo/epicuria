@@ -1,3 +1,5 @@
+import { lookFrom } from './stage/look.js';
+
 // Passerelle vers le jeu existant (scope global du index.html classique).
 // `S` est déclaré avec `let` : il n'est pas sur window, on le lit donc par eval indirect.
 export function state() {
@@ -63,26 +65,10 @@ export function openPanel(name, ...args) {
   }
 }
 
-// Couleurs de l'avatar joueur, tirées du catalogue du jeu (window.HXLOOK).
+// Apparence de l'avatar joueur : exactement celle choisie à la création.
 export function look() {
   const s = state() || {};
-  const l = s.look || {};
-  const hx = window.HXLOOK || {};
-  const pick = (arr, i, fallback) => {
-    if (!Array.isArray(arr) || !arr.length) return fallback;
-    const n = Math.max(0, Math.min(arr.length - 1, Math.round(i) || 0));
-    return arr[n] || fallback;
-  };
-  const skin = pick(hx.SKINS, l.skin, '#c98c5c');
-  const skirt = l.bottom === 'skirt' || (typeof hx.frocky === 'function' && hx.frocky(l));
-  return {
-    skin,
-    hair: pick(hx.HAIRCOLS, l.hc, '#1c1410'),
-    outfit: pick(hx.OUTFITS, l.outfit, '#2a5bd7'),
-    pants: skirt ? skin : '#2a3046',
-    skirt: !!skirt,
-    female: l.gender === 'f',
-  };
+  return lookFrom(s.look || {});
 }
 
 // Progression : XP total, niveau et remplissage de la barre vers le niveau suivant.
