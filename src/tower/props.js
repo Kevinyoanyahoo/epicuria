@@ -4,14 +4,22 @@ import { floorTexture, signTexture, screenTexture, labelTexture } from './textur
 // Matériaux et géométries partagés : jamais libérés, donc un changement d'étage
 // ne provoque aucune fuite mémoire ni recompilation de shader.
 const mats = new Map();
+// Clé stable : une texture ou une couleur d'émission ne doit pas être sérialisée en JSON.
+function keyOf(color, opts) {
+  if (!opts) return color;
+  const o = { ...opts };
+  if (o.map && o.map.uuid) o.map = 'map:' + o.map.uuid;
+  if (o.emissive && typeof o.emissive.getHex === 'function') o.emissive = 'em:' + o.emissive.getHex();
+  return color + '|' + JSON.stringify(o);
+}
 export function mat(color, opts) {
-  const key = color + '|' + JSON.stringify(opts || {});
+  const key = keyOf(color, opts);
   if (!mats.has(key)) mats.set(key, new THREE.MeshLambertMaterial({ color, ...(opts || {}) }));
   return mats.get(key);
 }
 const basicMats = new Map();
 export function basic(color, opts) {
-  const key = color + '|' + JSON.stringify(opts || {});
+  const key = keyOf(color, opts);
   if (!basicMats.has(key)) basicMats.set(key, new THREE.MeshBasicMaterial({ color, ...(opts || {}) }));
   return basicMats.get(key);
 }
@@ -120,8 +128,8 @@ export function chair(color = '#2c3142') {
   const g = new THREE.Group();
   g.add(at(box(0.5, 0.07, 0.5, color), 0, 0.46, 0));
   g.add(at(box(0.5, 0.5, 0.07, color), 0, 0.72, -0.22));
-  g.add(at(cylGeo(0.05, 0.42, 6), 0, 0.22, 0));
-  g.add(at(cylGeo(0.26, 0.04, 8), 0, 0.03, 0));
+  g.add(at(new THREE.Mesh(cylGeo(0.05, 0.42, 6), mat(color)), 0, 0.22, 0));
+  g.add(at(new THREE.Mesh(cylGeo(0.26, 0.04, 8), mat(color)), 0, 0.03, 0));
   return g;
 }
 
@@ -183,8 +191,8 @@ export function bookshelf() {
 export function roundTable(color = '#e6d9bd') {
   const g = new THREE.Group();
   g.add(at(new THREE.Mesh(cylGeo(0.85, 0.09, 16), mat(color)), 0, 0.75, 0));
-  g.add(at(cylGeo(0.09, 0.72, 8), 0, 0.37, 0));
-  g.add(at(cylGeo(0.42, 0.05, 12), 0, 0.03, 0));
+  g.add(at(new THREE.Mesh(cylGeo(0.09, 0.72, 8), mat('#8a7358')), 0, 0.37, 0));
+  g.add(at(new THREE.Mesh(cylGeo(0.42, 0.05, 12), mat('#8a7358')), 0, 0.03, 0));
   return g;
 }
 
