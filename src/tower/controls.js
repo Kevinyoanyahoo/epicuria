@@ -6,7 +6,7 @@ const KEY_MAP = {
   KeyD: 'r', ArrowRight: 'r',
 };
 
-export function createControls(canvas, { onInteract, onElevator } = {}) {
+export function createControls(canvas, { onInteract, onElevator, minDist = 4.5, maxDist = 15 } = {}) {
   const keys = new Set();
   const state = { yaw: 0, pitch: 0.24, dist: 8.8, topdown: false, run: false, joy: { x: 0, y: 0 } };
   const pointers = new Map();
@@ -72,7 +72,7 @@ export function createControls(canvas, { onInteract, onElevator } = {}) {
       if (touches.size >= 2) {
         const [a, b] = [...touches.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (pinchStart > 0) state.dist = Math.max(4.5, Math.min(15, state.dist - (d - pinchStart) * 0.035));
+        if (pinchStart > 0) state.dist = Math.max(minDist, Math.min(maxDist, state.dist - (d - pinchStart) * 0.035));
         pinchStart = d;
         return;
       }
@@ -119,7 +119,7 @@ export function createControls(canvas, { onInteract, onElevator } = {}) {
   window.addEventListener('pointercancel', onPointerUp);
 
   const onWheel = (e) => {
-    state.dist = Math.max(4.5, Math.min(15, state.dist + Math.sign(e.deltaY) * 0.8));
+    state.dist = Math.max(minDist, Math.min(maxDist, state.dist + Math.sign(e.deltaY) * 0.5));
   };
   canvas.addEventListener('wheel', onWheel, { passive: true });
 

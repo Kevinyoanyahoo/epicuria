@@ -1,19 +1,25 @@
 import * as THREE from 'three';
 import { createAvatar } from '../../tower/avatar.js';
 import { createControls } from '../../tower/controls.js';
-import { glowSprite } from '../../tower/lux.js';
 import { detectQuality } from '../../tower/quality.js';
-import { sunsetSky, pavingTexture } from '../../tower/cityArt.js';
+import { loadAssets, surface, loadModel } from '../../tower/assets.js';
+import { sunsetSky } from '../../tower/cityArt.js';
+import { glowSprite } from '../../tower/lux.js';
 import { buildEmployerTower, buildProp, buildMarker } from './towers.js';
 import { buildStreet } from './street.js';
+import { buildFountain } from './fountain.js';
+import { buildFurniture } from './furniture.js';
 import { createOverlay } from './overlay.js';
+import { createPostFX } from './postfx.js';
+import { createSunFlare } from './lensflare.js';
 import { playerName, level, look, toast } from '../../tower/game.js';
 import { career } from '../state.js';
 import { EMPLOYERS } from '../data.js';
 import { startCity, stopCity, setMusicLevel, uiClick } from '../../tower/audio.js';
+import { showLoading } from '../../landing/loading.js';
 
-// Le quartier des affaires joué à pied : esplanade, quatre tours, marqueurs au sol.
-// Toute la logique (offres, stage, entretien) reste celle du jeu de carrière.
+// Le quartier des affaires joué à pied, en extérieur : caméra à l'épaule,
+// textures PBR, soleil rasant, ombres longues, post-traitement.
 const TOWER_POS = {
   'cabinet-intl': [0, -34],
   panafricain: [34, 0],
@@ -43,7 +49,6 @@ export function enterDistrict(handlers) {
     return true;
   } catch (e) {
     console.error('[quartier 3D]', e);
-    // Repli propre : on retire la toile et l'habillage, la tour reprend la main.
     const cv = document.getElementById('epDistCanvas');
     if (cv) cv.remove();
     const hudEl = document.getElementById('epDistHud');
@@ -75,7 +80,8 @@ function lerpAngle(a, b, t) {
 
 function createDistrict(handlers) {
   const quality = detectQuality();
-  const shadows = quality.level !== 'low';
+  const shadows = true;
+  const level3d = quality.level;
 
   const canvas = document.createElement('canvas');
   canvas.id = 'epDistCanvas';
@@ -84,7 +90,7 @@ function createDistrict(handlers) {
 
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.level !== 'low', powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: level3d !== 'low', powerPreference: 'high-performance' });
   } catch (e) {
     canvas.remove();
     throw e;
@@ -92,151 +98,58 @@ function createDistrict(handlers) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.dpr));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.32;
+  renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = shadows;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = level3d === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(new THREE.Color('#e08a63'), 80, 430);
-  const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 1400);
+  scene.fog = new THREE.Fog(new THREE.Color('#e0a071'), 90, 460);
+  const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 1600);
 
-  /* ---------- ciel saturé et soleil bas ---------- */
-  const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(620, quality.skySegments || 20, 14),
-    new THREE.MeshBasicMaterial({ map: sunsetSky(), side: THREE.BackSide, fog: false, depthWrite: false })
-  );
-  scene.add(sky);
-  const sun = glowSprite('#ffd6a0', 160, 0.95);
-  sun.position.set(-120, 46, -270);
-  scene.add(sun);
-  const sunCore = new THREE.Mesh(new THREE.CircleGeometry(16, 24), new THREE.MeshBasicMaterial({ color: '#fff3d0' }));
-  sunCore.position.set(-120, 44, -300);
-  sunCore.lookAt(0, 10, 0);
-  scene.add(sunCore);
+  /* ---------- lumière : soleil bas, ombres longues ---------- */
+  const hemi = new THREE.HemisphereLight(0xffd2a6, 0x5a4636, 0.55);
+  const amb = new THREE.AmbientLight(0xffd9b8, 0.16);
+  const dir = new THREE.DirectionalLight(0xffb877, 2.5);
+  dir.castShadow = shadows;
+  const shadowSize = level3d === 'high' ? 2048 : 1024;
+  dir.shadow.mapSize.set(shadowSize, shadowSize);
+  dir.shadow.camera.left = -48;
+  dir.shadow.camera.right = 48;
+  dir.shadow.camera.top = 48;
+  dir.shadow.camera.bottom = -48;
+  dir.shadow.camera.near = 1;
+  dir.shadow.camera.far = 220;
+  dir.shadow.bias = -0.0009;
+  dir.shadow.normalBias = 0.04;
+  dir.shadow.camera.updateProjectionMatrix();
+  scene.add(dir, dir.target, hemi, amb);
 
-  /* ---------- lumière chaude et contrastée ---------- */
-  const hemi = new THREE.HemisphereLight(0xffd2a6, 0x6b4a33, 0.95);
-  const amb = new THREE.AmbientLight(0xffd9b8, 0.34);
-  const dir = new THREE.DirectionalLight(0xffb877, 1.7);
-  dir.position.set(-70, 34, -120);
-  if (shadows) {
-    dir.castShadow = true;
-    const size = quality.level === 'high' ? 2048 : 1024;
-    dir.shadow.mapSize.set(size, size);
-    dir.shadow.camera.left = -70;
-    dir.shadow.camera.right = 70;
-    dir.shadow.camera.top = 70;
-    dir.shadow.camera.bottom = -70;
-    dir.shadow.camera.near = 1;
-    dir.shadow.camera.far = 260;
-    dir.shadow.bias = -0.0012;
-    dir.shadow.normalBias = 0.04;
-    dir.shadow.camera.updateProjectionMatrix();
-  }
-  scene.add(hemi, amb, dir);
+  const sunDir = new THREE.Vector3(-0.62, 0.26, -0.74).normalize();
+  const sunPos = sunDir.clone().multiplyScalar(260);
 
-  /* ---------- sol de l'esplanade ---------- */
-  const grass = new THREE.Mesh(
-    new THREE.PlaneGeometry(620, 620),
-    new THREE.MeshStandardMaterial({ map: pavingTexture('grass'), roughness: 1 })
-  );
-  const grassTex = grass.material.map.clone();
-  grassTex.needsUpdate = true;
-  grassTex.repeat.set(90, 90);
-  grass.material.map = grassTex;
-  grass.rotation.x = -Math.PI / 2;
-  grass.receiveShadow = true;
-  scene.add(grass);
-
-  const plaza = new THREE.Mesh(new THREE.CircleGeometry(30, 56), new THREE.MeshStandardMaterial({ map: pavingTexture('plaza'), roughness: 0.88 }));
-  const plazaTex = plaza.material.map.clone();
-  plazaTex.needsUpdate = true;
-  plazaTex.repeat.set(7, 7);
-  plaza.material.map = plazaTex;
-  plaza.rotation.x = -Math.PI / 2;
-  plaza.position.y = 0.03;
-  plaza.receiveShadow = true;
-  scene.add(plaza);
-
-  const fountain = new THREE.Mesh(
-    new THREE.CylinderGeometry(4.4, 4.8, 0.7, 28),
-    new THREE.MeshStandardMaterial({ color: '#cbbfa6', roughness: 0.7 })
-  );
-  fountain.position.y = 0.35;
-  fountain.castShadow = true;
-  scene.add(fountain);
-  const water = new THREE.Mesh(new THREE.CircleGeometry(4, 28), new THREE.MeshStandardMaterial({ color: '#6f9ab0', roughness: 0.2, metalness: 0.4 }));
-  water.rotation.x = -Math.PI / 2;
-  water.position.y = 0.62;
-  scene.add(water);
-
-  /* ---------- tours, lieux et marqueurs ---------- */
-  const colliders = [{ x: 0, z: 0, r: 4.8 }];
-  const spots = [];
-
-  EMPLOYERS.forEach((emp) => {
-    const pos = TOWER_POS[emp.id] || [0, -34];
-    const built = buildEmployerTower(emp);
-    built.group.position.set(pos[0], 0, pos[1]);
-    built.group.rotation.y = Math.atan2(-pos[0], -pos[1]);
-    scene.add(built.group);
-    colliders.push({ x: pos[0], z: pos[1], r: built.radius });
-
-    const len = Math.hypot(pos[0], pos[1]) || 1;
-    const mx = pos[0] - (pos[0] / len) * built.marker;
-    const mz = pos[1] - (pos[1] / len) * built.marker;
-    const marker = buildMarker(emp.name, emp.palette.accent);
-    marker.group.position.set(mx, 0, mz);
-    scene.add(marker.group);
-    spots.push({
-      id: emp.id,
-      empId: emp.id,
-      label: emp.name,
-      kind: 'tower',
-      x: mx,
-      z: mz,
-      action: 'employer',
-      color: emp.palette.accent,
-      marker,
-      armed: true,
-    });
-  });
-
-  EXTRAS.forEach((ex) => {
-    const prop = buildProp(ex.kind);
-    prop.group.position.set(ex.x, 0, ex.z);
-    prop.group.rotation.y = Math.atan2(-ex.x, -ex.z);
-    scene.add(prop.group);
-    colliders.push({ x: ex.x, z: ex.z, r: prop.radius });
-    const marker = buildMarker(ex.label, ex.color);
-    const len = Math.hypot(ex.x, ex.z) || 1;
-    const mx = ex.x - (ex.x / len) * (prop.radius + 2.6);
-    const mz = ex.z - (ex.z / len) * (prop.radius + 2.6);
-    marker.group.position.set(mx, 0, mz);
-    scene.add(marker.group);
-    spots.push({ id: ex.id, label: ex.label, kind: 'place', x: mx, z: mz, action: ex.action, color: ex.color, marker, armed: true });
-  });
-
-  const street = buildStreet({ quality });
-  scene.add(street.group);
-
-  /* ---------- joueur ---------- */
+  /* ---------- joueur et commandes ---------- */
   const player = { x: 0, z: 12, rot: Math.PI };
   const me = createAvatar({ name: playerName(), level: level(), look: look(), isSelf: true });
   me.group.position.set(player.x, 0, player.z);
   me.group.rotation.y = player.rot;
   scene.add(me.group);
-  if (shadows) me.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  me.group.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
 
   const controls = createControls(canvas, {
+    minDist: 2.4,
+    maxDist: 8,
     onInteract: () => {
       const near = nearestSpot();
       if (near) fire(near);
     },
   });
-  const smallScreen = window.innerWidth < 760;
-  controls.state.dist = smallScreen ? 13 : 15.5;
-  controls.state.pitch = 0.52;
+  controls.state.dist = window.innerWidth < 760 ? 3.2 : 3.7;
+  controls.state.pitch = 0.08;
 
   const hud = document.getElementById('twHud');
   const prevHud = hud ? hud.style.display : null;
@@ -268,9 +181,19 @@ function createDistrict(handlers) {
     return !!(s && s.style.display === 'flex');
   };
 
+  /* ---------- état du monde ---------- */
+  const colliders = [{ x: 0, z: 0, r: 6.6 }];
+  const spots = [];
+  let street = null;
+  let fountain = null;
+  let postfx = null;
+  let moveTarget = null;
+  let disposed = false;
+  let worldBuilt = false;
+
   function nearestSpot() {
     let best = null;
-    let bd = 3.6;
+    let bd = 2.8;
     spots.forEach((s) => {
       const d = Math.hypot(s.x - player.x, s.z - player.z);
       if (d < bd) {
@@ -296,13 +219,188 @@ function createDistrict(handlers) {
     return 'kiosk';
   }
 
-  /* ---------- boucle ---------- */
-  let raf = 0;
-  let last = 0;
-  let elapsed = 0;
-  let mapTick = 0;
-  let ducked = false;
-  let disposed = false;
+  /* ---------- construction du monde (après chargement des assets) ---------- */
+  function buildWorld(assets, models) {
+    // HDRI de coucher de soleil : éclairage d'environnement et reflets.
+    if (assets.env) {
+      try {
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        pmrem.compileEquirectangularShader();
+        scene.environment = pmrem.fromEquirectangular(assets.env).texture;
+        pmrem.dispose();
+      } catch (e) {
+        scene.environment = null;
+      }
+    }
+    // Ciel visible : dégradé saturé, avec le soleil bas dans l'axe de la lumière.
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(900, 32, 18),
+      new THREE.MeshBasicMaterial({ map: sunsetSky(), side: THREE.BackSide, fog: false, depthWrite: false })
+    );
+    scene.add(skyDome);
+    const sunDisc = glowSprite('#fff0cc', 260, 0.95);
+    sunDisc.position.copy(sunPos);
+    scene.add(sunDisc);
+
+    // Sol : herbe autour, pavés sur l'esplanade.
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(640, 640), surface(assets, 'grass', { repeat: [110, 110], color: '#8fa06a', roughness: 1 }));
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const plaza = new THREE.Mesh(new THREE.CircleGeometry(30, 64), surface(assets, 'paving', { repeat: [18, 18], color: '#cfc6b8', roughness: 0.85 }));
+    plaza.rotation.x = -Math.PI / 2;
+    plaza.position.y = 0.03;
+    plaza.receiveShadow = true;
+    scene.add(plaza);
+
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(29.4, 30.4, 64),
+      surface(assets, 'concrete', { repeat: [40, 1], color: '#ded3bd', roughness: 0.8 })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.05;
+    ring.receiveShadow = true;
+    scene.add(ring);
+
+    // Fontaine 3D au centre (remplace le grand disque beige).
+    fountain = buildFountain(assets);
+    scene.add(fountain.group);
+
+    // Mobilier urbain, bornes, touffes d'herbe.
+    const furniture = buildFurniture(assets, quality);
+    scene.add(furniture.group);
+
+    // Les quatre tours.
+    EMPLOYERS.forEach((emp) => {
+      const pos = TOWER_POS[emp.id] || [0, -34];
+      const built = buildEmployerTower(emp, assets);
+      built.group.position.set(pos[0], 0, pos[1]);
+      built.group.rotation.y = Math.atan2(-pos[0], -pos[1]);
+      scene.add(built.group);
+      colliders.push({ x: pos[0], z: pos[1], r: built.radius });
+
+      const len = Math.hypot(pos[0], pos[1]) || 1;
+      const mx = pos[0] - (pos[0] / len) * built.marker;
+      const mz = pos[1] - (pos[1] / len) * built.marker;
+      const marker = buildMarker(emp.palette.accent);
+      marker.group.position.set(mx, 0, mz);
+      scene.add(marker.group);
+      spots.push({ id: emp.id, empId: emp.id, label: emp.name, kind: 'tower', x: mx, z: mz, action: 'employer', color: emp.palette.accent, marker, armed: true });
+    });
+
+    // Kiosque, centre de formation, café réseau.
+    EXTRAS.forEach((ex) => {
+      const prop = buildProp(ex.kind, assets);
+      prop.group.position.set(ex.x, 0, ex.z);
+      prop.group.rotation.y = Math.atan2(-ex.x, -ex.z);
+      scene.add(prop.group);
+      colliders.push({ x: ex.x, z: ex.z, r: prop.radius });
+      const len = Math.hypot(ex.x, ex.z) || 1;
+      const mx = ex.x - (ex.x / len) * (prop.radius + 2.2);
+      const mz = ex.z - (ex.z / len) * (prop.radius + 2.2);
+      const marker = buildMarker(ex.color);
+      marker.group.position.set(mx, 0, mz);
+      scene.add(marker.group);
+      spots.push({ id: ex.id, label: ex.label, kind: 'place', x: mx, z: mz, action: ex.action, color: ex.color, marker, armed: true });
+    });
+
+    street = buildStreet({ quality, assets, models });
+    scene.add(street.group);
+
+    // Reflet du soleil dans l'objectif.
+    if (level3d !== 'low') {
+      const flare = createSunFlare(sunPos.clone());
+      scene.add(flare);
+    }
+
+    postfx = createPostFX({ renderer, scene, camera, quality });
+    worldBuilt = true;
+  }
+
+  /* ---------- caméra à l'épaule ---------- */
+  function clipCamera(px, pz, cx, cz) {
+    let t = 1;
+    const dx = cx - px;
+    const dz = cz - pz;
+    for (let i = 0; i < colliders.length; i++) {
+      const c = colliders[i];
+      const r = c.r + 0.5;
+      const fx = px - c.x;
+      const fz = pz - c.z;
+      const a = dx * dx + dz * dz;
+      if (a < 1e-6) continue;
+      const b = 2 * (fx * dx + fz * dz);
+      const cc = fx * fx + fz * fz - r * r;
+      const disc = b * b - 4 * a * cc;
+      if (disc <= 0) continue;
+      const sq = Math.sqrt(disc);
+      const t1 = (-b - sq) / (2 * a);
+      if (t1 > 0 && t1 < t) t = t1;
+    }
+    const rr = Math.hypot(cx, cz);
+    if (rr > 60) t = Math.min(t, (60 - Math.hypot(px, pz)) / Math.max(0.001, rr - Math.hypot(px, pz)));
+    return Math.max(0.22, Math.min(1, t));
+  }
+
+  const camGoal = new THREE.Vector3();
+  const lookAt = new THREE.Vector3();
+  const tmp = new THREE.Vector3();
+  function updateCamera(dt) {
+    const st = controls.state;
+    const cosP = Math.cos(st.pitch);
+    // Décalage à l'épaule : le joueur reste légèrement à gauche du cadre.
+    const shoulderX = Math.cos(st.yaw) * 0.45;
+    const shoulderZ = -Math.sin(st.yaw) * 0.45;
+    const cx = player.x + shoulderX + Math.sin(st.yaw) * st.dist * cosP;
+    const cz = player.z + shoulderZ + Math.cos(st.yaw) * st.dist * cosP;
+    const cy = 1.5 + Math.sin(st.pitch) * st.dist;
+    const t = clipCamera(player.x, player.z, cx, cz);
+    camGoal.set(player.x + (cx - player.x) * t, Math.max(0.75, cy), player.z + (cz - player.z) * t);
+    camera.position.lerp(camGoal, 1 - Math.exp(-dt * 11));
+    const rightX = Math.cos(st.yaw);
+    const rightZ = -Math.sin(st.yaw);
+    lookAt.set(player.x + rightX * 0.4, 1.5, player.z + rightZ * 0.4);
+    tmp.copy(lookAt).sub(camera.position).normalize();
+    lookAt.addScaledVector(tmp, 6);
+    camera.lookAt(lookAt);
+  }
+
+  /* ---------- déplacement ---------- */
+  const GROUND = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const hit = new THREE.Vector3();
+
+  function moveTo(cx, cy) {
+    if (!worldBuilt || sheetOpen()) return;
+    const r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    ndc.x = ((cx - r.left) / r.width) * 2 - 1;
+    ndc.y = -((cy - r.top) / r.height) * 2 + 1;
+    ray.setFromCamera(ndc, camera);
+    if (ray.ray.intersectPlane(GROUND, hit)) {
+      const d = Math.hypot(hit.x, hit.z);
+      if (d < 44) moveTarget = { x: hit.x, z: hit.z };
+    }
+  }
+
+  let tap = null;
+  const onDown = (e) => {
+    if (e.target && e.target.closest && e.target.closest('#epDistHud,#sheet,#twStageAct')) return;
+    tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), touch: e.pointerType === 'touch' };
+  };
+  const onUp = (e) => {
+    if (!tap || tap.id !== e.pointerId) return;
+    const moved = Math.hypot(e.clientX - tap.x, e.clientY - tap.y);
+    const quick = performance.now() - tap.t < 420;
+    const leftSide = e.clientX < window.innerWidth * 0.45;
+    const isTap = moved < 9 && quick && (!tap.touch || !leftSide);
+    tap = null;
+    if (isTap) moveTo(e.clientX, e.clientY);
+  };
+  canvas.addEventListener('pointerdown', onDown, true);
+  canvas.addEventListener('pointerup', onUp, true);
 
   function resolveCollisions() {
     const R = 40;
@@ -315,7 +413,7 @@ function createDistrict(handlers) {
       const dx = player.x - c.x;
       const dz = player.z - c.z;
       const dist = Math.hypot(dx, dz);
-      const min = c.r + 0.7;
+      const min = c.r + 0.6;
       if (dist < min && dist > 0.001) {
         player.x = c.x + (dx / dist) * min;
         player.z = c.z + (dz / dist) * min;
@@ -323,39 +421,40 @@ function createDistrict(handlers) {
     });
   }
 
-  const camGoal = new THREE.Vector3();
-  const focus = new THREE.Vector3();
-  function updateCamera(dt) {
-    const st = controls.state;
-    const cp = Math.cos(st.pitch);
-    camGoal.set(
-      player.x + Math.sin(st.yaw) * st.dist * cp,
-      1.4 + Math.sin(st.pitch) * st.dist,
-      player.z + Math.cos(st.yaw) * st.dist * cp
-    );
-    camera.position.lerp(camGoal, 1 - Math.exp(-dt * 9));
-    focus.set(player.x, 1.25, player.z);
-    camera.lookAt(focus);
-  }
-
   function updatePlayer(dt) {
     const m = controls.move;
+    let dx = 0;
+    let dz = 0;
+    let running = false;
     if (m.active && !sheetOpen()) {
+      moveTarget = null;
       const st = controls.state;
       const fwdX = -Math.sin(st.yaw);
       const fwdZ = -Math.cos(st.yaw);
       const rightX = Math.cos(st.yaw);
       const rightZ = -Math.sin(st.yaw);
-      let dx = fwdX * -m.z + rightX * m.x;
-      let dz = fwdZ * -m.z + rightZ * m.x;
-      const len = Math.hypot(dx, dz) || 1;
+      dx = fwdX * -m.z + rightX * m.x;
+      dz = fwdZ * -m.z + rightZ * m.x;
+      running = m.run;
+    } else if (moveTarget && !sheetOpen()) {
+      const tx = moveTarget.x - player.x;
+      const tz = moveTarget.z - player.z;
+      const d = Math.hypot(tx, tz);
+      if (d < 0.4) moveTarget = null;
+      else {
+        dx = tx / d;
+        dz = tz / d;
+      }
+    }
+    const len = Math.hypot(dx, dz);
+    if (len > 0.01) {
       dx /= len;
       dz /= len;
-      const speed = m.run ? 7.2 : 4.6;
+      const speed = running ? 6.4 : 3.6;
       player.x += dx * speed * dt;
       player.z += dz * speed * dt;
       player.rot = lerpAngle(player.rot, Math.atan2(dx, dz), 1 - Math.exp(-dt * 12));
-      me.update(dt, true, m.run ? 1.5 : 1);
+      me.update(dt, true, running ? 1.5 : 1);
     } else {
       me.update(dt, false, 1);
     }
@@ -364,23 +463,32 @@ function createDistrict(handlers) {
     me.group.rotation.y = player.rot;
   }
 
+  /* ---------- marqueurs, enseigne de proximité ---------- */
   function updateSpots(t) {
     let near = null;
     spots.forEach((s) => {
       const d = Math.hypot(s.x - player.x, s.z - player.z);
-      const pulse = 1 + Math.sin(t * 2.4) * 0.07;
+      const pulse = 1 + Math.sin(t * 2.2) * 0.08;
       s.marker.ring.scale.setScalar(pulse);
-      s.marker.disc.material.opacity = 0.13 + Math.sin(t * 2.4) * 0.05;
-      s.marker.ring.material.opacity = d < 4 ? 0.95 : 0.7;
-      if (d > 4.6) s.armed = true;
-      if (d < 3.4 && s.armed && !sheetOpen()) {
+      s.marker.disc.material.opacity = 0.1 + Math.sin(t * 2.2) * 0.04;
+      s.marker.ring.material.opacity = d < 5 ? 0.95 : 0.7;
+      if (s.marker.halo) s.marker.halo.material.opacity = 0.2 + Math.sin(t * 2.2) * 0.08;
+      if (d > 3.6) s.armed = true;
+      if (d < 2.6 && s.armed && !sheetOpen()) {
         s.armed = false;
         fire(s);
       }
-      if (d < 9 && (!near || d < near.d)) near = { spot: s, d };
+      if (d < 11 && (!near || d < near.d)) near = { spot: s, d };
     });
     overlay.setHint(near ? near.spot.label : '');
   }
+
+  /* ---------- boucle ---------- */
+  let raf = 0;
+  let last = 0;
+  let elapsed = 0;
+  let mapTick = 0;
+  let ducked = false;
 
   function resize() {
     const w = window.innerWidth;
@@ -388,6 +496,7 @@ function createDistrict(handlers) {
     renderer.setSize(w, h, false);
     camera.aspect = w / Math.max(1, h);
     camera.updateProjectionMatrix();
+    if (postfx) postfx.setSize(w, h);
   }
   window.addEventListener('resize', resize);
   resize();
@@ -398,6 +507,7 @@ function createDistrict(handlers) {
     const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
     last = t;
     elapsed += dt;
+    if (!worldBuilt) return;
     const open = sheetOpen();
     if (open !== ducked) {
       ducked = open;
@@ -405,21 +515,75 @@ function createDistrict(handlers) {
     }
     updatePlayer(dt);
     updateCamera(dt);
+
+    // Ombres longues recalculées autour du joueur.
+    dir.target.position.set(player.x, 0, player.z);
+    dir.position.set(player.x + sunDir.x * 90, sunDir.y * 90, player.z + sunDir.z * 90);
+    dir.target.updateMatrixWorld();
+
     updateSpots(elapsed);
-    street.update(dt, elapsed);
+    if (fountain) fountain.update(dt, elapsed);
+    if (street) street.update(dt, elapsed);
     if (t - mapTick > 110) {
       mapTick = t;
       overlay.draw({ px: player.x, pz: player.z, rot: player.rot, spots, next: nextObjective(), t });
     }
-    renderer.render(scene, camera);
+    if (postfx) postfx.render();
+    else renderer.render(scene, camera);
   }
 
-  // Première image : on cadre avant de lancer la boucle.
-  camera.position.set(0, 9, 26);
-  updateCamera(1);
-  overlay.draw({ px: player.x, pz: player.z, rot: player.rot, spots, next: nextObjective(), t: 0 });
-  raf = requestAnimationFrame(frame);
-  toast('Esplanade du quartier · marche jusqu’aux tours');
+  /* ---------- chargement des ressources ---------- */
+  const loader = showLoading();
+  loader.set(6);
+  loadAssets(quality, (p) => loader.set(6 + p * 86))
+    .then(async (assets) => {
+      if (disposed) return;
+      // Modèles GLB optionnels (voir public/assets/models/README.md).
+      const models = {};
+      try {
+        const [palm, mango] = await Promise.all([loadModel('palm'), loadModel('mango')]);
+        if (palm && palm.scene) models.palm = palm.scene;
+        if (mango && mango.scene) models.mango = mango.scene;
+      } catch (e) {}
+      if (disposed) return;
+      buildWorld(assets, models);
+      resize();
+      camera.position.set(0, 1.9, 15.6);
+      updateCamera(1);
+      overlay.draw({ px: player.x, pz: player.z, rot: player.rot, spots, next: nextObjective(), t: 0 });
+      loader.set(100);
+      loader.finish();
+      raf = requestAnimationFrame(frame);
+      toast('Esplanade du quartier · marche jusqu’aux tours');
+    })
+    .catch((e) => {
+      console.error('[quartier 3D] ressources', e);
+      try {
+        loader.fail();
+      } catch (err) {}
+      leaveDistrict();
+      if (handlers.map) handlers.map();
+    });
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    cancelAnimationFrame(raf);
+    window.removeEventListener('resize', resize);
+    canvas.removeEventListener('pointerdown', onDown, true);
+    canvas.removeEventListener('pointerup', onUp, true);
+    controls.dispose();
+    overlay.dispose();
+    if (postfx) postfx.dispose();
+    stopCity();
+    setMusicLevel(0.34);
+    delete window.__epDistrict;
+    if (hud) hud.style.display = prevHud || '';
+    // Les textures PBR restent en cache pour la prochaine visite.
+    renderer.dispose();
+    if (renderer.forceContextLoss) renderer.forceContextLoss();
+    canvas.remove();
+  }
 
   return {
     focus() {},
@@ -429,6 +593,7 @@ function createDistrict(handlers) {
       player.x = spot.x;
       player.z = spot.z + 0.4;
       player.rot = Math.PI;
+      moveTarget = null;
       spot.armed = false;
       if (handlers.closeSheet) handlers.closeSheet();
       setTimeout(() => {
@@ -436,21 +601,6 @@ function createDistrict(handlers) {
       }, 340);
       return true;
     },
-    dispose() {
-      if (disposed) return;
-      disposed = true;
-      cancelAnimationFrame(raf);
-      window.removeEventListener('resize', resize);
-      controls.dispose();
-      overlay.dispose();
-      stopCity();
-      setMusicLevel(0.34);
-      delete window.__epDistrict;
-      if (hud) hud.style.display = prevHud || '';
-      // Les textures et géométries partagées restent en cache pour la prochaine visite.
-      renderer.dispose();
-      if (renderer.forceContextLoss) renderer.forceContextLoss();
-      canvas.remove();
-    },
+    dispose,
   };
 }

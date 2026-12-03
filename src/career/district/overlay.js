@@ -16,8 +16,9 @@ const CSS = `
 #epDistHud button:active{transform:scale(.97)}
 #epDistHud button.go{background:linear-gradient(180deg,#f9e6ba,#e9c37a);color:#1b1226;border-color:rgba(0,0,0,.2)}
 #epDistHud .hint{position:absolute;left:50%;bottom:calc(170px + env(safe-area-inset-bottom));transform:translateX(-50%);
-  padding:9px 17px;border-radius:999px;background:rgba(233,195,122,.94);color:#1b1226;font-weight:800;font-size:13px;
-  opacity:0;transition:opacity .2s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+  padding:7px 14px;border-radius:999px;background:rgba(18,12,26,.78);border:1px solid rgba(233,195,122,.42);
+  color:#f9e6ba;font-weight:600;font-size:12.5px;letter-spacing:.02em;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  opacity:0;transition:opacity .25s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 #epDistHud .hint.on{opacity:1}
 #twJoy{position:fixed;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;border:1px solid rgba(233,195,122,.45);background:rgba(20,15,31,.3);display:none;z-index:20;pointer-events:none}
 #twJoyKnob{position:absolute;left:50%;top:50%;width:42px;height:42px;border-radius:50%;background:rgba(233,195,122,.8);transform:translate(-50%,-50%)}

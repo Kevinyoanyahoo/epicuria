@@ -1,13 +1,14 @@
 import * as THREE from 'three';
-import { pavingTexture, billboardTexture, riverTexture } from '../../tower/cityArt.js';
+import { billboardTexture, riverTexture } from '../../tower/cityArt.js';
 import { glowSprite, glowTexture } from '../../tower/lux.js';
+import { surface } from '../../tower/assets.js';
 
 // Kinshasa vivante autour de l'esplanade : boulevard, circulation, passants,
 // vendeurs de rue, palmiers et manguiers, lampadaires, panneaux fictifs, fleuve.
 const CAR_COLORS = ['#ffd23f', '#ffd23f', '#e8eef2', '#2b3440', '#b23b3b', '#3a6ea5', '#8f9aa6', '#c98a3c'];
 const SHIRTS = ['#e05a4a', '#3f8fb5', '#e0b64a', '#7a5ea8', '#4a9c72', '#d98a4a', '#c94a7a', '#5a6bb0'];
 
-export function buildStreet({ quality }) {
+export function buildStreet({ quality, assets, models }) {
   const level = (quality && quality.level) || 'medium';
   const dens = level === 'low' ? 0.34 : level === 'medium' ? 0.68 : 1;
   const carCount = Math.max(4, Math.round(24 * dens));
@@ -25,14 +26,15 @@ export function buildStreet({ quality }) {
   /* ---------- boulevard ---------- */
   const road = new THREE.Mesh(
     new THREE.PlaneGeometry(320, 18),
-    new THREE.MeshStandardMaterial({ map: pavingTexture('road'), roughness: 0.95 })
+    surface(assets, 'asphalt', { repeat: [46, 3], color: '#77737a', roughness: 0.96 })
   );
   road.rotation.x = -Math.PI / 2;
   road.position.set(0, 0.02, -64);
   road.receiveShadow = true;
   group.add(road);
 
-  const walkMat = new THREE.MeshStandardMaterial({ color: '#a2948a', roughness: 0.9 });
+  const walkMat = surface(assets, 'paving', { repeat: [64, 1], color: '#c3b8aa', roughness: 0.9 });
+  const metalMat = surface(assets, 'metal', { repeat: [1, 2], color: '#3a3a44', roughness: 0.5, metalness: 0.7 });
   [-54.5, -73.5].forEach((z) => {
     const walk = new THREE.Mesh(new THREE.BoxGeometry(320, 0.24, 3.4), walkMat);
     walk.position.set(0, 0.12, z);
@@ -119,8 +121,11 @@ export function buildStreet({ quality }) {
 
   /* ---------- arbres ---------- */
   const trees = [];
-  const trunkMat = new THREE.MeshStandardMaterial({ color: '#5a3f2a', roughness: 0.95 });
-  const leafMats = [new THREE.MeshStandardMaterial({ color: '#2f6b3a', roughness: 0.9 }), new THREE.MeshStandardMaterial({ color: '#3f7d42', roughness: 0.9 })];
+  const trunkMat = surface(assets, 'wood', { repeat: [1, 3], color: '#7a5a3c', roughness: 0.95 });
+  const leafMats = [
+    surface(assets, 'grass', { repeat: [2, 2], color: '#3d6b3a', roughness: 0.95 }),
+    surface(assets, 'grass', { repeat: [2, 2], color: '#4f7d42', roughness: 0.95 }),
+  ];
   for (let i = 0; i < treeCount; i++) {
     const palm = i % 2 === 0;
     const ang = (i / treeCount) * Math.PI * 2 + 0.5;
@@ -128,6 +133,25 @@ export function buildStreet({ quality }) {
     const x = Math.cos(ang) * rad;
     const z = Math.sin(ang) * rad;
     const tree = new THREE.Group();
+    // Modèle GLB (Quaternius) s'il a été déposé dans public/assets/models/.
+    const glb = palm ? models && models.palm : models && models.mango;
+    if (glb) {
+      const clone = glb.clone(true);
+      clone.traverse((o) => {
+        if (o.isMesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
+      });
+      tree.add(clone);
+      tree.userData.crown = clone;
+      tree.userData.phase = rnd() * 6.28;
+      tree.position.set(x, 0, z);
+      tree.rotation.y = rnd() * 6.28;
+      group.add(tree);
+      trees.push(tree);
+      return;
+    }
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.5, palm ? 9 : 5, 6), trunkMat);
     trunk.position.y = palm ? 4.5 : 2.5;
     trunk.castShadow = true;
@@ -161,7 +185,7 @@ export function buildStreet({ quality }) {
 
   /* ---------- lampadaires ---------- */
   if (level !== 'low') {
-    const poleMat = new THREE.MeshStandardMaterial({ color: '#2b2b33', roughness: 0.7 });
+    const poleMat = metalMat;
     for (let i = -5; i <= 5; i++) {
       [-52.5, -75.5].forEach((z) => {
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 7, 5), poleMat);
@@ -190,7 +214,7 @@ export function buildStreet({ quality }) {
     );
     panel.position.set(-84 + i * 84, 8, -83);
     group.add(panel);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 6, 5), new THREE.MeshStandardMaterial({ color: '#2b2b33' }));
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 6, 5), metalMat);
     pole.position.set(-84 + i * 84, 3, -83);
     group.add(pole);
     const glow = glowSprite(ac, 12, 0.22);
@@ -199,7 +223,7 @@ export function buildStreet({ quality }) {
   });
 
   /* ---------- vendeurs de rue ---------- */
-  const vendorMat = new THREE.MeshStandardMaterial({ color: '#8a5a3a', roughness: 0.9 });
+  const vendorMat = surface(assets, 'wood', { repeat: [1, 1], color: '#8a5a3a', roughness: 0.9 });
   [-30, 4, 38].forEach((x, i) => {
     const stall = new THREE.Group();
     const table = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 1.2), vendorMat);
