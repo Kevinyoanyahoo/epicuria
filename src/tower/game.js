@@ -73,10 +73,48 @@ export function look() {
     const n = Math.max(0, Math.min(arr.length - 1, Math.round(i) || 0));
     return arr[n] || fallback;
   };
+  const skin = pick(hx.SKINS, l.skin, '#c98c5c');
+  const skirt = l.bottom === 'skirt' || (typeof hx.frocky === 'function' && hx.frocky(l));
   return {
-    skin: pick(hx.SKINS, l.skin, '#c98c5c'),
+    skin,
     hair: pick(hx.HAIRCOLS, l.hc, '#1c1410'),
     outfit: pick(hx.OUTFITS, l.outfit, '#2a5bd7'),
+    pants: skirt ? skin : '#2a3046',
+    skirt: !!skirt,
     female: l.gender === 'f',
   };
+}
+
+// Progression : XP total, niveau et remplissage de la barre vers le niveau suivant.
+export function xp() {
+  const s = state() || {};
+  const pts = Math.max(0, Math.round(s.pts || 0));
+  const lv = level();
+  let pct = 0;
+  try {
+    const lvlOf = (0, eval)('lvlOf');
+    if (typeof lvlOf === 'function') {
+      let lo = 0;
+      let hi = Math.max(1, pts);
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (lvlOf(mid) >= lv) hi = mid;
+        else lo = mid + 1;
+      }
+      const start = lo;
+      let a = pts;
+      let b = Math.max(pts + 1, 10);
+      while (lvlOf(b) <= lv && b < 5e7) {
+        a = b;
+        b *= 2;
+      }
+      while (a < b) {
+        const mid = (a + b) >> 1;
+        if (lvlOf(mid) > lv) b = mid;
+        else a = mid + 1;
+      }
+      pct = a > start ? Math.max(0, Math.min(1, (pts - start) / (a - start))) : 0;
+    }
+  } catch (e) {}
+  return { pts, lv, pct };
 }

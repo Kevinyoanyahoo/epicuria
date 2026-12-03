@@ -8,8 +8,10 @@ const KEY_MAP = {
 
 export function createControls(canvas, { onInteract, onElevator } = {}) {
   const keys = new Set();
-  const state = { yaw: 0, pitch: 0.18, dist: 6.4, topdown: false, run: false, joy: { x: 0, y: 0 } };
+  const state = { yaw: 0, pitch: 0.24, dist: 8.8, topdown: false, run: false, joy: { x: 0, y: 0 } };
   const pointers = new Map();
+  const touches = new Map();
+  let pinchStart = 0;
   let joyEl = null;
   let joyKnob = null;
 
@@ -51,6 +53,7 @@ export function createControls(canvas, { onInteract, onElevator } = {}) {
     const leftSide = e.clientX < window.innerWidth * 0.45;
     const mode = touch && leftSide && !pointers.has('joy') ? 'joy' : 'look';
     pointers.set(mode === 'joy' ? 'joy' : e.pointerId, { id: e.pointerId, x: e.clientX, y: e.clientY, mode });
+    if (e.pointerType === 'touch') touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (mode === 'joy') {
       joy.style.display = 'block';
       joy.style.left = e.clientX + 'px';
@@ -63,6 +66,17 @@ export function createControls(canvas, { onInteract, onElevator } = {}) {
   };
 
   const onPointerMove = (e) => {
+    // Pincement à deux doigts : rapproche ou éloigne la caméra.
+    if (e.pointerType === 'touch' && touches.has(e.pointerId)) {
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.size >= 2) {
+        const [a, b] = [...touches.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinchStart > 0) state.dist = Math.max(4.5, Math.min(15, state.dist - (d - pinchStart) * 0.035));
+        pinchStart = d;
+        return;
+      }
+    }
     const p = pointers.get(e.pointerId) || pointers.get('joy');
     if (!p) return;
     if (p.mode === 'joy' && p.id === e.pointerId) {
@@ -86,6 +100,8 @@ export function createControls(canvas, { onInteract, onElevator } = {}) {
   };
 
   const onPointerUp = (e) => {
+    touches.delete(e.pointerId);
+    if (touches.size < 2) pinchStart = 0;
     const p = pointers.get(e.pointerId) || pointers.get('joy');
     if (!p) return;
     if (p.mode === 'joy') {
@@ -103,7 +119,7 @@ export function createControls(canvas, { onInteract, onElevator } = {}) {
   window.addEventListener('pointercancel', onPointerUp);
 
   const onWheel = (e) => {
-    state.dist = Math.max(3.2, Math.min(12, state.dist + Math.sign(e.deltaY) * 0.6));
+    state.dist = Math.max(4.5, Math.min(15, state.dist + Math.sign(e.deltaY) * 0.8));
   };
   canvas.addEventListener('wheel', onWheel, { passive: true });
 

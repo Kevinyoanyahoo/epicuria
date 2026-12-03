@@ -10,8 +10,9 @@ import { createElevator } from './elevator.js';
 import { createHud } from './ui.js';
 import { createMenu } from './menu.js';
 import { createNet } from './net.js';
+import { buildNpcs } from './npcs.js';
 import { ding } from './sound.js';
-import { level, credits, playerName, city, look, toast } from './game.js';
+import { level, credits, playerName, city, look, toast, xp } from './game.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const hexColor = (v, d) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d);
@@ -19,6 +20,8 @@ const safeLook = (lk) => ({
   skin: hexColor(lk && lk.skin, '#c98c5c'),
   hair: hexColor(lk && lk.hair, '#1c1410'),
   outfit: hexColor(lk && lk.outfit, '#2a5bd7'),
+  pants: hexColor(lk && lk.pants, '#2a3046'),
+  skirt: !!(lk && lk.skirt),
   female: !!(lk && lk.female),
 });
 function lerpAngle(a, b, t) {
@@ -37,6 +40,7 @@ export async function mountTower() {
   let currentRoom = roomSlug(cityName, 0);
   let shell = null;
   let content = null;
+  let npcs = null;
   let colliders = [];
   let interactables = [];
   let near = null;
@@ -52,6 +56,7 @@ export async function mountTower() {
     onFull: () => toggleFull(),
     onExit: () => dispose(),
     onInteract: () => doInteract(),
+    onEmote: (text) => emote(text),
   });
   hud.closeDoors();
   const canvas = hud.canvas;
@@ -66,7 +71,7 @@ export async function mountTower() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.dpr));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.38;
   // Ombres réelles dès le profil « moyen », coupées sur les appareils les plus faibles.
   const shadows = quality.level !== 'low';
   renderer.shadowMap.enabled = shadows;
@@ -75,11 +80,12 @@ export async function mountTower() {
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(FOG_DAY.clone(), 75, quality.fogFar);
 
-  const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 1600);
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1600);
 
-  const ambient = new THREE.AmbientLight(0xffe6c8, 0.7);
-  const hemi = new THREE.HemisphereLight(0xffc39a, 0x2a2148, 0.6);
-  const sunLight = new THREE.DirectionalLight(0xffd0a0, 1.4);
+  // Lumière d'intérieur : rien ne doit rester noir, même au crépuscule.
+  const ambient = new THREE.AmbientLight(0xffe7cc, 1.05);
+  const hemi = new THREE.HemisphereLight(0xffb98a, 0x7a6248, 1.05);
+  const sunLight = new THREE.DirectionalLight(0xffd2a4, 1.3);
   sunLight.position.set(30, 60, 40);
   sunLight.castShadow = shadows;
   sunLight.shadow.mapSize.set(quality.level === 'high' ? 2048 : 1024, quality.level === 'high' ? 2048 : 1024);
@@ -92,9 +98,14 @@ export async function mountTower() {
   sunLight.shadow.bias = -0.0012;
   sunLight.shadow.normalBias = 0.03;
   sunLight.shadow.camera.updateProjectionMatrix();
-  const fill = new THREE.PointLight(0xffd9a8, 0.6, 48, 2);
+  const fill = new THREE.PointLight(0xffd9a8, 1.1, 62, 2);
   fill.position.set(0, ROOM.h - 0.6, 0);
-  scene.add(ambient, hemi, sunLight, fill);
+  // Plafonniers chauds : deux sources de plus pour éclairer les coins de la pièce.
+  const fill2 = new THREE.PointLight(0xffdcb0, 0.9, 44, 2);
+  fill2.position.set(9.5, ROOM.h - 0.6, -6);
+  const fill3 = new THREE.PointLight(0xffdcb0, 0.9, 44, 2);
+  fill3.position.set(-9.5, ROOM.h - 0.6, 6);
+  scene.add(ambient, hemi, sunLight, fill, fill2, fill3);
 
   const env = createEnvironment(quality);
   scene.add(env.group);
@@ -106,6 +117,9 @@ export async function mountTower() {
   document.body.style.overflow = 'hidden';
 
   const controls = createControls(canvas, { onInteract: () => doInteract(), onElevator: () => openLift() });
+  // Caméra plus éloignée et un peu plus haute : personnage entier et bonne partie de la pièce.
+  controls.state.dist = 8.8;
+  controls.state.pitch = 0.26;
   hud.root.appendChild(controls.joyEl);
   canvas.tabIndex = 0;
 
@@ -114,19 +128,82 @@ export async function mountTower() {
   if (shadows) me.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
   const lift = createElevator({ onGo: (id) => goTo(id) });
-  const menu = createMenu();
+
+  /* ---------- réglages ---------- */
+  const QUALITY_STEPS = ['auto', 'low', 'medium', 'high'];
+  const QUALITY_LABEL = { auto: 'Auto', low: 'Basse', medium: 'Moyenne', high: 'Haute' };
+  let qualityPref = localStorage.getItem('epicuria.quality') || 'auto';
+  function applyQuality() {
+    const ratios = { auto: quality.dpr, low: 1, medium: 1.25, high: 1.75 };
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, ratios[qualityPref] || quality.dpr));
+    resize();
+  }
+
+  const menu = createMenu({
+    qualityLabel: () => QUALITY_LABEL[qualityPref] || 'Auto',
+    cameraLabel: () => (controls.state.dist < 9 ? 'Proche' : 'Loin'),
+    onQuality: () => {
+      qualityPref = QUALITY_STEPS[(QUALITY_STEPS.indexOf(qualityPref) + 1) % QUALITY_STEPS.length];
+      localStorage.setItem('epicuria.quality', qualityPref);
+      applyQuality();
+      toast(`Qualité graphique : ${QUALITY_LABEL[qualityPref]}`);
+    },
+    onCamera: () => {
+      controls.state.dist = controls.state.dist < 9 ? 12.5 : 7.4;
+      toast(controls.state.dist < 9 ? 'Caméra rapprochée' : 'Caméra éloignée');
+    },
+    onFull: () => toggleFull(),
+  });
   window.__twLevel = () => level();
 
   const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+
+  /* ---------- scènes de mission : elles passent au-dessus, la 3D se met en pause ---------- */
+  let paused = false;
+  const backChip = document.createElement('button');
+  backChip.type = 'button';
+  backChip.textContent = '↩ Revenir à la tour';
+  backChip.style.cssText =
+    'position:fixed;left:12px;top:12px;z-index:41;display:none;border:1px solid rgba(233,195,122,.5);background:rgba(20,15,31,.94);color:#f9e6ba;border-radius:12px;padding:9px 14px;font-family:Outfit,system-ui,sans-serif;font-size:13px;font-weight:600;cursor:pointer;backdrop-filter:blur(8px)';
+  document.body.appendChild(backChip);
+  backChip.onclick = () => {
+    ['sGame', 'sCareer'].forEach((id) => {
+      const s = document.getElementById(id);
+      if (s) s.classList.remove('on');
+    });
+    paused = false;
+    backChip.style.display = 'none';
+  };
+  const watchMission = () => {
+    const on = ['sGame', 'sCareer'].some((id) => {
+      const s = document.getElementById(id);
+      return !!(s && s.classList.contains('on'));
+    });
+    if (on === paused) return;
+    paused = on;
+    backChip.style.display = on ? 'block' : 'none';
+    if (!on) last = 0;
+  };
+  const missionObserver = new MutationObserver(watchMission);
+  ['sGame', 'sCareer'].forEach((id) => {
+    const s = document.getElementById(id);
+    if (s) missionObserver.observe(s, { attributes: true, attributeFilter: ['class'] });
+  });
 
   /* ---------- étages ---------- */
   function buildFloor(id) {
     if (shell) scene.remove(shell.group);
     if (content) scene.remove(content.group);
+    if (npcs) {
+      scene.remove(npcs.group);
+      npcs.dispose();
+      npcs = null;
+    }
     const floor = floorById(id);
     shell = buildShell(quality);
     content = buildContent(floor, quality);
-    scene.add(shell.group, content.group);
+    npcs = buildNpcs(floor, { shadows });
+    scene.add(shell.group, content.group, npcs.group);
     if (shadows) {
       [shell.group, content.group].forEach((g) =>
         g.traverse((o) => {
@@ -137,7 +214,7 @@ export async function mountTower() {
       );
     }
     colliders = shell.colliders.concat(content.colliders);
-    interactables = content.interactables.concat([
+    interactables = content.interactables.concat(npcs.talkables, [
       { x: 0, z: ROOM.core / 2 + 1.5, r: 2.7, label: 'Ascenseur · 22 étages', action: () => openLift() },
     ]);
     player.x = content.spawn.x;
@@ -156,7 +233,8 @@ export async function mountTower() {
       e.av.dispose();
     });
     peers.clear();
-    hud.setStats({ floor, lv: level(), cr: credits(), room: currentRoom });
+    hud.setStats({ floor, lv: level(), cr: credits(), room: currentRoom, xpPct: xp().pct });
+    menu.setFloor(`${floor.id === 0 ? 'RDC' : 'Étage ' + floor.short} · ${floor.label}`);
   }
 
   async function goTo(id) {
@@ -375,11 +453,11 @@ export async function mountTower() {
     const cosP = Math.cos(st.pitch);
     const cx = px + Math.sin(st.yaw) * st.dist * cosP;
     const cz = pz + Math.cos(st.yaw) * st.dist * cosP;
-    const cy = 1.5 + Math.sin(st.pitch) * st.dist + 0.9;
+    const cy = 1.15 + Math.sin(st.pitch) * st.dist + 0.55;
     const clipped = clipCam(px, pz, cx, cz);
     camGoal.set(clipped.x, Math.max(0.9, Math.min(ROOM.h - 0.25, cy)), clipped.z);
     camera.position.lerp(camGoal, 1 - Math.exp(-dt * 10));
-    focus.set(px, 1.45, pz);
+    focus.set(px, 1.18, pz);
     camera.lookAt(focus);
   }
 
@@ -456,6 +534,13 @@ export async function mountTower() {
     near.action();
   }
 
+  function emote(text) {
+    const msg = String(text || '').slice(0, 40);
+    if (!msg) return;
+    me.setBubble(msg, playerName());
+    net.sendChat(msg);
+  }
+
   /* ---------- boucle ---------- */
   const resize = () => {
     const w = hud.root.clientWidth || window.innerWidth;
@@ -477,26 +562,27 @@ export async function mountTower() {
     const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
     last = t;
     const sky = env.update(dt);
-    sunLight.intensity = 0.3 + sky.light * 1.6;
+    sunLight.intensity = 0.95 + sky.light * 1.05;
     sunLight.position.set(sky.sunX * 0.15, 45, sky.sunZ * 0.15);
-    ambient.intensity = 0.3 + sky.light * 0.45;
-    hemi.intensity = 0.24 + sky.light * 0.42;
-    fill.intensity = 0.22 + (1 - sky.light) * 0.9;
+    ambient.intensity = 0.95 + sky.light * 0.22;
+    hemi.intensity = 0.85 + sky.light * 0.3;
+    fill.intensity = 0.85 + (1 - sky.light) * 0.45;
     if (shell) {
       const glow = 0.55 + (1 - sky.light) * 0.45;
       shell.lampMat.color.setRGB(glow, glow * 0.92, glow * 0.74);
       shell.glassMat.opacity = 0.13 + sky.warm * 0.13;
     }
     scene.fog.color.copy(FOG_NIGHT).lerp(FOG_DAY, sky.light);
-    if (!document.hidden) {
+    if (!document.hidden && !paused) {
       updatePlayer(dt);
       updateCamera(dt);
       updatePeers(dt);
+      if (npcs) npcs.update(dt, player.x, player.z);
       updateNear();
       net.tick();
       if (t - lastStats > 1000) {
         lastStats = t;
-        hud.setStats({ floor: floorById(current), lv: level(), cr: credits(), room: currentRoom });
+        hud.setStats({ floor: floorById(current), lv: level(), cr: credits(), room: currentRoom, xpPct: xp().pct });
         const lv = level();
         if (lv !== lastLevel) {
           lastLevel = lv;
@@ -547,6 +633,12 @@ export async function mountTower() {
     me.dispose();
     if (shell) scene.remove(shell.group);
     if (content) scene.remove(content.group);
+    if (npcs) {
+      scene.remove(npcs.group);
+      npcs.dispose();
+    }
+    missionObserver.disconnect();
+    backChip.remove();
     renderer.dispose();
     menu.dispose();
     hud.dispose();

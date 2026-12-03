@@ -8,11 +8,11 @@ export function buildShell(quality) {
   const group = new THREE.Group();
   const { w, d, h, core } = ROOM;
 
-  const slab = box(w + 0.6, 0.3, d + 0.6, '#1a1526');
+  const slab = box(w + 0.6, 0.3, d + 0.6, '#3b3152');
   slab.position.y = -0.16;
   group.add(slab);
 
-  const ceiling = box(w + 0.6, 0.25, d + 0.6, '#241d38');
+  const ceiling = box(w + 0.6, 0.25, d + 0.6, '#3a3050');
   ceiling.name = 'ceiling';
   ceiling.position.y = h + 0.12;
   group.add(ceiling);
@@ -40,7 +40,7 @@ export function buildShell(quality) {
 
   // Montants instanciés + linteaux.
   const per = Math.round((w * 2 + d * 2) / 2.9);
-  const mullions = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, h, 0.14), mat('#2a2148'), per);
+  const mullions = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, h, 0.14), mat('#4a3f66'), per);
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const s = new THREE.Vector3(1, 1, 1);
@@ -68,14 +68,14 @@ export function buildShell(quality) {
     [0.2, 0.18, d + 0.2, -halfW, h - 0.1, 0], [0.2, 0.18, d + 0.2, halfW, h - 0.1, 0],
     [w + 0.2, 0.14, 0.2, 0, 0.1, -halfD], [w + 0.2, 0.14, 0.2, 0, 0.1, halfD],
     [0.2, 0.14, d + 0.2, -halfW, 0.1, 0], [0.2, 0.14, d + 0.2, halfW, 0.1, 0]].forEach(([bw, bh, bd, x, y, z]) => {
-    group.add(at(box(bw, bh, bd, '#2a2148'), x, y, z));
+    group.add(at(box(bw, bh, bd, '#4a3f66'), x, y, z));
   });
 
   // Noyau d'ascenseur au centre.
-  const body = box(core, h, core, '#2b2244');
+  const body = box(core, h, core, '#463c66');
   body.position.y = h / 2;
   group.add(body);
-  const trim = box(core + 0.2, 0.16, core + 0.2, '#3d3163');
+  const trim = box(core + 0.2, 0.16, core + 0.2, '#5d5080');
   trim.position.y = h - 0.1;
   group.add(trim);
   [1.05, 2.35].forEach((y) => {
@@ -86,8 +86,8 @@ export function buildShell(quality) {
 
   // Portes sur la face +z.
   const doorZ = core / 2 + 0.02;
-  group.add(at(box(3.1, 2.75, 0.16, '#151022'), 0, 1.38, doorZ));
-  const doorMat = mat('#8f86b8', { emissive: new THREE.Color('#3a2f66'), emissiveIntensity: 0.35 });
+  group.add(at(box(3.1, 2.75, 0.16, '#3a3052'), 0, 1.38, doorZ));
+  const doorMat = mat('#c3b9dd', { emissive: new THREE.Color('#4a3d78'), emissiveIntensity: 0.3 });
   const left = new THREE.Mesh(new THREE.BoxGeometry(1.36, 2.5, 0.1), doorMat);
   const right = left.clone();
   left.position.set(-0.7, 1.25, doorZ + 0.12);

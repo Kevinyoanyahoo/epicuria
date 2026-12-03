@@ -1,64 +1,88 @@
 const CSS = `
-#twRoot{position:fixed;inset:0;z-index:15;background:#140c22;overflow:hidden;font-family:'Barlow',system-ui,sans-serif;color:#f4ecff}
-#twCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;filter:saturate(1.08) contrast(1.05)}
-#twVignette{position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 45%,rgba(12,4,22,.42) 100%)}
+#twRoot{position:fixed;inset:0;z-index:15;background:#171122;overflow:hidden;font-family:var(--ep-font,'Outfit',sans-serif);color:#f4efe4}
+#twCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#twVignette{position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 48%,rgba(0,0,0,0) 52%,rgba(14,8,22,.38) 100%)}
 #twHud{position:absolute;inset:0;pointer-events:none;z-index:2}
-#twStats{position:absolute;left:10px;top:10px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;max-width:min(62vw,420px)}
-#twStats b{font-family:'Barlow Condensed',system-ui,sans-serif;font-size:15px;letter-spacing:1.1px;text-transform:uppercase;background:linear-gradient(#ffd84a,#ff9a1f);color:#1b0d2a;padding:5px 10px;border-radius:9px;border:2px solid #1b0d2a}
-#twStats span{font-size:12.5px;font-weight:700;background:rgba(20,10,34,.68);border:1px solid rgba(255,255,255,.16);padding:5px 9px;border-radius:9px;color:#8ff0ff}
-#twBtns{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
-#twBtns button{pointer-events:auto;display:flex;align-items:center;gap:6px;border:2px solid rgba(255,255,255,.18);background:rgba(20,10,34,.72);color:#f4ecff;border-radius:11px;padding:8px 11px;font-family:'Barlow Condensed',system-ui,sans-serif;font-size:13.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(6px);min-height:38px}
+#twTopLeft{position:absolute;left:12px;top:12px;max-width:min(58vw,420px);padding:9px 14px;border-radius:14px;background:rgba(20,15,31,.72);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 26px rgba(0,0,0,.35)}
+#twTopLeft b{display:block;font-size:14px;font-weight:700;letter-spacing:.02em;color:#f9e6ba;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#twTopLeft small{display:block;font-size:11px;color:#a89ab8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#twTopRight{position:absolute;right:12px;top:12px;display:flex;align-items:center;gap:10px;padding:9px 13px;border-radius:14px;background:rgba(20,15,31,.72);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 26px rgba(0,0,0,.35)}
+#twTopRight .lv{font-size:13px;font-weight:700;color:#f9e6ba;white-space:nowrap}
+#twTopRight .bar{width:74px;height:5px;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden}
+#twTopRight .bar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#b78d43,#f9e6ba);transition:width .4s ease}
+#twTopRight .cr{font-size:12.5px;font-weight:600;color:#e7dcc6;white-space:nowrap}
+#twBtns{position:absolute;right:12px;top:70px;display:flex;flex-direction:column;gap:7px;align-items:flex-end}
+#twBtns button{pointer-events:auto;display:flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.12);background:rgba(20,15,31,.74);color:#f4efe4;border-radius:13px;padding:9px 12px;font-family:inherit;font-size:12.5px;font-weight:600;letter-spacing:.02em;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);min-height:40px;transition:background .15s,border-color .15s,transform .1s}
+#twBtns button:hover{background:rgba(233,195,122,.16);border-color:rgba(233,195,122,.45)}
 #twBtns button:active{transform:translateY(1px)}
-#twBtns button.on{background:linear-gradient(#ff4fa3,#b3247a);border-color:#1b0d2a;color:#fff}
-#twHint{position:absolute;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:auto;display:none;border:2px solid #35e0ff;background:rgba(16,8,30,.9);color:#f4ecff;border-radius:14px;padding:10px 16px;font-size:14.5px;font-weight:700;box-shadow:0 10px 24px #000a;cursor:pointer;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
-#twHint small{display:block;font-size:11.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#35e0ff;margin-top:2px}
-#twChat{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,94vw);pointer-events:auto}
-#twChat #chatbar{display:flex;padding:6px 8px;background:rgba(18,10,32,.78);border:2px solid rgba(255,255,255,.14);border-radius:14px;backdrop-filter:blur(8px)}
-#twChat #chatbar input{flex:1;min-width:0;background:#1b1030;color:#fff;border:2px solid #3a2b58;border-radius:10px;padding:9px 11px;font-size:15px}
+#twBtns button.on{background:linear-gradient(180deg,#f9e6ba,#e9c37a);border-color:transparent;color:#1b1226}
+#twBtns button svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#twHint{position:absolute;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:auto;display:none;border:1px solid rgba(233,195,122,.5);background:rgba(20,15,31,.9);color:#f4efe4;border-radius:14px;padding:10px 16px;font-size:14px;font-weight:600;box-shadow:0 14px 30px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;backdrop-filter:blur(8px)}
+#twHint small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#e9c37a;margin-top:3px}
+#twBottom{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(580px,94vw);pointer-events:auto;display:flex;flex-direction:column;gap:6px}
+#twEmotes{display:flex;gap:6px;justify-content:flex-end}
+#twEmotes button{width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.12);background:rgba(20,15,31,.72);font-size:17px;line-height:1;cursor:pointer;backdrop-filter:blur(8px);transition:transform .12s,background .15s}
+#twEmotes button:hover{background:rgba(233,195,122,.2);transform:translateY(-2px)}
+#twChat #chatbar{display:flex;gap:6px;padding:6px;background:rgba(20,15,31,.82);border:1px solid rgba(255,255,255,.12);border-radius:15px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#twChat #chatbar input{flex:1;min-width:0;background:rgba(0,0,0,.32);color:#f4efe4;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 12px;font-family:inherit;font-size:14px}
+#twChat #chatbar input::placeholder{color:#8b7fa0}
+#twChat #chatbar button{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:#f4efe4;border-radius:10px;padding:0 12px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+#twChat #chatbar #cbSend{background:linear-gradient(180deg,#f9e6ba,#e9c37a);color:#1b1226;border-color:transparent}
 #twDoors{position:absolute;inset:0;display:flex;pointer-events:none;z-index:3}
-#twDoors i{flex:1;background:linear-gradient(180deg,#2a1a3f,#120a1e 55%,#2a1a3f);box-shadow:inset 0 0 80px #000;transform:translateX(-101%);transition:transform .42s cubic-bezier(.4,0,.2,1)}
+#twDoors i{flex:1;background:linear-gradient(180deg,#241a35,#120c1c 55%,#241a35);box-shadow:inset 0 0 80px #000;transform:translateX(-101%);transition:transform .42s cubic-bezier(.4,0,.2,1)}
 #twDoors i:last-child{transform:translateX(101%)}
 #twDoors.closed i{transform:none}
-#twJoy{position:fixed;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(20,10,34,.35);display:none;z-index:18;pointer-events:none}
-#twJoyKnob{position:absolute;left:50%;top:50%;width:44px;height:44px;border-radius:50%;background:rgba(255,79,163,.85);transform:translate(-50%,-50%)}
-#twLift{position:fixed;inset:0;z-index:17;display:none;align-items:center;justify-content:center;background:rgba(8,4,16,.72);padding:14px;backdrop-filter:blur(3px)}
+#twJoy{position:fixed;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;border:1px solid rgba(233,195,122,.45);background:rgba(20,15,31,.3);display:none;z-index:18;pointer-events:none}
+#twJoyKnob{position:absolute;left:50%;top:50%;width:42px;height:42px;border-radius:50%;background:rgba(233,195,122,.8);transform:translate(-50%,-50%)}
+#twLift{position:fixed;inset:0;z-index:17;display:none;align-items:center;justify-content:center;background:rgba(8,5,15,.6);padding:16px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-family:var(--ep-font,'Outfit',sans-serif)}
 #twLift.on{display:flex}
-.liftbox{width:min(560px,96vw);max-height:88vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#241735,#150d24);border:2px solid #4a3a6e;border-radius:18px;overflow:hidden;box-shadow:0 24px 60px #000c}
-.lifthd{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:2px solid #3a2b58}
-.lifthd b{flex:1;font-family:'Barlow Condensed',system-ui,sans-serif;font-size:18px;letter-spacing:1.4px;text-transform:uppercase;color:#ffd84a}
-.lifthd em{font-style:normal;font-size:12px;color:#8ff0ff;font-weight:700}
-.lifthd button{border:0;background:#3a2b58;color:#fff;border-radius:9px;width:30px;height:30px;cursor:pointer;font-size:14px}
-.liftbody{overflow-y:auto;padding:10px 12px 16px}
-.liftbody .tier{margin-bottom:12px}
-.liftbody .th{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:6px}
-.liftbody .th span{font-family:'Barlow Condensed',system-ui,sans-serif;font-size:13.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#ff4fa3}
-.liftbody .th em{font-style:normal;font-size:11px;color:#a99ec4}
-.liftbody .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.liftbody .lift{display:flex;flex-direction:column;gap:1px;align-items:flex-start;padding:8px 9px;border-radius:11px;border:2px solid #4a3a6e;background:#1e1430;color:#f4ecff;cursor:pointer;text-align:left;min-height:52px}
-.liftbody .lift b{font-family:'Barlow Condensed',system-ui,sans-serif;font-size:16px;line-height:1;color:#ffd84a}
-.liftbody .lift small{font-size:10.5px;color:#b9aed4;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
-.liftbody .lift.here{border-color:#35e0ff;background:#10303a}
-.liftbody .lift.lock{opacity:.5;filter:grayscale(.6);cursor:not-allowed}
-.liftbody .lift.lock small{color:#ff9a9a}
+.liftbox{width:min(600px,96vw);max-height:88vh;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(31,24,45,.97),rgba(17,12,27,.99));border:1px solid rgba(233,195,122,.22);border-radius:20px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:twFade2 .2s ease}
+@keyframes twFade2{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.lifthd{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.lifthd b{flex:1;font-size:16px;letter-spacing:.06em;text-transform:uppercase;color:#e9c37a;font-weight:700}
+.lifthd em{font-style:normal;font-size:12px;color:#a89ab8;font-weight:600}
+.lifthd button{border:1px solid rgba(233,195,122,.28);background:rgba(255,255,255,.06);color:#f4efe4;border-radius:11px;width:36px;height:36px;cursor:pointer;font-size:15px}
+.liftbody{overflow-y:auto;padding:12px 14px 20px}
+.liftbody .tier{margin-bottom:14px}
+.liftbody .th{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:7px}
+.liftbody .th span{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#e9c37a}
+.liftbody .th em{font-style:normal;font-size:11px;color:#8b7fa0}
+.liftbody .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.liftbody .lift{display:flex;flex-direction:column;gap:2px;align-items:flex-start;padding:9px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.045);color:#f4efe4;cursor:pointer;text-align:left;min-height:56px;font-family:inherit;transition:background .15s,border-color .15s}
+.liftbody .lift:hover{background:rgba(233,195,122,.14);border-color:rgba(233,195,122,.45)}
+.liftbody .lift b{font-size:15px;line-height:1;color:#f9e6ba;font-weight:700}
+.liftbody .lift small{font-size:10.5px;color:#a89ab8;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.liftbody .lift.here{border-color:rgba(233,195,122,.75);background:rgba(233,195,122,.16)}
+.liftbody .lift.lock{opacity:.55;cursor:not-allowed}
+.liftbody .lift.lock small{color:#e0a0a0}
 .liftbody .lift.shake{animation:twShake .35s}
 @keyframes twShake{0%,100%{transform:none}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
-#twLoading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:'Barlow Condensed',system-ui,sans-serif;font-size:16px;letter-spacing:1.6px;text-transform:uppercase;color:#ffd84a}
 @media (min-width:900px){
-  .liftbox{width:min(780px,92vw)}
+  .liftbox{width:min(820px,92vw)}
   .liftbody .grid{grid-template-columns:repeat(6,1fr)}
-  .liftbody .lift{min-height:56px}
-  #twChat{width:min(680px,74vw)}
-  #twStats b{font-size:17px}
-  #twStats span{font-size:13px}
-  #twHint{font-size:16px;padding:12px 20px}
+  #twBottom{width:min(680px,72vw)}
+  #twTopLeft b{font-size:15px}
 }
-@media (max-width:520px){
+@media (max-width:560px){
   #twBtns button span{display:none}
-  #twBtns button{padding:8px 10px;font-size:15px}
-  #twStats b{font-size:13px;padding:4px 8px}
-  #twStats span{font-size:11px;padding:4px 7px}
+  #twBtns button{padding:9px 11px}
+  #twBtns{top:64px}
+  #twTopLeft{max-width:46vw;padding:8px 11px}
+  #twTopLeft b{font-size:12.5px}
+  #twTopLeft small{font-size:10px}
+  #twTopRight{padding:8px 10px;gap:7px}
+  #twTopRight .bar{width:52px}
+  #twTopRight .cr{font-size:11px}
 }
 `;
+
+const ICONS = {
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  lift: '<path d="M6 3h12v18H6z"/><path d="M12 3v18"/><path d="M9 8l1.5-2L12 8M15 16l-1.5 2L12 16"/>',
+  top: '<path d="M4 6h16v12H4z"/><path d="M8 10h8M8 14h5"/>',
+  full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  exit: '<path d="M10 4H6v16h4"/><path d="M14 8l4 4-4 4"/><path d="M18 12H9"/>',
+};
 
 export function createHud(handlers) {
   if (!document.getElementById('twStyles')) {
@@ -73,17 +97,29 @@ export function createHud(handlers) {
   root.innerHTML = `
     <canvas id="twCanvas"></canvas>
     <div id="twHud">
-      <div id="twStats"><b id="twFloor">Hall d’accueil</b><span id="twLv">niv. 1</span><span id="twCr">0 crédits</span></div>
+      <div id="twTopLeft"><b id="twFloor">Hall d’accueil</b><small id="twRoom"></small></div>
+      <div id="twTopRight">
+        <span class="lv" id="twLv">Niv. 1</span>
+        <span class="bar"><i id="twXp"></i></span>
+        <span class="cr" id="twCr">0 crédits</span>
+      </div>
       <div id="twBtns">
-        <button id="twMenuBtn" title="Menu">☰<span>Menu</span></button>
-        <button id="twLiftBtn" title="Ascenseur">🛗<span>Ascenseur</span></button>
-        <button id="twTopBtn" title="Vue du dessus">🗺<span>Dessus</span></button>
-        <button id="twFullBtn" title="Plein écran">⛶</button>
-        <button id="twExitBtn" title="Quitter la tour">↩<span>Quitter</span></button>
+        <button id="twMenuBtn" title="Menu"><svg viewBox="0 0 24 24">${ICONS.menu}</svg><span>Menu</span></button>
+        <button id="twLiftBtn" title="Ascenseur"><svg viewBox="0 0 24 24">${ICONS.lift}</svg><span>Ascenseur</span></button>
+        <button id="twTopBtn" title="Vue du dessus"><svg viewBox="0 0 24 24">${ICONS.top}</svg><span>Dessus</span></button>
+        <button id="twFullBtn" title="Plein écran"><svg viewBox="0 0 24 24">${ICONS.full}</svg></button>
+        <button id="twExitBtn" title="Retour à l’accueil"><svg viewBox="0 0 24 24">${ICONS.exit}</svg></button>
       </div>
       <div id="twHint"></div>
-      <div id="twChat"></div>
-      <div id="twLoading">Chargement de la tour…</div>
+      <div id="twBottom">
+        <div id="twEmotes">
+          <button data-emote="Bonjour !" title="Saluer">👋</button>
+          <button data-emote="Bien joué !" title="Encourager">👍</button>
+          <button data-emote="On en parle ?" title="Proposer">💬</button>
+          <button data-emote="Merci !" title="Remercier">🙏</button>
+        </div>
+        <div id="twChat"></div>
+      </div>
     </div>
     <div id="twVignette"></div>
     <div id="twDoors"><i></i><i></i></div>`;
@@ -97,16 +133,20 @@ export function createHud(handlers) {
   q('#twTopBtn').onclick = () => handlers.onTop && handlers.onTop();
   q('#twFullBtn').onclick = () => handlers.onFull && handlers.onFull();
   q('#twExitBtn').onclick = () => handlers.onExit && handlers.onExit();
+  root.querySelectorAll('#twEmotes button').forEach((b) => {
+    b.onclick = () => handlers.onEmote && handlers.onEmote(b.dataset.emote);
+  });
 
   return {
     root,
     canvas: q('#twCanvas'),
     chatHost: q('#twChat'),
-    setStats({ floor, lv, cr, room }) {
+    setStats({ floor, lv, cr, room, xpPct }) {
       q('#twFloor').textContent = `${floor.id === 0 ? 'RDC' : 'Étage ' + floor.short} · ${floor.label}`;
-      q('#twLv').textContent = `niv. ${lv}`;
-      q('#twCr').textContent = `${cr} crédits`;
-      if (room) q('#twFloor').title = room;
+      q('#twRoom').textContent = room ? room.replace(/-/g, ' · ') : '';
+      q('#twLv').textContent = `Niv. ${lv}`;
+      q('#twCr').textContent = `${cr.toLocaleString('fr-FR')} crédits`;
+      if (typeof xpPct === 'number') q('#twXp').style.width = `${Math.round(xpPct * 100)}%`;
     },
     setHint(label, touch) {
       if (!label) {

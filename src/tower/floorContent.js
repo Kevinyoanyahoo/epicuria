@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ROOM } from './config.js';
-import { box, at, mat, floorTexture, desk, chair, sofa, plant, fountain, counter, bookshelf, roundTable, coffeeBar, bigScreen, wallSign, rug, person, floatingLabel, deskParts, chairParts, instanced } from './props.js';
+import { box, at, mat, floorTexture, chair, sofa, plant, fountain, counter, bookshelf, roundTable, coffeeBar, bigScreen, wallSign, rug, floatingLabel, deskParts, chairParts, instanced } from './props.js';
 import { openPanel, toast } from './game.js';
 
 // Contenu des trois étages livrés + étage générique « en construction ».
@@ -95,19 +95,11 @@ export function buildContent(floor, quality) {
     board.rotation.y = Math.PI / 2;
     group.add(board);
 
-    const coach = person('#1f8f5a', '#a0663b');
-    coach.rotation.y = -0.8;
-    add(coach, 11.5, -8.4, -0.8, [0.9, 0.9]);
-    const tag = floatingLabel('Coach Ama');
-    tag.position.set(11.5, 2.5, -8.4);
-    group.add(tag);
-
     add(plant(1.2), -15.4, 10.2, 0, [0.8, 0.8]);
     add(plant(1.2), 15.4, 10.2, 0, [0.8, 0.8]);
     add(rug(8, 5, '#2f3a63'), 0, 8.6, 0);
 
     interact(-ROOM.w / 2 + 1.8, -1.5, 'Tableau des missions', () => openPanel('panelMissions'), 2.6);
-    interact(11.5, -7.2, 'Parler au coach', () => toast('Coach Ama : « Commence par les missions courtes, puis négocie un appui plus long. »'), 2.4);
     return { group, colliders, interactables, spawn: { x: 0, z: 6.2, rot: Math.PI } };
   }
 

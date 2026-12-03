@@ -24,6 +24,50 @@ export function toTexture(canvas, rx = 1, ry = 1) {
   return t;
 }
 
+// Largeur mesurée, tolérante aux contextes 2D sans mesure (tests hors navigateur).
+function textWidth(g, text) {
+  try {
+    const m = g.measureText(text);
+    return m && typeof m.width === 'number' ? m.width : 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
+// Ajuste la taille de police pour que le texte tienne entièrement dans le cadre.
+export function fitFont(g, text, maxW, size, weight = '700') {
+  let s = size;
+  g.font = `${weight} ${s}px Outfit, Arial, sans-serif`;
+  while (textWidth(g, text) > maxW && s > 9) {
+    s -= 1;
+    g.font = `${weight} ${s}px Outfit, Arial, sans-serif`;
+  }
+  return s;
+}
+
+export function wrapText(g, text, maxW, size, weight = '600', maxLines = 3) {
+  g.font = `${weight} ${size}px Outfit, Arial, sans-serif`;
+  const words = String(text).split(/\s+/);
+  const out = [];
+  let cur = '';
+  words.forEach((w) => {
+    const test = cur ? cur + ' ' + w : w;
+    if (textWidth(g, test) > maxW && cur) {
+      out.push(cur);
+      cur = w;
+    } else {
+      cur = test;
+    }
+  });
+  if (cur) out.push(cur);
+  if (out.length > maxLines) {
+    const kept = out.slice(0, maxLines);
+    kept[maxLines - 1] = kept[maxLines - 1].replace(/[.,;: ]+$/, '') + '…';
+    return kept;
+  }
+  return out;
+}
+
 export function skyTexture() {
   return memo('sky', () => {
     const [c, g] = canvas2d(16, 256);
@@ -113,19 +157,35 @@ export function screenTexture(lines, title) {
   return memo('screen|' + (title || '') + '|' + (lines || []).join('~'), () => {
   const [c, g] = canvas2d(512, 288);
   const gr = g.createLinearGradient(0, 0, 512, 288);
-  gr.addColorStop(0, '#1b1240');
-  gr.addColorStop(1, '#3a1450');
+  gr.addColorStop(0, '#1a1327');
+  gr.addColorStop(1, '#2c1b3d');
   g.fillStyle = gr;
   g.fillRect(0, 0, 512, 288);
-  g.fillStyle = '#ff4fa3';
-  g.fillRect(0, 0, 512, 46);
-  g.fillStyle = '#1b0d2a';
-  g.font = 'bold 26px Arial, sans-serif';
-  g.fillText(title || 'EPICURIA · ACTUALITÉS', 16, 32);
-  g.font = '20px Arial, sans-serif';
+  g.fillStyle = '#1f1830';
+  g.fillRect(0, 0, 512, 52);
+  g.fillStyle = '#e9c37a';
+  g.fillRect(0, 50, 512, 2);
+  const head = String(title || 'EPICURIA · ACTUALITÉS');
+  g.textAlign = 'left';
+  g.textBaseline = 'middle';
+  const hs = fitFont(g, head, 468, 27);
+  g.font = `700 ${hs}px Outfit, Arial, sans-serif`;
+  g.fillStyle = '#f9e6ba';
+  g.fillText(head, 22, 27);
+  g.textBaseline = 'top';
+  let y = 74;
   (lines || []).forEach((line, i) => {
-    g.fillStyle = i % 2 ? '#8ff0ff' : '#ffe0a8';
-    g.fillText('• ' + String(line).slice(0, 46), 20, 92 + i * 44);
+    g.fillStyle = i % 2 ? '#9fd8e8' : '#f0e3cd';
+    const text = '• ' + String(line);
+    const size = fitFont(g, text, 466, 21, '600');
+    const wrapped = wrapText(g, text, 466, size, '600', 2);
+    wrapped.forEach((row) => {
+      if (y < 262) {
+        g.fillText(row, 22, y);
+        y += size + 9;
+      }
+    });
+    y += 12;
   });
   return toTexture(c);
   });
@@ -137,16 +197,21 @@ export function signTexture(title, sub, bg = '#1b1030', accent = '#ff4fa3') {
   g.fillStyle = bg;
   g.fillRect(0, 0, 512, 256);
   g.strokeStyle = accent;
-  g.lineWidth = 10;
-  g.strokeRect(8, 8, 496, 240);
-  g.fillStyle = '#ffe0a8';
-  g.font = 'bold 54px Arial, sans-serif';
+  g.lineWidth = 8;
+  g.strokeRect(10, 10, 492, 236);
   g.textAlign = 'center';
-  g.fillText(title, 256, 118);
+  g.textBaseline = 'middle';
+  const t = String(title || '');
+  const ts = fitFont(g, t, 436, 58, '800');
+  g.font = `800 ${ts}px Outfit, Arial, sans-serif`;
+  g.fillStyle = '#f9e6ba';
+  g.fillText(t, 256, sub ? 104 : 130);
   if (sub) {
+    const s = String(sub);
+    const ss = fitFont(g, s, 436, 30, '600');
+    g.font = `600 ${ss}px Outfit, Arial, sans-serif`;
     g.fillStyle = accent;
-    g.font = 'bold 30px Arial, sans-serif';
-    g.fillText(sub, 256, 176);
+    g.fillText(s, 256, 168);
   }
   return toTexture(c);
   });
@@ -156,12 +221,18 @@ export function labelTexture(text, color = '#ffe0a8') {
   return memo('label|' + text + '|' + color, () => {
   const [c, g] = canvas2d(256, 64);
   g.clearRect(0, 0, 256, 64);
-  g.fillStyle = 'rgba(20,10,34,0.72)';
-  g.fillRect(0, 8, 256, 48);
+  g.fillStyle = 'rgba(18,13,29,0.76)';
+  g.fillRect(0, 10, 256, 44);
+  g.strokeStyle = 'rgba(233,195,122,0.45)';
+  g.lineWidth = 2;
+  g.strokeRect(1, 11, 254, 42);
+  const label = String(text || '');
+  const size = fitFont(g, label, 232, 26, '700');
   g.fillStyle = color;
-  g.font = 'bold 26px Arial, sans-serif';
+  g.font = `700 ${size}px Outfit, Arial, sans-serif`;
   g.textAlign = 'center';
-  g.fillText(String(text).slice(0, 22), 128, 41);
+  g.textBaseline = 'middle';
+  g.fillText(label, 128, 33);
   return toTexture(c);
   });
 }
@@ -169,8 +240,8 @@ export function labelTexture(text, color = '#ffe0a8') {
 export function bubbleTexture(name, text) {
   const [c, g] = canvas2d(512, 160);
   g.fillStyle = 'rgba(20,10,34,0.92)';
-  g.strokeStyle = '#35e0ff';
-  g.lineWidth = 6;
+  g.strokeStyle = '#e9c37a';
+  g.lineWidth = 5;
   const r = 26;
   g.beginPath();
   g.moveTo(r, 12);
@@ -184,13 +255,21 @@ export function bubbleTexture(name, text) {
   g.closePath();
   g.fill();
   g.stroke();
+  g.textBaseline = 'middle';
   if (name) {
-    g.fillStyle = '#ff4fa3';
-    g.font = 'bold 22px Arial, sans-serif';
-    g.fillText(String(name).slice(0, 18), 28, 44);
+    const n = String(name);
+    const ns = fitFont(g, n, 300, 23, '700');
+    g.font = `700 ${ns}px Outfit, Arial, sans-serif`;
+    g.fillStyle = '#f9e6ba';
+    g.fillText(n, 30, 44);
   }
-  g.fillStyle = '#f4ecff';
-  g.font = '26px Arial, sans-serif';
-  g.fillText(String(text).slice(0, 34), 28, name ? 88 : 70);
+  const body = String(text || '');
+  const size = fitFont(g, body, 452, 25, '600');
+  const rows = wrapText(g, body, 452, size, '600', 2);
+  g.fillStyle = '#f4efe4';
+  g.font = `600 ${size}px Outfit, Arial, sans-serif`;
+  rows.forEach((row, i) => {
+    g.fillText(row, 30, (name ? 84 : 70) + i * (size + 6));
+  });
   return toTexture(c);
 }
