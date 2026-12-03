@@ -38,6 +38,32 @@ const setBusy = (v) => {
   } catch (e) {}
 };
 
+// `allDone` est déclaré avec `const` : il n'est pas sur window, on le lit dans la portée du jeu.
+const callAllDone = () => {
+  try {
+    const fn = (0, eval)('allDone');
+    return typeof fn === 'function' ? !!fn() : false;
+  } catch (e) {
+    return false;
+  }
+};
+
+// Entrée directe dans le comité : on ne dépend ni du chemin 2D ni de la distance.
+function doorDirect(g, w) {
+  if (!g || !w || w.to !== 'comite') return false;
+  if (g.running === false) return false;
+  if (!callAllDone()) return false;
+  const fn = window.startDuel;
+  if (typeof fn !== 'function') return false;
+  try {
+    fn();
+    return true;
+  } catch (e) {
+    console.error('[scène 3D] comité', e);
+    return false;
+  }
+}
+
 const markerCache = new Map();
 function markerTexture(glyph, col) {
   if (markerCache.has(glyph)) return markerCache.get(glyph);
@@ -469,7 +495,7 @@ export function createStage({ quality = 'medium' } = {}) {
   // Portes et mobilier interactif : mêmes actions que dans le jeu classique.
   function buildSpots(R) {
     spots = [];
-    const done = typeof window.allDone === 'function' ? !!window.allDone() : false;
+    const done = callAllDone();
     (R.wall || []).forEach((w) => {
       if (w.type !== 'door') return;
       const m = w.p + (w.n || 1) / 2;
@@ -517,6 +543,7 @@ export function createStage({ quality = 'medium' } = {}) {
     }
     if (dialogOpen() || sheetOpen() || introOpen()) return;
     if (readBusy()) setBusy(false);
+    if (t.kind === 'door' && doorDirect(cur, t.ref)) return;
     const fn = t.kind === 'door' ? window.useDoor : window.useFurni;
     if (typeof fn !== 'function') return;
     try {
@@ -624,6 +651,11 @@ export function createStage({ quality = 'medium' } = {}) {
         best = { kind: s.kind, ref: s.ref, label: s.act, name: s.name, ask: !!s.ask };
       }
     });
+    // Fin de mission : la porte du comité reste accessible où que soit le joueur.
+    if (!best && g.mode === 'explore' && callAllDone()) {
+      const door = spots.find((s) => s.kind === 'door' && s.ref && s.ref.to === 'comite');
+      if (door) best = { kind: 'door', ref: door.ref, label: 'Entrer', name: 'Comité final', ask: true };
+    }
     const same = target && best && target.kind === best.kind && target.ref === best.ref && target.label === best.label;
     if (same) return;
     target = best;
