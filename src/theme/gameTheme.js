@@ -103,6 +103,43 @@ const CSS = `
   #shT{font-size:17px}
   #shX{width:44px;height:44px;font-size:19px}
 }
+
+/* ---------- scènes 3D : missions, comités, appels d'offres et bureaux ---------- */
+/* La salle est rendue en 3D par la tour ; seuls les panneaux restent en DOM par-dessus. */
+#sGame.stage3d{background:transparent;overflow:hidden;pointer-events:none}
+#sGame.stage3d #stage{background:transparent;border:0;box-shadow:none;min-height:0;padding:0;pointer-events:none}
+#sGame.stage3d #stage>canvas{visibility:hidden}
+#sGame.stage3d #topbar,#sGame.stage3d #hud,#sGame.stage3d #duelHud,#sGame.stage3d #panel{pointer-events:auto}
+#sGame.stage3d #topbar{margin:10px 12px 6px}
+#sGame.stage3d #hud{margin:0 12px 8px}
+#sGame.stage3d #duelHud{margin:0 12px 8px}
+#sGame.stage3d #panel{position:fixed;left:0;right:0;bottom:0;margin:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));z-index:34;min-height:0;background:linear-gradient(180deg,rgba(10,7,16,0),rgba(10,7,16,.5))}
+#sGame.stage3d #panel #controls{display:none!important}
+#sGame.stage3d #dialog{max-width:min(760px,94vw);margin:0 auto}
+#sGame.stage3d .hintc{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(4px + env(safe-area-inset-bottom));z-index:33;font-size:11px;opacity:.7;pointer-events:none;text-align:center;width:100%}
+@media (max-width:680px){#sGame.stage3d #topbar{margin:8px 8px 4px}#sGame.stage3d #hud{margin:0 8px 6px}}
+
+/* ---------- feuille de résultats ---------- */
+#sEnd.on{position:fixed;inset:0;z-index:31;overflow-y:auto;background:radial-gradient(120% 90% at 50% 0%,#241a33,#0f0b18 72%);font-family:var(--ep-font);color:var(--ep-text);padding:18px 16px 40px}
+#sEnd .h2{display:flex;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--ep-gold);font-weight:700}
+#sEnd .grade{font-size:62px;font-weight:800;text-align:center;line-height:1}
+#sEnd .gtitle{text-align:center;font-size:18px;font-weight:700;color:var(--ep-gold-hi)}
+#sEnd .bigstars{text-align:center;font-size:26px;color:var(--ep-gold)}
+#sEnd .mut{color:var(--ep-mut);font-size:13.5px}
+#sEnd .rew{display:flex;justify-content:center;gap:14px;margin:10px 0;font-weight:700;color:var(--ep-gold-hi)}
+#sEnd .card{background:rgba(255,255,255,.045);border:1px solid var(--ep-line-soft);border-radius:16px;padding:14px;margin:10px 0}
+#sEnd .card h3{font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ep-gold);margin-bottom:8px}
+#sEnd .cbar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13.5px}
+#sEnd .bar{flex:1;height:8px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+#sEnd .bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--ep-gold-deep),var(--ep-gold-hi))}
+#sEnd .btn{display:block;width:100%;margin-top:10px;border-radius:14px;border:1px solid rgba(0,0,0,.2);background:linear-gradient(180deg,var(--ep-gold-hi),var(--ep-gold));color:#1b1226;font-family:var(--ep-font);font-weight:700;font-size:15px;padding:13px 16px;cursor:pointer}
+#sEnd .btn.ghost{background:transparent;border-color:rgba(255,255,255,.2);color:var(--ep-text)}
+#sEnd .info{border-left:3px solid var(--ep-gold);background:rgba(233,195,122,.1);border-radius:0 12px 12px 0;padding:10px 12px;margin:8px 0}
+#sEnd .lvlup{text-align:center;font-weight:800;color:var(--ep-gold);letter-spacing:.06em;margin:8px 0}
+#sEnd .comp{display:flex;justify-content:space-between;font-size:13.5px;margin:4px 0}
+#sEnd .atout{color:var(--ep-gold);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+#sEnd .dec{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;border-top:1px solid var(--ep-line-soft);padding-top:8px;margin-top:8px;font-size:13.5px}
+#sEnd .badge{padding:2px 8px;border-radius:999px;background:rgba(233,195,122,.16);color:var(--ep-gold-hi);font-size:11.5px;font-weight:700}
 `;
 
 export function installGameTheme() {

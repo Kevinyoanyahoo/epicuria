@@ -13,6 +13,7 @@ import { createNet } from './net.js';
 import { buildNpcs } from './npcs.js';
 import { ding } from './sound.js';
 import { level, credits, playerName, city, look, toast, xp } from './game.js';
+import { createStage } from './stage/stage.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const hexColor = (v, d) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d);
@@ -77,6 +78,10 @@ export async function mountTower() {
   renderer.shadowMap.enabled = shadows;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
+  // Scènes de mission, de comité, d'appel d'offres et de bureau : rendues dans la même toile.
+  const stage = createStage({ quality: quality.level });
+  window.__twTower = true;
+
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(FOG_DAY.clone(), 75, quality.fogFar);
 
@@ -116,7 +121,10 @@ export async function mountTower() {
   const prevOverflow = document.body.style.overflow;
   document.body.style.overflow = 'hidden';
 
-  const controls = createControls(canvas, { onInteract: () => doInteract(), onElevator: () => openLift() });
+  const controls = createControls(canvas, {
+    onInteract: () => { if (!stage.active) doInteract(); },
+    onElevator: () => { if (!stage.active) openLift(); },
+  });
   // Caméra plus éloignée et un peu plus haute : personnage entier et bonne partie de la pièce.
   controls.state.dist = 8.8;
   controls.state.pitch = 0.26;
@@ -158,37 +166,7 @@ export async function mountTower() {
 
   const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 
-  /* ---------- scènes de mission : elles passent au-dessus, la 3D se met en pause ---------- */
-  let paused = false;
-  const backChip = document.createElement('button');
-  backChip.type = 'button';
-  backChip.textContent = '↩ Revenir à la tour';
-  backChip.style.cssText =
-    'position:fixed;left:12px;top:12px;z-index:41;display:none;border:1px solid rgba(233,195,122,.5);background:rgba(20,15,31,.94);color:#f9e6ba;border-radius:12px;padding:9px 14px;font-family:Outfit,system-ui,sans-serif;font-size:13px;font-weight:600;cursor:pointer;backdrop-filter:blur(8px)';
-  document.body.appendChild(backChip);
-  backChip.onclick = () => {
-    ['sGame', 'sCareer'].forEach((id) => {
-      const s = document.getElementById(id);
-      if (s) s.classList.remove('on');
-    });
-    paused = false;
-    backChip.style.display = 'none';
-  };
-  const watchMission = () => {
-    const on = ['sGame', 'sCareer'].some((id) => {
-      const s = document.getElementById(id);
-      return !!(s && s.classList.contains('on'));
-    });
-    if (on === paused) return;
-    paused = on;
-    backChip.style.display = on ? 'block' : 'none';
-    if (!on) last = 0;
-  };
-  const missionObserver = new MutationObserver(watchMission);
-  ['sGame', 'sCareer'].forEach((id) => {
-    const s = document.getElementById(id);
-    if (s) missionObserver.observe(s, { attributes: true, attributeFilter: ['class'] });
-  });
+  /* ---------- scènes de mission : rendues en 3D par `stage` (voir frame) ---------- */
 
   /* ---------- étages ---------- */
   function buildFloor(id) {
@@ -561,6 +539,11 @@ export async function mountTower() {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
     last = t;
+    if (stage.sync()) {
+      stage.update(dt);
+      stage.render(renderer);
+      return;
+    }
     const sky = env.update(dt);
     sunLight.intensity = 0.95 + sky.light * 1.05;
     sunLight.position.set(sky.sunX * 0.15, 45, sky.sunZ * 0.15);
@@ -573,7 +556,7 @@ export async function mountTower() {
       shell.glassMat.opacity = 0.13 + sky.warm * 0.13;
     }
     scene.fog.color.copy(FOG_NIGHT).lerp(FOG_DAY, sky.light);
-    if (!document.hidden && !paused) {
+    if (!document.hidden) {
       updatePlayer(dt);
       updateCamera(dt);
       updatePeers(dt);
@@ -637,8 +620,8 @@ export async function mountTower() {
       scene.remove(npcs.group);
       npcs.dispose();
     }
-    missionObserver.disconnect();
-    backChip.remove();
+    stage.dispose();
+    delete window.__twTower;
     renderer.dispose();
     menu.dispose();
     hud.dispose();
