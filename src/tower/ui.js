@@ -42,7 +42,15 @@ const CSS = `
 .liftbody .lift.shake{animation:twShake .35s}
 @keyframes twShake{0%,100%{transform:none}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 #twLoading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:'Barlow Condensed',system-ui,sans-serif;font-size:16px;letter-spacing:1.6px;text-transform:uppercase;color:#ffd84a}
-#twOpen{position:fixed;left:10px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:12;border:3px solid #120c1a;border-radius:12px;background:linear-gradient(#ff4fa3,#b3247a);color:#fff;font-family:'Barlow Condensed',system-ui,sans-serif;font-size:14px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:10px 13px;cursor:pointer;box-shadow:0 4px 0 #5c1240,0 8px 18px #0008;display:none}
+@media (min-width:900px){
+  .liftbox{width:min(780px,92vw)}
+  .liftbody .grid{grid-template-columns:repeat(6,1fr)}
+  .liftbody .lift{min-height:56px}
+  #twChat{width:min(680px,74vw)}
+  #twStats b{font-size:17px}
+  #twStats span{font-size:13px}
+  #twHint{font-size:16px;padding:12px 20px}
+}
 @media (max-width:520px){
   #twBtns button span{display:none}
   #twBtns button{padding:8px 10px;font-size:15px}
