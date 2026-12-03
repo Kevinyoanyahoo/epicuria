@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ROOM } from './config.js';
 import { box, at, mat, floorTexture, chair, sofa, plant, fountain, counter, bookshelf, roundTable, coffeeBar, bigScreen, wallSign, rug, floatingLabel, deskParts, chairParts, instanced } from './props.js';
+import { waxRug, wallArt, waxCushion } from './decor.js';
 import { openPanel, toast } from './game.js';
 
 // Contenu des trois étages livrés + étage générique « en construction ».
@@ -36,7 +37,8 @@ export function buildContent(floor, quality) {
     add(plant(1.1), -15.4, -10.4, 0, [0.8, 0.8]);
     add(plant(1.1), 15.4, -10.4, 0, [0.8, 0.8]);
     add(plant(1), -15.4, 10.4, 0, [0.8, 0.8]);
-    add(rug(9, 6, '#4a2a52'), 0, 6.4, 0);
+    add(waxRug(9, 6, 1), 0, 6.4, 0);
+    add(waxCushion('#7d2a38', 1), 9.6, 7.9, 0);
 
     const screen = bigScreen('EPICURIA · ACTUALITÉS', [
       'Les appels d’offres du continent sont ouverts',
@@ -50,6 +52,11 @@ export function buildContent(floor, quality) {
     welcome.position.set(-ROOM.w / 2 + 0.22, 2.6, -4);
     welcome.rotation.y = Math.PI / 2;
     group.add(welcome);
+
+    const art = wallArt(2.4, 1.5, 2);
+    art.position.set(ROOM.w / 2 - 0.3, 2.5, -3);
+    art.rotation.y = -Math.PI / 2;
+    group.add(art);
 
     const missionKiosk = box(1.9, 1.05, 1, '#2f3a63');
     add(missionKiosk, -6.5, -6.6, 0, [1.9, 1]);
@@ -97,7 +104,7 @@ export function buildContent(floor, quality) {
 
     add(plant(1.2), -15.4, 10.2, 0, [0.8, 0.8]);
     add(plant(1.2), 15.4, 10.2, 0, [0.8, 0.8]);
-    add(rug(8, 5, '#2f3a63'), 0, 8.6, 0);
+    add(waxRug(8, 5, 2), 0, 8.6, 0);
 
     interact(-ROOM.w / 2 + 1.8, -1.5, 'Tableau des missions', () => openPanel('panelMissions'), 2.6);
     return { group, colliders, interactables, spawn: { x: 0, z: 6.2, rot: Math.PI } };
@@ -110,7 +117,8 @@ export function buildContent(floor, quality) {
     add(roundTable('#efe2c6'), 4, -8.4, 0, [2, 2]);
     [[-7, 8.4], [-7, 4.4], [-7, -8.4], [-7, -4.4]].forEach(([x, z]) => add(chair('#8a5a36'), x, z, z > 0 ? 0 : Math.PI));
     [4, -4].forEach((z) => add(bookshelf(), -ROOM.w / 2 + 0.9, z, 0, [1, 3.6]));
-    add(rug(9, 7, '#3d3358'), 6, 6.5, 0);
+    add(waxRug(9, 7, 3), 6, 6.5, 0);
+    add(wallArt(2.2, 1.4, 3), 15.5, -4, -Math.PI / 2);
     add(plant(1.1), 15.4, 10.2, 0, [0.8, 0.8]);
     add(plant(1.1), -15.4, 10.2, 0, [0.8, 0.8]);
 

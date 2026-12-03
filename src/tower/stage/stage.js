@@ -5,6 +5,7 @@ import { lookFrom } from './look.js';
 import { canvas2d, toTexture } from '../textures.js';
 import { T } from './props3d.js';
 import { playerName, level, toast } from '../game.js';
+import { validate, uiClick } from '../audio.js';
 import { createStageInput } from './input.js';
 
 // Scènes 3D des salles de mission, de comité, d'appel d'offres et de bureau.
@@ -275,12 +276,12 @@ export function createStage({ quality = 'medium' } = {}) {
       });
     }
     const night = R.light === 'night';
-    hemi.intensity = night ? 0.62 : 1.15;
-    hemi.color.set(night ? '#6a7ba8' : '#ffe0c0');
-    hemi.groundColor.set(night ? '#2a2436' : '#6a5540');
-    amb.intensity = night ? 0.45 : 0.7;
-    key.intensity = night ? 0.55 : 1.05;
-    key.color.set(night ? '#8fa8d8' : R.light === 'warm' || R.light === 'sunset' ? '#ffc98a' : '#ffe2c4');
+    hemi.intensity = night ? 0.72 : 1.22;
+    hemi.color.set(night ? '#7d8cc0' : '#ffcf9a');
+    hemi.groundColor.set(night ? '#332b40' : '#7d6244');
+    amb.intensity = night ? 0.5 : 0.78;
+    key.intensity = night ? 0.6 : 1.16;
+    key.color.set(night ? '#9fb6e8' : '#ffbe7d');
     scene.background.set(night ? '#0b0d1c' : '#1a1226');
   }
 
@@ -509,6 +510,7 @@ export function createStage({ quality = 'medium' } = {}) {
 
   function activate(t) {
     if (!t) return;
+    uiClick();
     if (t.kind === 'ent') {
       talkTo(t.ref);
       return;
@@ -709,7 +711,10 @@ export function createStage({ quality = 'medium' } = {}) {
     updateCamera(g, d);
     updateTarget(g);
     const log = Array.isArray(g.log) ? g.log.length : 0;
-    if (lastLog >= 0 && log > lastLog) buildSpots(g.R);
+    if (lastLog >= 0 && log > lastLog) {
+      buildSpots(g.R);
+      validate();
+    }
     if (lastLog >= 0 && log > lastLog && g.speaker && g.speaker.look) {
       const a = avs.get(g.speaker);
       if (a) a.av.wave();

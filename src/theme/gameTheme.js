@@ -141,6 +141,18 @@ const CSS = `
 #sEnd .atout{color:var(--ep-gold);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
 #sEnd .dec{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;border-top:1px solid var(--ep-line-soft);padding-top:8px;margin-top:8px;font-size:13.5px}
 #sEnd .badge{padding:2px 8px;border-radius:999px;background:rgba(233,195,122,.16);color:var(--ep-gold-hi);font-size:11.5px;font-weight:700}
+
+/* ---------- finitions : verre dépoli, police unique, micro-animations ---------- */
+#sGame,#sCareer,#sEnd,#sheet,#twMenu,#twHud,#twStageAct,#sCreate{font-family:var(--ep-font)!important}
+#sGame *,#sCareer *,#sEnd *,#sheet *,#sCreate *{font-family:inherit!important}
+#sGame.on,#sCareer.on,#sEnd.on{animation:epSceneIn .34s ease both}
+@keyframes epSceneIn{from{opacity:0;transform:scale(.994)}to{opacity:1;transform:none}}
+#opts button{transition:background .16s,border-color .16s,transform .14s}
+#opts button:hover{transform:translateX(3px)}
+#topbar .pill{transition:transform .16s,box-shadow .2s}
+#topbar .pill:active{transform:scale(.96)}
+.btn:active,#sEnd .btn:active,#shB button:active{transform:scale(.98)}
+#sEnd .card,#shB .card,#coachCard{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 `;
 
 export function installGameTheme() {

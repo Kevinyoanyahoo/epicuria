@@ -12,6 +12,8 @@ import { createMenu } from './menu.js';
 import { createNet } from './net.js';
 import { buildNpcs } from './npcs.js';
 import { ding } from './sound.js';
+import { createRig, createFade, tierFor } from './lux.js';
+import { startMusic, stopMusic, elevator as liftSound, levelUp } from './audio.js';
 import { level, credits, playerName, city, look, toast, xp } from './game.js';
 import { createStage } from './stage/stage.js';
 
@@ -76,6 +78,7 @@ export async function mountTower() {
     onEmote: (text) => emote(text),
   });
   hud.closeDoors();
+  const fade = createFade(hud.root);
   const canvas = hud.canvas;
 
   let renderer;
@@ -103,11 +106,9 @@ export async function mountTower() {
 
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1600);
 
-  // Lumière d'intérieur : rien ne doit rester noir, même au crépuscule.
-  const ambient = new THREE.AmbientLight(0xffe7cc, 1.05);
-  const hemi = new THREE.HemisphereLight(0xffb98a, 0x7a6248, 1.05);
-  const sunLight = new THREE.DirectionalLight(0xffd2a4, 1.3);
-  sunLight.position.set(30, 60, 40);
+  // Lumière de fin d'après-midi, plafonniers chauds et ombres douces (voir lux.js).
+  const rig = createRig(scene, quality, renderer);
+  const sunLight = rig.sun;
   sunLight.castShadow = shadows;
   sunLight.shadow.mapSize.set(quality.level === 'high' ? 2048 : 1024, quality.level === 'high' ? 2048 : 1024);
   sunLight.shadow.camera.left = -26;
@@ -119,14 +120,7 @@ export async function mountTower() {
   sunLight.shadow.bias = -0.0012;
   sunLight.shadow.normalBias = 0.03;
   sunLight.shadow.camera.updateProjectionMatrix();
-  const fill = new THREE.PointLight(0xffd9a8, 1.1, 62, 2);
-  fill.position.set(0, ROOM.h - 0.6, 0);
-  // Plafonniers chauds : deux sources de plus pour éclairer les coins de la pièce.
-  const fill2 = new THREE.PointLight(0xffdcb0, 0.9, 44, 2);
-  fill2.position.set(9.5, ROOM.h - 0.6, -6);
-  const fill3 = new THREE.PointLight(0xffdcb0, 0.9, 44, 2);
-  fill3.position.set(-9.5, ROOM.h - 0.6, 6);
-  scene.add(ambient, hemi, sunLight, fill, fill2, fill3);
+  // Plafonniers et halos lumineux : gérés par le rig (lux.js).
 
   const env = createEnvironment(quality);
   scene.add(env.group);
@@ -164,7 +158,8 @@ export async function mountTower() {
   }
 
   const menu = createMenu({
-    qualityLabel: () => QUALITY_LABEL[qualityPref] || 'Auto',
+    qualityLabel: () =>
+      qualityPref === 'auto' ? `Auto · ${QUALITY_LABEL[quality.level] || 'Moyenne'}` : QUALITY_LABEL[qualityPref] || 'Auto',
     cameraLabel: () => (controls.state.dist < 9 ? 'Proche' : 'Loin'),
     onQuality: () => {
       qualityPref = QUALITY_STEPS[(QUALITY_STEPS.indexOf(qualityPref) + 1) % QUALITY_STEPS.length];
@@ -194,6 +189,11 @@ export async function mountTower() {
       npcs = null;
     }
     const floor = floorById(id);
+    rig.setTier(tierFor(id));
+    rig.clearGlows();
+    rig.addGlow(scene, 0, ROOM.h - 0.45, 0, 8);
+    rig.addGlow(scene, 9.5, ROOM.h - 0.45, -6, 6);
+    rig.addGlow(scene, -9.5, ROOM.h - 0.45, 6, 6);
     shell = buildShell(quality);
     content = buildContent(floor, quality);
     npcs = buildNpcs(floor, { shadows });
@@ -239,14 +239,15 @@ export async function mountTower() {
       return;
     }
     moving = true;
-    ding(false);
+    liftSound(false);
     hud.closeDoors();
-    await wait(440);
-    buildFloor(id);
-    net.tick(true);
-    await wait(150);
+    await wait(360);
+    await fade.to(async () => {
+      buildFloor(id);
+      net.tick(true);
+    }, 200);
     hud.openDoors();
-    ding(true);
+    liftSound(true);
     moving = false;
   }
 
@@ -561,11 +562,7 @@ export async function mountTower() {
       return;
     }
     const sky = env.update(dt);
-    sunLight.intensity = 0.95 + sky.light * 1.05;
-    sunLight.position.set(sky.sunX * 0.15, 45, sky.sunZ * 0.15);
-    ambient.intensity = 0.95 + sky.light * 0.22;
-    hemi.intensity = 0.85 + sky.light * 0.3;
-    fill.intensity = 0.85 + (1 - sky.light) * 0.45;
+    rig.tick(sky);
     if (shell) {
       const glow = 0.55 + (1 - sky.light) * 0.45;
       shell.lampMat.color.setRGB(glow, glow * 0.92, glow * 0.74);
@@ -586,6 +583,7 @@ export async function mountTower() {
         if (lv !== lastLevel) {
           lastLevel = lv;
           me.setLabel(playerName(), lv);
+          levelUp();
         }
       }
       renderer.render(scene, camera);
@@ -596,6 +594,7 @@ export async function mountTower() {
   buildFloor(0);
   resize();
   updateCamera(0.6);
+  startMusic();
   hud.hideLoading();
   raf = requestAnimationFrame(frame);
   ding(true);
@@ -621,6 +620,7 @@ export async function mountTower() {
     }
     if (typeof prevPresence === 'function') window.netSendPresence = prevPresence;
     delete window.__twLevel;
+    stopMusic();
     controls.dispose();
     net.dispose();
     lift.dispose();

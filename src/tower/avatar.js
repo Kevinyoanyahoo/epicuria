@@ -401,6 +401,14 @@ export function createAvatar({ name, level, look = {}, isSelf }) {
   plate.position.y = 2.16;
   group.add(plate);
 
+  // Attitude d'attente propre à chaque personnage (montre, bras croisés, téléphone).
+  const hash = (s) => {
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+    return Math.abs(h);
+  };
+  const idleKind = ['watch', 'arms', 'phone', 'none'][hash(String(name || 'x') + (level || 1)) % 4];
+
   let bubble = null;
   let bubbleUntil = 0;
   let phase = 0;
@@ -438,19 +446,35 @@ export function createAvatar({ name, level, look = {}, isSelf }) {
       legs[0].rotation.x = swing;
       legs[1].rotation.x = -swing;
       const waving = performance.now() < waveUntil;
+      const doing = !moving && idleT % 9 > 5.4;
       arms.forEach(({ pivot, side }) => {
         if (waving && side > 0) {
           pivot.rotation.x = 0;
           pivot.rotation.z = -2.15 + Math.sin(idleT * 16) * 0.16;
-        } else {
-          pivot.rotation.x = -swing * 0.72 * (side > 0 ? 1 : -1);
-          pivot.rotation.z = side * 0.08 + Math.sin(idleT * 1.6) * 0.015;
+          return;
         }
+        if (doing && idleKind === 'arms') {
+          pivot.rotation.x = 0.92;
+          pivot.rotation.z = side * 0.62;
+          return;
+        }
+        if (doing && idleKind === 'watch' && side < 0) {
+          pivot.rotation.x = 1.12;
+          pivot.rotation.z = -0.28;
+          return;
+        }
+        if (doing && idleKind === 'phone') {
+          pivot.rotation.x = 0.82;
+          pivot.rotation.z = -side * 0.3;
+          return;
+        }
+        pivot.rotation.x = -swing * 0.72 * (side > 0 ? 1 : -1);
+        pivot.rotation.z = side * 0.08 + Math.sin(idleT * 1.6) * 0.015;
       });
       body.position.y = moving ? Math.abs(Math.sin(phase)) * 0.045 : Math.sin(idleT * 1.7) * 0.012;
       torso.rotation.x = moving ? 0.06 : Math.sin(idleT * 1.5) * 0.012;
       headGroup.rotation.y = moving ? Math.sin(phase * 0.5) * 0.06 : Math.sin(idleT * 0.8) * 0.08;
-      headGroup.rotation.x = moving ? 0.03 : 0;
+      headGroup.rotation.x = moving ? 0.03 : doing && (idleKind === 'watch' || idleKind === 'phone') ? 0.24 : 0;
       if (moving && speed > 1.2) body.rotation.x = 0.05;
       else body.rotation.x *= 0.9;
       if (bubble && performance.now() > bubbleUntil) {

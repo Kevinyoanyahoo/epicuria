@@ -1,4 +1,5 @@
 import { openPanel, toast, playerName, level, credits, xp } from './game.js';
+import { isMuted, toggleMute } from './audio.js';
 
 // Menu de la tour : panneau latéral sur ordinateur, plein écran sur téléphone.
 const ICONS = {
@@ -152,7 +153,7 @@ export function createMenu(handlers = {}) {
     q('#twMenuPts').textContent = prog.pts.toLocaleString('fr-FR');
     q('#twMenuCr').textContent = credits().toLocaleString('fr-FR');
     const s = q('#twVal_sound');
-    if (s) s.textContent = soundOn() ? 'Activé' : 'Coupé';
+    if (s) s.textContent = isMuted() ? 'Coupé' : 'Activé';
     const qq = q('#twVal_quality');
     if (qq) qq.textContent = (handlers.qualityLabel && handlers.qualityLabel()) || 'Auto';
     const c = q('#twVal_camera');
@@ -178,10 +179,7 @@ export function createMenu(handlers = {}) {
     if (!actBtn) return;
     const act = actBtn.dataset.act;
     if (act === 'sound') {
-      const music = document.getElementById('tMusic');
-      const voice = document.getElementById('tVoice');
-      if (music) music.click();
-      if (voice) voice.click();
+      toggleMute();
       refresh();
     } else if (act === 'quality' && handlers.onQuality) {
       handlers.onQuality();
