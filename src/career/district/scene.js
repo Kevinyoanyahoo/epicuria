@@ -9,6 +9,7 @@ import { buildEmployerTower, buildProp, buildMarker } from './towers.js';
 import { buildStreet } from './street.js';
 import { buildFountain } from './fountain.js';
 import { buildFurniture } from './furniture.js';
+import { buildCityRing } from './cityring.js';
 import { createOverlay } from './overlay.js';
 import { createPostFX } from './postfx.js';
 import { createSunFlare } from './lensflare.js';
@@ -98,33 +99,35 @@ function createDistrict(handlers) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.dpr));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.1;
+  renderer.toneMappingExposure = 1.16;
   renderer.shadowMap.enabled = shadows;
   renderer.shadowMap.type = level3d === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(new THREE.Color('#e8a878'), 70, 420);
+  // Brouillard doré de distance : la ville se fond dans l'horizon.
+  scene.fog = new THREE.Fog(new THREE.Color('#eda373'), 92, 470);
   const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 1600);
 
   /* ---------- lumière : soleil bas, ombres longues ---------- */
   const hemi = new THREE.HemisphereLight(0xffd2a6, 0x5a4636, 0.55);
   const amb = new THREE.AmbientLight(0xffd9b8, 0.16);
-  const dir = new THREE.DirectionalLight(0xffb877, 2.5);
+  const dir = new THREE.DirectionalLight(0xffb877, 2.9);
   dir.castShadow = shadows;
   const shadowSize = level3d === 'high' ? 2048 : 1024;
   dir.shadow.mapSize.set(shadowSize, shadowSize);
-  dir.shadow.camera.left = -48;
-  dir.shadow.camera.right = 48;
-  dir.shadow.camera.top = 48;
-  dir.shadow.camera.bottom = -48;
+  dir.shadow.camera.left = -36;
+  dir.shadow.camera.right = 36;
+  dir.shadow.camera.top = 36;
+  dir.shadow.camera.bottom = -36;
   dir.shadow.camera.near = 1;
-  dir.shadow.camera.far = 220;
-  dir.shadow.bias = -0.0009;
-  dir.shadow.normalBias = 0.04;
+  dir.shadow.camera.far = 200;
+  dir.shadow.bias = -0.0006;
+  dir.shadow.normalBias = 0.028;
   dir.shadow.camera.updateProjectionMatrix();
   scene.add(dir, dir.target, hemi, amb);
 
-  const sunDir = new THREE.Vector3(-0.62, 0.26, -0.74).normalize();
+  // Soleil bas : ombres longues et nettes sur les pavés.
+  const sunDir = new THREE.Vector3(-0.62, 0.19, -0.74).normalize();
   const sunPos = sunDir.clone().multiplyScalar(260);
 
   /* ---------- joueur et commandes ---------- */
@@ -222,8 +225,13 @@ function createDistrict(handlers) {
 
   /* ---------- construction du monde (après chargement des assets) ---------- */
   function buildWorld(assets, models) {
-    // HDRI de coucher de soleil : éclairage d'environnement et reflets.
+    // Le HDRI de coucher de soleil est le ciel visible, l'éclairage d'ambiance
+    // et la source des reflets sur le verre, l'eau et les carrosseries.
     if (assets.env) {
+      assets.env.mapping = THREE.EquirectangularReflectionMapping;
+      scene.background = assets.env;
+      scene.backgroundBlurriness = 0;
+      scene.backgroundIntensity = 1.06;
       try {
         const pmrem = new THREE.PMREMGenerator(renderer);
         pmrem.compileEquirectangularShader();
@@ -232,13 +240,14 @@ function createDistrict(handlers) {
       } catch (e) {
         scene.environment = null;
       }
+    } else {
+      // Secours : dégradé peint, jamais un fond uni.
+      const skyDome = new THREE.Mesh(
+        new THREE.SphereGeometry(900, 32, 18),
+        new THREE.MeshBasicMaterial({ map: sunsetSky(), side: THREE.BackSide, fog: false, depthWrite: false })
+      );
+      scene.add(skyDome);
     }
-    // Ciel visible : dégradé saturé, avec le soleil bas dans l'axe de la lumière.
-    const skyDome = new THREE.Mesh(
-      new THREE.SphereGeometry(900, 32, 18),
-      new THREE.MeshBasicMaterial({ map: sunsetSky(), side: THREE.BackSide, fog: false, depthWrite: false })
-    );
-    scene.add(skyDome);
     const sunDisc = glowSprite('#fff0cc', 260, 0.95);
     sunDisc.position.copy(sunPos);
     scene.add(sunDisc);
@@ -309,6 +318,10 @@ function createDistrict(handlers) {
 
     street = buildStreet({ quality, assets, models });
     scene.add(street.group);
+
+    // La ville autour de l'esplanade : boulevard circulaire, pâtés d'immeubles.
+    const city = buildCityRing({ quality, assets });
+    scene.add(city.group);
 
     // Reflet du soleil dans l'objectif.
     if (level3d !== 'low') {

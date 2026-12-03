@@ -1,10 +1,26 @@
 import * as THREE from 'three';
-import { billboardTexture, riverTexture, paintedFacade } from '../../tower/cityArt.js';
+import { billboardTexture, riverTexture } from '../../tower/cityArt.js';
 import { glowSprite, glowTexture } from '../../tower/lux.js';
 import { surface } from '../../tower/assets.js';
 
 // Kinshasa vivante autour de l'esplanade : boulevard, circulation, passants,
 // vendeurs de rue, palmiers et manguiers, lampadaires, panneaux fictifs, fleuve.
+// Palme : lame courbée qui s'affine vers la pointe et retombe, pivot à la base.
+function frondMesh(len, width, droop, material) {
+  const g = new THREE.PlaneGeometry(len, width, 10, 1);
+  g.translate(len / 2, 0, 0);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const t = pos.getX(i) / len;
+    pos.setY(i, pos.getY(i) * (1 - t * 0.8));
+    pos.setZ(i, -droop * t * t * len * 0.62);
+  }
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, material);
+  m.castShadow = true;
+  return m;
+}
+
 const CAR_COLORS = ['#ffd23f', '#ffd23f', '#e8eef2', '#2b3440', '#b23b3b', '#3a6ea5', '#8f9aa6', '#c98a3c'];
 const SHIRTS = ['#e05a4a', '#3f8fb5', '#e0b64a', '#7a5ea8', '#4a9c72', '#d98a4a', '#c94a7a', '#5a6bb0'];
 
@@ -144,6 +160,9 @@ export function buildStreet({ quality, assets, models }) {
     surface(assets, 'grass', { repeat: [2, 2], color: '#3d6b3a', roughness: 0.95 }),
     surface(assets, 'grass', { repeat: [2, 2], color: '#4f7d42', roughness: 0.95 }),
   ];
+  leafMats.forEach((m) => {
+    m.side = THREE.DoubleSide;
+  });
   for (let i = 0; i < treeCount; i++) {
     const palm = i % 2 === 0;
     let x;
@@ -179,31 +198,50 @@ export function buildStreet({ quality, assets, models }) {
       trees.push(tree);
       return;
     }
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(palm ? 0.26 : 0.32, palm ? 0.52 : 0.5, palm ? 10.5 : 5, palm ? 7 : 6), trunkMat);
-    trunk.position.y = palm ? 5.25 : 2.5;
-    trunk.castShadow = true;
-    tree.add(trunk);
     const crown = new THREE.Group();
-    crown.position.y = palm ? 10.5 : 5;
     if (palm) {
-      for (let k = 0; k < 9; k++) {
-        const len = 4.4 + (k % 3) * 0.7;
-        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.62, len, 4), leafMats[k % 2]);
-        const a = (k / 9) * Math.PI * 2;
-        const droop = k % 2 === 0 ? 1.16 : 0.86;
-        leaf.position.set(Math.cos(a) * 1.5, 0.35 + (k % 2) * 0.26, Math.sin(a) * 1.5);
-        leaf.rotation.z = Math.cos(a) * droop;
-        leaf.rotation.x = Math.sin(a) * droop;
-        crown.add(leaf);
+      // Stipe : segments qui s'inclinent, puis palmes courbées (aucun cône).
+      let lean = 0;
+      for (let s = 0; s < 5; s++) {
+        const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.23 - s * 0.018, 0.36 - s * 0.026, 2.35, 7), trunkMat);
+        lean += 0.1;
+        seg.position.set(lean * 0.9, 1.15 + s * 2.3, 0);
+        seg.rotation.z = -0.05;
+        seg.castShadow = true;
+        tree.add(seg);
       }
-      const nut = new THREE.Mesh(new THREE.SphereGeometry(0.44, 8, 6), leafMats[0]);
-      nut.position.y = -0.1;
-      crown.add(nut);
+      crown.position.set(lean + 0.3, 11.35, 0);
+      for (let k = 0; k < 11; k++) {
+        const len = 4.2 + (k % 4) * 0.8;
+        const frond = frondMesh(len, 0.86 + (k % 3) * 0.14, 0.5 + (k % 3) * 0.18, leafMats[k % 2]);
+        frond.rotation.y = -(k / 11) * Math.PI * 2;
+        frond.rotation.z = 0.16 + (k % 3) * 0.08;
+        crown.add(frond);
+      }
+      for (let n = 0; n < 4; n++) {
+        const nut = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), leafMats[0]);
+        const a = (n / 4) * Math.PI * 2;
+        nut.position.set(Math.cos(a) * 0.52, -0.32, Math.sin(a) * 0.52);
+        crown.add(nut);
+      }
     } else {
-      [[0, 0.6, 0], [1.1, 0, 0.6], [-1.1, -0.2, -0.4]].forEach(([ox, oy, oz], k) => {
-        const ball = new THREE.Mesh(new THREE.SphereGeometry(1.9 - k * 0.25, 8, 6), leafMats[k % 2]);
-        ball.position.set(ox, oy, oz);
-        crown.add(ball);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 4.6, 7), trunkMat);
+      trunk.position.y = 2.3;
+      trunk.castShadow = true;
+      tree.add(trunk);
+      crown.position.y = 4.4;
+      [
+        [0, 1.2, 0, 2.7],
+        [1.5, 0.2, 0.7, 2.1],
+        [-1.4, 0.1, -0.6, 2],
+        [0.4, 0.4, -1.6, 1.9],
+        [-0.7, 0.3, 1.5, 1.8],
+        [0.1, 2, 0.2, 1.8],
+      ].forEach(([ox, oy, oz, rad], k) => {
+        const blob = new THREE.Mesh(new THREE.IcosahedronGeometry(rad, 1), leafMats[k % 2]);
+        blob.position.set(ox, oy, oz);
+        blob.castShadow = true;
+        crown.add(blob);
       });
     }
     tree.add(crown);
@@ -299,46 +337,7 @@ export function buildStreet({ quality, assets, models }) {
   shimmer.position.set(-40, 0.12, -215);
   group.add(shimmer);
 
-  /* ---------- fronts d'immeubles : la ville continue derrière le boulevard ---------- */
-  const blockCount = level === 'low' ? 9 : level === 'medium' ? 15 : 22;
-  for (let i = 0; i < blockCount; i++) {
-    const far = i % 4 !== 0;
-    const x = far
-      ? -150 + (i / Math.max(1, blockCount - 1)) * 300 + (rnd() - 0.5) * 7
-      : (i % 8 === 0 ? 1 : -1) * (58 + rnd() * 40);
-    const z = far ? -92 - rnd() * 26 : -34 + rnd() * 66;
-    const w = 12 + rnd() * 15;
-    const h = far ? 10 + rnd() * 24 + (rnd() > 0.84 ? 14 : 0) : 8 + rnd() * 12;
-    const d = 12 + rnd() * 10;
-    // Une texture peinte par immeuble, répétée à l'échelle de la façade.
-    const facadeTex = paintedFacade({
-      seed: 11 + i * 7,
-      style: i % 3 === 0 ? 'residential' : i % 3 === 1 ? 'tower' : 'office',
-      base: ['#5a4a44', '#3f4652', '#6b5540', '#4a4238'][i % 4],
-      lit: '#ffcf92',
-      dark: '#1a1620',
-    });
-    facadeTex.wrapS = THREE.RepeatWrapping;
-    facadeTex.wrapT = THREE.RepeatWrapping;
-    facadeTex.repeat.set(Math.max(1, Math.round(w / 9)), Math.max(1, Math.round(h / 13)));
-    const facade = new THREE.MeshStandardMaterial({ map: facadeTex, roughness: 0.92, metalness: 0.04 });
-    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), facade);
-    b.position.set(x, h / 2, z);
-    b.castShadow = level === 'high' && far;
-    b.receiveShadow = true;
-    group.add(b);
-    const crown = new THREE.Mesh(new THREE.BoxGeometry(w + 0.7, 0.55, d + 0.7), facade);
-    crown.position.set(x, h + 0.27, z);
-    group.add(crown);
-    if (rnd() > 0.5) {
-      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 5 + rnd() * 7, 4), metalMat);
-      mast.position.set(x + (rnd() - 0.5) * w * 0.5, h + 3.2, z + (rnd() - 0.5) * d * 0.5);
-      group.add(mast);
-      const beacon = glowSprite('#ff6a5a', 2.8, 0.3);
-      beacon.position.set(mast.position.x, h + 6.6, mast.position.z);
-      group.add(beacon);
-    }
-  }
+  /* ---------- les pâtés d'immeubles sont construits par cityring.js ---------- */
 
   /* ---------- voitures garées le long des trottoirs ---------- */
   const parkCount = level === 'low' ? 3 : level === 'medium' ? 6 : 9;

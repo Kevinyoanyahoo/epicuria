@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { surface, glazing } from '../../tower/assets.js';
 import { logoTexture, billboardTexture } from '../../tower/cityArt.js';
 import { glowSprite } from '../../tower/lux.js';
+import { tiledBox, addWindowGrid, contactShadow } from './geo.js';
 
 // Les quatre tours d'employeurs, en matériaux PBR (relief, reflets, salissures).
 const geoCache = new Map();
@@ -19,8 +20,9 @@ function rng(seed) {
   };
 }
 
-function slab(g, w, h, d, x, y, z, mat, shadow = true) {
-  const m = new THREE.Mesh(boxGeo(w, h, d), mat);
+// Paroi texturée : les UV suivent les mètres, la texture n'est jamais étirée.
+function slab(g, w, h, d, x, y, z, mat, shadow = true, tile = 4) {
+  const m = new THREE.Mesh(tiledBox(w, h, d, tile), mat);
   m.position.set(x, y, z);
   m.castShadow = shadow;
   m.receiveShadow = true;
@@ -28,56 +30,9 @@ function slab(g, w, h, d, x, y, z, mat, shadow = true) {
   return m;
 }
 
-// Fenêtres instanciées sur les quatre faces, allumées au hasard à la tombée du jour.
-function addWindows(g, { w, d, y0, y1, cols, rows, seed = 1, lit = 0.42, warm = '#ffd9a0' }) {
-  const glass = new THREE.MeshStandardMaterial({ color: '#22333f', roughness: 0.07, metalness: 0.62, envMapIntensity: 1.7 });
-  const bright = new THREE.MeshBasicMaterial({ color: warm });
-  const geo = new THREE.PlaneGeometry(1, 1);
-  const total = cols * rows * 4;
-  const dark = new THREE.InstancedMesh(geo, glass, total);
-  const on = new THREE.InstancedMesh(geo, bright, total);
-  const m4 = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const pos = new THREE.Vector3();
-  const scl = new THREE.Vector3();
-  const r = rng(seed);
-  const rowH = (y1 - y0) / rows;
-  let di = 0;
-  let bi = 0;
-  for (let f = 0; f < 4; f++) {
-    const faceW = f % 2 === 0 ? w : d;
-    const cw = faceW / cols;
-    for (let i = 0; i < cols; i++) {
-      for (let j = 0; j < rows; j++) {
-        const along = -faceW / 2 + cw * (i + 0.5);
-        const y = y0 + rowH * (j + 0.5);
-        scl.set(Math.min(cw * 0.62, 2.6), Math.min(rowH * 0.56, 2), 1);
-        if (f === 0) {
-          pos.set(along, y, d / 2 + 0.07);
-          q.set(0, 0, 0, 1);
-        } else if (f === 1) {
-          pos.set(along, y, -d / 2 - 0.07);
-          q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
-        } else if (f === 2) {
-          pos.set(w / 2 + 0.07, y, along);
-          q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
-        } else {
-          pos.set(-w / 2 - 0.07, y, along);
-          q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2);
-        }
-        m4.compose(pos, q, scl);
-        if (r() < lit) on.setMatrixAt(bi++, m4);
-        else dark.setMatrixAt(di++, m4);
-      }
-    }
-  }
-  dark.count = di;
-  on.count = bi;
-  dark.instanceMatrix.needsUpdate = true;
-  on.instanceMatrix.needsUpdate = true;
-  dark.frustumCulled = false;
-  on.frustumCulled = false;
-  g.add(dark, on);
+// Fenêtres vitrées avec cadres, sur les quatre faces (voir geo.js).
+function addWindows(g, { w, d, y0, y1, cols, rows, seed = 1, lit = 0.42 }) {
+  addWindowGrid(g, { w, d, y0, y1, cols, rows, seed, lit });
 }
 
 // Corniche, salissure en pied, climatiseurs, balcons.
@@ -200,20 +155,70 @@ function addSign(g, emp, y, z, width = 4.2) {
   g.add(glow);
 }
 
+// Entrée : marches, portes vitrées éclairées, encadrement, auvent et enseigne.
 function addEntrance(g, assets, z, w = 6.5) {
-  const door = new THREE.Mesh(new THREE.PlaneGeometry(w, 4.4), glazing(assets, { color: '#ffe0b0', roughness: 0.1, metalness: 0.3 }));
-  door.position.set(0, 2.4, z);
-  g.add(door);
-  const warm = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.9, 3.6), new THREE.MeshBasicMaterial({ color: '#ffd9a0', transparent: true, opacity: 0.5 }));
-  warm.position.set(0, 2.3, z - 0.1);
+  const frameMat = surface(assets, 'metal', { repeat: [1, 1], color: '#3a3a44', roughness: 0.42, metalness: 0.66 });
+  const stone = surface(assets, 'concrete', { repeat: [1, 1], color: '#d8cdb8', roughness: 0.86 });
+
+  // Perron : trois marches qui descendent vers l'esplanade.
+  for (let i = 0; i < 3; i++) {
+    const step = new THREE.Mesh(tiledBox(w + 2.6 - i * 0.7, 0.22, 1.3 - i * 0.24, 2), stone);
+    step.position.set(0, 0.11 + i * 0.22, z + 0.7 + (2 - i) * 0.42);
+    step.castShadow = true;
+    step.receiveShadow = true;
+    g.add(step);
+  }
+
+  // Baie vitrée : deux vantaux, un meneau central et un encadrement.
+  const glass = glazing(assets, { color: '#ffe2b4', roughness: 0.07, metalness: 0.35 });
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(w / 2 - 0.24, 4), glass);
+  pane.position.set(-w / 4, 2.2, z + 0.04);
+  g.add(pane);
+  const pane2 = pane.clone();
+  pane2.position.x = w / 4;
+  g.add(pane2);
+
+  // Intérieur chaud visible derrière le vitrage.
+  const warm = new THREE.Mesh(
+    new THREE.PlaneGeometry(w - 0.4, 3.7),
+    new THREE.MeshBasicMaterial({ color: '#ffcf8f', transparent: true, opacity: 0.62 })
+  );
+  warm.position.set(0, 2.15, z - 0.18);
   g.add(warm);
-  const canopy = new THREE.Mesh(boxGeo(w + 2.6, 0.3, 2.8), new THREE.MeshStandardMaterial({ color: '#2a2233', roughness: 0.6, metalness: 0.4 }));
-  canopy.position.set(0, 5.1, z + 1);
+
+  const mullion = new THREE.Mesh(tiledBox(0.16, 4.2, 0.3, 1), frameMat);
+  mullion.position.set(0, 2.1, z + 0.06);
+  g.add(mullion);
+  [w / 2, -w / 2].forEach((x) => {
+    const post = new THREE.Mesh(tiledBox(0.26, 4.4, 0.34, 1), frameMat);
+    post.position.set(x, 2.2, z + 0.06);
+    post.castShadow = true;
+    g.add(post);
+  });
+  const lintel = new THREE.Mesh(tiledBox(w + 0.4, 0.3, 0.34, 1), frameMat);
+  lintel.position.set(0, 4.4, z + 0.06);
+  g.add(lintel);
+
+  // Auvent : dalle en porte-à-faux, dessous éclairé.
+  const canopy = new THREE.Mesh(tiledBox(w + 3, 0.32, 3.2, 2), frameMat);
+  canopy.position.set(0, 5.2, z + 1.2);
   canopy.castShadow = true;
   g.add(canopy);
-  const light = glowSprite('#ffd9a0', 7, 0.35);
-  light.position.set(0, 3.4, z + 1.4);
+  const soffit = new THREE.Mesh(
+    new THREE.PlaneGeometry(w + 2.6, 3),
+    new THREE.MeshBasicMaterial({ color: '#ffd9a0', transparent: true, opacity: 0.34 })
+  );
+  soffit.rotation.x = Math.PI / 2;
+  soffit.position.set(0, 5.03, z + 1.2);
+  g.add(soffit);
+
+  const light = glowSprite('#ffd9a0', 7.5, 0.4);
+  light.position.set(0, 3.2, z + 1.6);
   g.add(light);
+
+  const ao = contactShadow(w + 2, 3, 0.5);
+  ao.position.set(0, 0.05, z + 1.1);
+  g.add(ao);
 }
 
 /* Sterling & Partners : verre et acier */
@@ -289,21 +294,14 @@ function kora(emp, assets) {
   addGrime(g, 16, 16);
   addWindows(g, { w: 16, d: 16, y0: 3, y1: 56, cols: 6, rows: 14, seed: 91, lit: 0.55, warm: '#bfefff' });
   addDetails(g, { w: 16, d: 16, y: 58, seed: 95, ac: 2, trim: steel });
-  const neon = new THREE.MeshBasicMaterial({ color: '#54f0e0' });
-  for (let i = 0; i < 6; i++) {
-    const y = 9 + i * 8;
-    const strip = new THREE.Mesh(boxGeo(16.3, 0.22, 0.22), neon);
-    strip.position.set(0, y, 8.1);
-    g.add(strip);
-    const side = new THREE.Mesh(boxGeo(0.22, 0.22, 16.3), neon);
-    side.position.set(8.1, y, 0);
-    g.add(side);
-    if (i % 2 === 0) {
-      const glow = glowSprite('#54f0e0', 6, 0.28);
-      glow.position.set(0, y, 8.6);
-      g.add(glow);
-    }
-  }
+  // Ailerons de façade : du relief et de l'ombre, aucune barre lumineuse flottante.
+  const fin = surface(assets, 'metal', { repeat: [1, 1], color: '#2c3e50', roughness: 0.42, metalness: 0.62 });
+  [-1, 1].forEach((s) => {
+    const spine = new THREE.Mesh(tiledBox(0.7, 56, 0.9, 3), fin);
+    spine.position.set(s * 8.2, 28, 0);
+    spine.castShadow = true;
+    g.add(spine);
+  });
   addRoof(g, { w: 16, d: 16, y: 58, seed: 97, accent: emp.palette.accent });
   addSign(g, emp, 50, 8.2, 4.6);
   addEntrance(g, assets, 8.1, 6);
@@ -349,27 +347,91 @@ export function buildProp(kind, assets) {
   const wood = surface(assets, 'wood', { repeat: [2, 1], color: '#8a6a45', roughness: 0.85 });
   const metal = surface(assets, 'metal', { repeat: [1, 1], color: '#3b3b45', roughness: 0.45, metalness: 0.7 });
   const stone = surface(assets, 'concrete', { repeat: [1, 1], color: '#cfc4ad', roughness: 0.85 });
+  const glassMat = glazing(assets, { color: '#ffe0b2', roughness: 0.08, metalness: 0.32 });
   if (kind === 'kiosk') {
-    slab(g, 3.4, 2.6, 2.6, 0, 1.3, 0, wood);
-    const glass = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshBasicMaterial({ color: '#ffe6b8' }));
-    glass.position.set(0, 1.6, 1.32);
-    g.add(glass);
-    slab(g, 4.2, 0.22, 1.6, 0, 2.85, 1.1, metal);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.7), new THREE.MeshBasicMaterial({ map: billboardTexture('OFFRES', 'emploi', '#1d2b45', '#e9c37a'), transparent: true }));
-    sign.position.set(0, 3.45, 0.9);
+    // Petit bâtiment : soubassement, comptoir vitré, auvent et enseigne sur le toit.
+    slab(g, 4.4, 0.35, 3.2, 0, 0.17, 0, stone, true, 2);
+    slab(g, 4, 2.6, 2.8, 0, 1.65, 0, wood, true, 2.2);
+    glassMat.emissive = new THREE.Color('#ffcf92');
+    glassMat.emissiveIntensity = 0.3;
+    const counter = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 1.5), glassMat);
+    counter.position.set(0, 1.85, 1.42);
+    g.add(counter);
+    const frame = new THREE.Mesh(tiledBox(3.3, 0.16, 0.26, 1), metal);
+    frame.position.set(0, 1.02, 1.44);
+    g.add(frame);
+    const sill = new THREE.Mesh(tiledBox(3.4, 0.18, 0.5, 1), stone);
+    sill.position.set(0, 2.98, 1.5);
+    g.add(sill);
+    const roof = new THREE.Mesh(tiledBox(4.8, 0.24, 3.6, 2), metal);
+    roof.position.set(0, 3.12, 0);
+    roof.castShadow = true;
+    g.add(roof);
+    const awning = new THREE.Mesh(tiledBox(4.4, 0.14, 1.5, 1), wood);
+    awning.position.set(0, 3.34, 1.7);
+    awning.rotation.x = -0.18;
+    awning.castShadow = true;
+    g.add(awning);
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 0.8),
+      new THREE.MeshBasicMaterial({ map: billboardTexture('OFFRES', 'emploi', '#1d2b45', '#e9c37a'), transparent: true })
+    );
+    sign.position.set(0, 3.95, 0.9);
     g.add(sign);
-    return { group: g, radius: 2.6 };
+    [-1.4, 1.4].forEach((x) => {
+      const post = new THREE.Mesh(tiledBox(0.12, 1.1, 0.12, 1), metal);
+      post.position.set(x, 3.45, 0.9);
+      g.add(post);
+    });
+    g.add(contactShadow(4.4, 3.2, 0.6));
+    return { group: g, radius: 2.9 };
   }
   if (kind === 'formation') {
-    slab(g, 9, 4.6, 6, 0, 2.3, 0, stone);
-    const glass = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 2.6), glazing(assets, { color: '#ffdfae', roughness: 0.1, metalness: 0.3 }));
-    glass.position.set(0, 2.5, 3.02);
-    g.add(glass);
-    slab(g, 10, 0.4, 7, 0, 4.8, 0, metal);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1), new THREE.MeshBasicMaterial({ map: logoTexture('Formation', '#a8e6c0', 'rgba(16,26,22,.9)'), transparent: true }));
-    sign.position.set(0, 5.7, 1.2);
+    // Centre de formation : vitrine sur deux niveaux, porte, marches, auvent.
+    slab(g, 11, 0.4, 7.4, 0, 0.2, 0, stone, true, 2);
+    slab(g, 10.4, 6.4, 6.6, 0, 3.4, 0, stone, true, 4);
+    const front = 3.02;
+    const bay = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 4.4), glassMat);
+    bay.position.set(0, 3.1, front + 0.03);
+    g.add(bay);
+    // Meneaux verticaux de la verrière.
+    [-3.6, -1.2, 1.2, 3.6].forEach((x) => {
+      const mull = new THREE.Mesh(tiledBox(0.18, 3.2, 0.26, 1), metal);
+      mull.position.set(x, 3.1, front + 0.08);
+      g.add(mull);
+    });
+    const beam = new THREE.Mesh(tiledBox(7.6, 0.22, 0.3, 1), metal);
+    beam.position.set(0, 4.7, front + 0.08);
+    g.add(beam);
+    // Porte et perron.
+    const door = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 2.7), glassMat);
+    door.position.set(0, 1.5, front + 0.06);
+    g.add(door);
+    for (let i = 0; i < 2; i++) {
+      const step = new THREE.Mesh(tiledBox(3.2 - i * 0.5, 0.2, 1 - i * 0.2, 2), stone);
+      step.position.set(0, 0.1 + i * 0.2, front + 0.6 + (1 - i) * 0.36);
+      step.receiveShadow = true;
+      g.add(step);
+    }
+    const canopy = new THREE.Mesh(tiledBox(4.4, 0.26, 2, 2), metal);
+    canopy.position.set(0, 3.3, front + 1);
+    canopy.castShadow = true;
+    g.add(canopy);
+    const roof = new THREE.Mesh(tiledBox(10.4, 0.42, 7.4, 3), metal);
+    roof.position.set(0, 5.2, 0);
+    roof.castShadow = true;
+    g.add(roof);
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(5, 1.15),
+      new THREE.MeshBasicMaterial({ map: logoTexture('Formation', '#a8e6c0', 'rgba(16,26,22,.92)'), transparent: true })
+    );
+    sign.position.set(0, 6, 0.9);
     g.add(sign);
-    return { group: g, radius: 5.5 };
+    const glow = glowSprite('#a8e6c0', 6, 0.26);
+    glow.position.set(0, 6, 1.2);
+    g.add(glow);
+    g.add(contactShadow(10.4, 7.4, 0.6));
+    return { group: g, radius: 6 };
   }
   slab(g, 6, 3, 4, 0, 1.5, 0, wood);
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshBasicMaterial({ map: billboardTexture('CAFÉ', 'réseau', '#3a1f2e', '#ffb066'), transparent: true }));

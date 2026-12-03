@@ -1,38 +1,35 @@
-# Assets du quartier des affaires (CC0)
+# Assets 3D du quartier des affaires
 
-## Déjà en place (téléchargé)
+Le dossier réellement servi par le jeu est **`public/game-assets/`** (et non `public/assets/`).
+Le chargeur est `src/tower/assets.js` : tout ce qui suit est lu au démarrage du quartier.
 
-- `tex/<jeu>/color.jpg`, `normal.jpg`, `rough.jpg` — textures PBR 1K, domaine public
-  (ambientCG) : `paving`, `asphalt`, `brick`, `stucco`, `concrete`, `wood`, `metal`, `grass`.
-- `hdri/sunset_1k.hdr` — ciel HDRI de coucher de soleil (Poly Haven, CC0), utilisé pour
-  l'éclairage d'environnement et les reflets.
+## En place aujourd'hui (vérifié sur disque)
 
-Aucun crédit n'est obligatoire (CC0) ; sources : ambientcg.com et polyhaven.com.
-
-## À déposer dans ce dossier (`public/game-assets/models/`)
-
-Les palmiers et manguiers sont chargés automatiquement s'ils existent ; sinon le jeu
-garde ses modèles procéduraux (aucune erreur si les fichiers sont absents).
-
-| Fichier | Contenu attendu | Source CC0 conseillée |
-| --- | --- | --- |
-| `palm.glb` | palmier, échelle 1 unité = 1 m | Quaternius — Nature / Ultimate Tropical Pack |
-| `mango.glb` | manguier feuillu | Quaternius — Nature Pack |
-
-Emplacements prévus mais non branchés (les voitures et les passants restent instanciés
-pour la fluidité sur téléphone) :
-
-| Fichier | Contenu attendu |
+| Fichier | État |
 | --- | --- |
-| `car_taxi.glb` | taxi jaune low-poly |
-| `car_minibus.glb` | minibus |
-| `car_suv.glb` | 4x4 |
-| `car_sedan.glb` | berline |
-| `pedestrian.glb` | personnage riggé avec une animation de marche |
-| `bench.glb`, `bin.glb` | mobilier urbain |
+| `tex/<jeu>/color.jpg`, `normal.jpg`, `rough.jpg` pour `paving`, `asphalt`, `brick`, `stucco`, `concrete`, `wood`, `metal`, `grass` (24 fichiers, 1K) | **présents et chargés** |
+| `hdri/sunset_1k.hdr` (1,6 Mo, Poly Haven, CC0) | **présent** — utilisé comme ciel visible, éclairage d'ambiance et reflets |
+
+Aucun crédit obligatoire (CC0). Sources : ambientcg.com et polyhaven.com.
+
+## Manquants (à déposer ici)
+
+Le jeu ne les remplace pas par des formes simples : il garde son décor procédural
+jusqu'à ce que le fichier soit présent.
+
+| Fichier attendu | Contenu | Source CC0 |
+| --- | --- | --- |
+| `pedestrian.glb` | personnage humain **riggé et animé** (attente, marche, course, parole) | Quaternius — https://quaternius.com/packs/ultimatedanimatedcharacter.html |
+| `palm.glb` | palmier, 1 unité = 1 m, origine au sol | Kenney Nature Kit — https://kenney.nl/assets/nature-kit |
+| `mango.glb` | manguier feuillu | Kenney Nature Kit — https://kenney.nl/assets/nature-kit |
+| `car_taxi.glb`, `car_sedan.glb`, `car_suv.glb`, `car_minibus.glb` | véhicules low-poly | Kenney Car Kit — https://kenney.nl/assets/car-kit |
+| `bench.glb`, `bin.glb` | mobilier urbain | Kenney City Kit — https://kenney.nl/assets/city-kit-roads |
+| `sunset_clouds_2k.hdr` (optionnel) | HDRI de coucher de soleil avec nuages, remplace `sunset_1k.hdr` | Poly Haven — https://polyhaven.com/hdris/skies |
 
 ## Format
 
-- GLB (glTF binaire), unités en mètres, axe Y vers le haut, origine au sol.
-- Textures embarquées dans le GLB, 512 px maximum.
-- Poids conseillé : moins de 2 Mo par fichier.
+- GLB (glTF binaire), mètres, axe Y vers le haut, origine au sol, face avant vers +Z.
+- Animations nommées `idle`, `walk`, `run`, `talk` (reconnues par mot-clé).
+- Matériaux nommés `skin`, `hair`, `shirt`, `pants` : les couleurs choisies à la création
+  du personnage sont appliquées dessus automatiquement.
+- Textures embarquées, 512 px maximum, moins de 2 Mo par fichier.

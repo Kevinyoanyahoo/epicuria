@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneRig } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { mat } from './props.js';
 import { canvas2d, toTexture, bubbleTexture } from './textures.js';
 
@@ -6,6 +8,41 @@ import { canvas2d, toTexture, bubbleTexture } from './textures.js';
 // fuselés, épaules et taille dessinées, visage détaillé. Même modèle pour le joueur,
 // les autres joueurs et les PNJ.
 const SHOE = '#1d1922';
+
+// Modèle humain riggé, chargé s'il a été déposé dans public/game-assets/models.
+// Sans ce fichier, l'avatar dessiné ci-dessous reste utilisé.
+const CHARACTER_URL = '/game-assets/models/pedestrian.glb';
+let characterPromise = null;
+function loadCharacterGLB() {
+  if (!characterPromise) {
+    characterPromise = new Promise((resolve) => {
+      new GLTFLoader().load(CHARACTER_URL, (g) => resolve(g), undefined, () => resolve(null));
+    });
+  }
+  return characterPromise;
+}
+
+// Applique les choix de la création (teint, coiffure, tenue) aux matériaux
+// nommés du modèle ; les matières non reconnues gardent leur texture.
+function applyLook(root, look) {
+  root.traverse((o) => {
+    if (!o.isMesh || !o.material) return;
+    const list = Array.isArray(o.material) ? o.material : [o.material];
+    const out = list.map((m) => {
+      const tag = `${m.name || ''} ${o.name || ''}`.toLowerCase();
+      let col = null;
+      if (/skin|body|head|face|hand|arm/.test(tag)) col = look.skin;
+      else if (/hair|beard|brow/.test(tag)) col = look.hair;
+      else if (/pant|trouser|jean|leg|skirt/.test(tag)) col = look.pants;
+      else if (/shirt|top|jacket|suit|cloth|torso|dress/.test(tag)) col = look.outfit;
+      if (!col) return m;
+      const c = m.clone();
+      c.color = new THREE.Color(col);
+      return c;
+    });
+    o.material = Array.isArray(o.material) ? out : out[0];
+  });
+}
 // Taille de la tête par rapport à l'ancienne tête « jouet » (rayon 0.15).
 const HEAD_SCALE = 0.68;
 
@@ -557,6 +594,55 @@ export function createAvatar({ name, level, look = {}, isSelf }) {
     body.add(bag);
   }
 
+  /* ---------- modèle riggé, s'il est disponible ---------- */
+  let mixer = null;
+  let actions = {};
+  let currentAction = '';
+  const setAction = (name) => {
+    if (!mixer || !actions[name] || currentAction === name) return;
+    const next = actions[name];
+    next.reset().fadeIn(0.18).play();
+    if (actions[currentAction]) actions[currentAction].fadeOut(0.18);
+    currentAction = name;
+  };
+
+  loadCharacterGLB().then((gltf) => {
+    if (!gltf || !gltf.scene) return;
+    try {
+      const model = cloneRig(gltf.scene);
+      model.traverse((o) => {
+        if (o.isMesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+          o.frustumCulled = false;
+        }
+      });
+      applyLook(model, { skin, hair: hairCol, outfit, pants });
+      // Mise à l'échelle du modèle puis appui exact au sol.
+      const box = new THREE.Box3().setFromObject(model);
+      const k = 1.85 / Math.max(0.001, box.max.y - box.min.y);
+      model.scale.setScalar(k);
+      model.position.y = -box.min.y * k;
+      body.visible = false;
+      group.add(model);
+      mixer = new THREE.AnimationMixer(model);
+      gltf.animations.forEach((clip) => {
+        const n = clip.name.toLowerCase();
+        const a = mixer.clipAction(clip);
+        if (/run|cour/.test(n)) actions.run = a;
+        else if (/walk|marche|jog/.test(n)) actions.walk = a;
+        else if (/talk|parl|speak|gest/.test(n)) actions.talk = a;
+        else if (/idle|attente|breath|stand/.test(n)) actions.idle = a;
+        else if (!actions.idle) actions.idle = a;
+      });
+      setAction('idle');
+    } catch (e) {
+      mixer = null;
+      actions = {};
+      body.visible = true;
+    }
+  });
+
   group.traverse((o) => {
     if (o.isMesh) {
       o.castShadow = true;
@@ -623,6 +709,10 @@ export function createAvatar({ name, level, look = {}, isSelf }) {
         leg.knee.rotation.x = 0.05 + Math.max(0, -a) * 1.15;
       });
       const waving = performance.now() < waveUntil;
+      if (mixer) {
+        mixer.update(dt);
+        setAction(waving ? 'talk' : moving ? (speed > 1.2 ? 'run' : 'walk') : 'idle');
+      }
       const doing = !moving && idleT % 9 > 5.4;
       arms.forEach(({ pivot, side }) => {
         if (waving && side > 0) {
