@@ -25,6 +25,11 @@ export async function openTower() {
   try {
     const mod = await import('./TowerApp.js');
     loader.set(72);
+    // La tour se ferme par son propre bouton « Quitter » : elle prévient ici,
+    // sinon on garderait une tour « montée » fantôme et le jeu retomberait en 2D.
+    window.__twOnDispose = () => {
+      mounted = null;
+    };
     const app = await mod.mountTower();
     loader.set(100);
     loader.finish();

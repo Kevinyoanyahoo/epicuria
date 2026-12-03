@@ -666,7 +666,9 @@ export async function mountTower() {
     menu.dispose();
     hud.dispose();
     document.body.style.overflow = prevOverflow;
-    // Refonte : la tour est le jeu. « Quitter » ramène au menu d'accueil, jamais à la vue 2D.
+    // La tour est le jeu : on signale sa fermeture pour qu'elle puisse être rouverte.
+    if (typeof window.__twOnDispose === 'function') window.__twOnDispose();
+    // Refonte : « Quitter » ramène au menu d'accueil, jamais à la vue 2D.
     if (typeof window.show === 'function') window.show('#sTitle');
   }
 

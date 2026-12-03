@@ -108,6 +108,8 @@ const CSS = `
 /* La salle est rendue en 3D par la tour ; seuls les panneaux restent en DOM par-dessus. */
 #sGame.stage3d{background:transparent;overflow:hidden;pointer-events:none}
 #sGame.stage3d #stage{background:transparent;border:0;box-shadow:none;min-height:0;padding:0;pointer-events:none}
+/* Le rendu isométrique 2D ne doit plus jamais apparaître : le jeu est en 3D. */
+#sGame.on #stage>canvas{visibility:hidden}
 #sGame.stage3d #stage>canvas{visibility:hidden}
 #sGame.stage3d #topbar,#sGame.stage3d #hud,#sGame.stage3d #duelHud,#sGame.stage3d #panel{pointer-events:auto}
 #sGame.stage3d #topbar{margin:10px 12px 6px}
