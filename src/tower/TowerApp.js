@@ -145,6 +145,16 @@ export async function mountTower() {
   scene.add(me.group);
   if (shadows) me.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
+  // Flèche dorée du fil rouge : désigne l'endroit où aller dans la tour.
+  const arrowGeo = new THREE.ConeGeometry(0.2, 0.55, 4);
+  arrowGeo.rotateX(Math.PI / 2);
+  const arrow = new THREE.Mesh(
+    arrowGeo,
+    new THREE.MeshStandardMaterial({ color: '#f9e6ba', emissive: '#b78d43', emissiveIntensity: 0.55, roughness: 0.45, metalness: 0.2 })
+  );
+  arrow.visible = false;
+  scene.add(arrow);
+
   const lift = createElevator({ onGo: (id) => goTo(id) });
 
   /* ---------- réglages ---------- */
@@ -575,6 +585,17 @@ export async function mountTower() {
       updatePeers(dt);
       if (npcs) npcs.update(dt, player.x, player.z);
       updateNear();
+      const threadTarget = current === 0 && typeof window.__epArrow === 'function' ? window.__epArrow() : null;
+      if (threadTarget) {
+        const dx = threadTarget.x - player.x;
+        const dz = threadTarget.z - player.z;
+        const len = Math.hypot(dx, dz) || 1;
+        arrow.visible = len > 1.8;
+        arrow.position.set(player.x + (dx / len) * 1.3, 2.35 + Math.sin(t / 280) * 0.09, player.z + (dz / len) * 1.3);
+        arrow.lookAt(threadTarget.x, 2.35, threadTarget.z);
+      } else {
+        arrow.visible = false;
+      }
       net.tick();
       if (t - lastStats > 1000) {
         lastStats = t;

@@ -5,6 +5,7 @@ import { installGameTheme } from '@/theme/gameTheme.js';
 import { installLanding } from '@/landing/landing.js';
 import { installCreateScreen } from '@/create/createScreen.js';
 import { installCareer } from '@/career/index.js';
+import { installGrowth } from '@/growth/index.js';
 
 WorldArt();
 installGameTheme();
@@ -12,3 +13,4 @@ installTowerEntry();
 installLanding();
 installCreateScreen();
 installCareer();
+installGrowth();

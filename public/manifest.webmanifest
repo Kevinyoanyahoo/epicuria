@@ -1,0 +1,15 @@
+{
+  "name": "EpicurIA",
+  "short_name": "EpicurIA",
+  "description": "Le serious game de la carrière africaine : entretiens, missions et comités dans une tour 3D.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#140f20",
+  "theme_color": "#140f20",
+  "lang": "fr",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

@@ -9,12 +9,12 @@ export const CITIES = [
 ];
 
 export const TRACKS = [
-  { id: 'finance', name: 'Finance et banque', comp: 'finance', training: 'analyse-financiere' },
-  { id: 'tech', name: 'Tech, data et IA', comp: 'tech', training: 'ia-generative' },
-  { id: 'droit', name: 'Droit et conformité', comp: 'conformite', training: 'droit-affaires' },
-  { id: 'marketing', name: 'Marketing et commercial', comp: 'commercial', training: 'negociation' },
-  { id: 'ingenierie', name: 'Ingénierie et énergie', comp: 'ingenierie', training: 'gestion-projet' },
-  { id: 'rh', name: 'RH et management', comp: 'management', training: 'leadership' },
+  { id: 'finance', name: 'Finance et banque', comp: 'finance', training: 'analyse-financiere', desc: 'Analyse, crédit, investissement', descEn: 'Analysis, credit, investment' },
+  { id: 'tech', name: 'Tech, data et IA', comp: 'tech', training: 'ia-generative', desc: 'Produits numériques, données, IA', descEn: 'Digital products, data, AI' },
+  { id: 'droit', name: 'Droit et conformité', comp: 'conformite', training: 'droit-affaires', desc: 'Contrats, régulation, éthique', descEn: 'Contracts, regulation, ethics' },
+  { id: 'marketing', name: 'Marketing et commercial', comp: 'commercial', training: 'negociation', desc: 'Clients, marques, ventes', descEn: 'Clients, brands, sales' },
+  { id: 'ingenierie', name: 'Ingénierie et énergie', comp: 'ingenierie', training: 'gestion-projet', desc: 'Infrastructures, énergie, industrie', descEn: 'Infrastructure, energy, industry' },
+  { id: 'rh', name: 'RH et management', comp: 'management', training: 'leadership', desc: 'Talents, équipes, organisation', descEn: 'Talent, teams, organisation' },
 ];
 
 export const EMPLOYERS = [

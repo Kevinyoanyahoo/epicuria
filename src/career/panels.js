@@ -5,6 +5,44 @@ import {
   promoPending, level, toast, save, card,
 } from './state.js';
 import { startInterview } from './interview.js';
+import { createBackdrop } from '../landing/backdrop.js';
+import { lang } from '../growth/store.js';
+
+// Derrière la fenêtre d'inscription : la tour 3D, jamais l'ancien rendu pixelisé.
+let onbBackdrop = null;
+function towerBackdrop() {
+  if (document.getElementById('epOnb3d')) return;
+  const layer = document.createElement('div');
+  layer.id = 'epOnb3d';
+  layer.style.cssText =
+    'position:fixed;inset:0;z-index:21;pointer-events:none;background:radial-gradient(ellipse at 50% 62%,#5a3350 0%,#2a1c3a 42%,#140f20 78%)';
+  const box = document.createElement('div');
+  box.style.cssText = 'position:absolute;inset:0';
+  layer.appendChild(box);
+  document.body.appendChild(layer);
+  const small = window.matchMedia('(max-width: 760px)').matches && window.matchMedia('(pointer: coarse)').matches;
+  try {
+    onbBackdrop = createBackdrop(box, { quality: small ? 'low' : 'medium' });
+    onbBackdrop.start();
+    if (small) onbBackdrop.still();
+  } catch (e) {
+    onbBackdrop = null;
+  }
+  const sh = document.getElementById('sheet');
+  if (!sh) return;
+  sh.classList.add('epTowerBack');
+  const obs = new MutationObserver(() => {
+    if (sh.style.display === 'flex') return;
+    obs.disconnect();
+    sh.classList.remove('epTowerBack');
+    try {
+      if (onbBackdrop) onbBackdrop.stop();
+    } catch (e) {}
+    onbBackdrop = null;
+    layer.remove();
+  });
+  obs.observe(sh, { attributes: true, attributeFilter: ['style'] });
+}
 
 const CSS = `
 #epCar{font-family:var(--ep-font,'Outfit',sans-serif);color:var(--ep-text,#f4efe4)}
@@ -49,6 +87,9 @@ const CSS = `
 #epCar .card .s{font-size:12px;color:#a89ab8;margin-top:4px}
 #epCar .muted{color:var(--ep-mut,#a89ab8);font-size:12.5px;line-height:1.5}
 #epCar .big{font-size:34px;font-weight:800;color:#f9e6ba;line-height:1}
+/* Inscription : la tour 3D reste visible derrière la fenêtre. */
+#sheet.epTowerBack{background:rgba(8,5,15,.3);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+#epOnb3d{transition:opacity .3s}
 `;
 
 export function installCareerStyles() {
@@ -97,11 +138,12 @@ export function openOnboarding() {
      ).join('')}</div>
      <h4 style="margin-top:16px">Filière</h4>
      <div class="grid">${TRACKS.map(
-       (x) => `<button class="tile ${x.id === trackId ? 'on' : ''}" data-track="${x.id}"><b>${x.name}</b><small>${x.comp}</small></button>`
+       (x) => `<button class="tile ${x.id === trackId ? 'on' : ''}" data-track="${x.id}"><b>${x.name}</b><small>${lang() === 'en' ? x.descEn : x.desc}</small></button>`
      ).join('')}</div>
      <p class="muted" style="margin-top:14px">Tu démarres « Candidat », sans employeur. Postule dans les quatre tours du quartier des affaires.</p>
      <button class="go" id="epStart" style="width:100%;margin-top:6px">Entrer dans le quartier</button>`
   );
+  towerBackdrop();
   let pickCity = cityId;
   let pickTrack = trackId;
   all('[data-city]').forEach((b) => {

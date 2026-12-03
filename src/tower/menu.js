@@ -47,11 +47,15 @@ const SECTIONS = [
   },
   {
     title: 'Ensemble',
-    items: [{ panel: 'panelOnline', icon: 'community', label: 'Communauté', hint: 'Joueurs en ligne, messages' }],
+    items: [
+      { panel: 'panelOnline', icon: 'community', label: 'Communauté', hint: 'Joueurs en ligne, messages' },
+      { act: 'referral', icon: 'rank', label: 'Parrainage', hint: 'Ton code, tes filleuls, le badge Ambassadeur' },
+    ],
   },
   {
     title: 'Réglages',
     items: [
+      { act: 'a11y', icon: 'savoirs', label: 'Accessibilité', hint: 'Lecture à voix haute, dictée, langue' },
       { act: 'sound', icon: 'sound', label: 'Son', hint: 'Musique et voix' },
       { act: 'quality', icon: 'quality', label: 'Qualité graphique', hint: 'Automatique' },
       { act: 'camera', icon: 'camera', label: 'Caméra', hint: 'Distance de vue' },
@@ -188,6 +192,14 @@ export function createMenu(handlers = {}) {
       close();
       if (window.EPCareer) window.EPCareer.district();
       else toast('Offres indisponibles pour cette session');
+    } else if (act === 'referral') {
+      close();
+      if (window.EPGrowth) window.EPGrowth.share();
+      else toast('Parrainage indisponible pour cette session');
+    } else if (act === 'a11y') {
+      close();
+      if (window.EPGrowth) window.EPGrowth.a11y();
+      else toast('Accessibilité indisponible pour cette session');
     } else if (act === 'sound') {
       toggleMute();
       refresh();

@@ -51,12 +51,13 @@ async function judge(text) {
 }
 
 /* ---------- entretien d'embauche ---------- */
-export function startInterview(offer) {
+export function startInterview(offer, opts) {
   const c = career();
   const stage = offer.kind === 'stage';
   const bank = interviewFor(employerOf(offer.emp), c.track, c);
   const qs = stage ? [bank[0], bank[1], bank[3]] : bank;
-  ses = { offer, stage, qs, i: 0, score: 0, bad: 0, log: [], open: null };
+  // Mode « défi » : le même entretien, sans embauche, avec un retour au demandeur.
+  ses = { offer, stage, qs, i: 0, score: 0, bad: 0, log: [], open: null, dry: !!(opts && opts.dry), onResult: (opts && opts.onResult) || null };
   step();
 }
 
@@ -133,6 +134,10 @@ function finish() {
     .map((l) => `<div class="why"><b>${l.cat}</b> · ${l.s === 'top' ? 'excellent' : l.s === 'ok' ? 'correct' : 'éliminatoire'} — ${l.why || ''}</div>`)
     .join('');
   const openNote = ses.open ? `<div class="why"><b>Question ouverte</b> · ${ses.open.note}</div>` : '';
+  if (ses.dry) {
+    if (ses.onResult) ses.onResult({ score: ses.score, max, pass, log: ses.log, open: ses.open });
+    return;
+  }
   if (pass) {
     if (ses.stage) startStage(ses.offer);
     else hire(ses.offer);
@@ -151,14 +156,25 @@ function finish() {
        ? `Le recruteur retient ta candidature.${ses.stage ? ' Deux missions 3 étoiles et l’embauche est directe.' : ''}`
        : `Le recruteur ne retient pas ta candidature. Tu peux retenter chez cet employeur dans 24 h ; les autres tours restent ouvertes.`}</div>
      <h4>Ce que le recruteur attendait</h4>${lines}${openNote}
-     <button class="go" id="epEnd" style="margin-top:10px;width:100%">Continuer</button>`
+     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+       <button class="go" id="epEnd" style="flex:1;min-width:150px">Continuer</button>
+       <button class="ghost" id="epDuel">Défier un ami</button>
+     </div>`
   );
   const end = q('#epEnd');
   if (end)
     end.onclick = () => {
+      // Après l'embauche : proposer de sauvegarder la carrière invitée.
+      if (pass && window.EPGrowth) window.EPGrowth.afterHire();
       if (pass) openEmployer(emp.id);
       else openDistrict();
     };
+  const duel = q('#epDuel');
+  if (duel)
+    duel.onclick = () => {
+      if (window.EPGrowth) window.EPGrowth.challenge(ses.score, max);
+    };
+
 }
 
 /* ---------- évaluation de performance (promotion) ---------- */
