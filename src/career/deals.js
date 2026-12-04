@@ -14,6 +14,14 @@ const TYPES = [
 
 const st = { to: null, type: 'jv', share: 50, amount: 25000, sent: [], got: [], uid: null };
 
+// Les termes d'une affaire viennent d'un autre joueur : jamais insérés tels quels dans le HTML.
+const esc = (v) =>
+  String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = (v, d) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : d;
+};
+
 function pct(n) {
   return Math.max(10, Math.min(90, Math.round(Number(n) || 50)));
 }
@@ -32,7 +40,7 @@ export async function openDeal(target) {
 
 function form() {
   const t = st.to || { name: 'Boss' };
-  return `<div class="card"><b>Proposer une affaire à ${String(t.name || 'Boss').slice(0, 18)}</b>
+  return `<div class="card"><b>Proposer une affaire à ${esc(String(t.name || 'Boss').slice(0, 18))}</b>
       <div class="muted" style="margin-top:4px">Les gains sont partagés selon les termes acceptés.</div>
       <div class="btnrow" style="margin-top:10px;flex-direction:column;gap:6px">
         ${TYPES.map((x) => `<button class="${x.id === st.type ? 'go' : 'ghost'}" data-type="${x.id}" style="text-align:left;width:100%"><b>${x.name}</b><br><span class="muted" style="font-size:11.5px">${x.desc}</span></button>`).join('')}
@@ -98,14 +106,15 @@ async function submit() {
 
 function dealRow(d, incoming) {
   const t = TYPES.find((x) => x.id === d.type) || TYPES[0];
-  const share = (d.terms && d.terms.share) || 50;
-  const amount = (d.terms && d.terms.amount) || 0;
+  // Termes reçus d'un autre joueur : ramenés à des nombres bornés avant tout affichage.
+  const share = Math.max(0, Math.min(100, Math.round(num(d.terms && d.terms.share, 50))));
+  const amount = Math.max(0, Math.round(num(d.terms && d.terms.amount, 0)));
   const status = d.status || 'proposed';
   const label = status === 'accepted' ? '✅ Acceptée' : status === 'declined' ? '✕ Refusée' : '⏳ En attente';
   return `<div class="card" style="padding:10px 12px">
     <b>${t.name}</b> <span class="muted" style="font-size:11.5px">· ${label}</span>
-    <div class="muted" style="margin-top:4px">${incoming ? 'De ' + String(d.fromName || 'Boss').slice(0, 16) : 'À ' + String(d.toName || 'Boss').slice(0, 16)} · part ${share} % · mise ${fmt(amount)} cr</div>
-    ${incoming && status === 'proposed' ? `<div class="btnrow" style="margin-top:7px"><button class="go" data-accept="${d.id}" data-uid="${d.fromUid}" data-share="${share}" data-amount="${amount}" style="font-size:11.5px;padding:6px 10px">Accepter</button><button class="ghost" data-decline="${d.id}" style="font-size:11.5px;padding:6px 10px">Refuser</button></div>` : ''}
+    <div class="muted" style="margin-top:4px">${incoming ? 'De ' + esc(String(d.fromName || 'Boss').slice(0, 16)) : 'À ' + esc(String(d.toName || 'Boss').slice(0, 16))} · part ${share} % · mise ${fmt(amount)} cr</div>
+    ${incoming && status === 'proposed' ? `<div class="btnrow" style="margin-top:7px"><button class="go" data-accept="${esc(d.id)}" data-uid="${esc(d.fromUid)}" data-share="${share}" data-amount="${amount}" style="font-size:11.5px;padding:6px 10px">Accepter</button><button class="ghost" data-decline="${esc(d.id)}" style="font-size:11.5px;padding:6px 10px">Refuser</button></div>` : ''}
   </div>`;
 }
 

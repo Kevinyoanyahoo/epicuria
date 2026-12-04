@@ -76,7 +76,7 @@ function postRow(p) {
   const mine = p.authorUid === myUid();
   return `<div class="card" style="padding:10px 12px">
     <div class="muted" style="font-size:11.5px;display:flex;justify-content:space-between;gap:8px">
-      <span>${p.type !== 'post' ? `<b style="color:#f9e6ba">${kind}</b> · ` : ''}${String(p.authorName || 'Joueur').slice(0, 18)}</span>
+      <span>${p.type !== 'post' ? `<b style="color:#f9e6ba">${kind}</b> · ` : ''}${escapeHtml(String(p.authorName || 'Joueur').slice(0, 18))}</span>
       <span>${timeAgo(p.createdAt)}</span>
     </div>
     <div style="margin-top:6px;line-height:1.4;white-space:pre-wrap">${escapeHtml(p.text)}</div>
@@ -97,7 +97,7 @@ function rankRow(p, i, amb) {
     <div style="display:flex;align-items:center;gap:9px">
       <b style="width:22px;color:${i < 3 ? '#f9e6ba' : '#a89ab8'}">${i + 1}</b>
       <div style="flex:1;min-width:0">
-        <b>${String(p.name || 'Joueur').slice(0, 18)}</b>${boss ? ' 👑' : ''}
+        <b>${escapeHtml(String(p.name || 'Joueur').slice(0, 18))}</b>${boss ? ' 👑' : ''}
         <div class="muted" style="font-size:11.5px">${fmt(p.xp || 0)} XP${amb ? ' · 🏅 ' + cityInfo(st.cityId).title : ''}</div>
       </div>
       ${mine ? '<span class="pill">Moi</span>' : boss ? `<button class="ghost" data-deal="${p.uid}" data-name="${escapeHtml(p.name || 'Boss')}" style="font-size:11.5px;padding:6px 9px">Proposer une affaire</button>` : ''}
@@ -110,7 +110,7 @@ function onlineRow(p) {
   const friend = uid && friends().indexOf(uid) >= 0;
   return `<div class="card" style="padding:9px 11px">
     <div style="display:flex;align-items:center;gap:8px">
-      <div style="flex:1;min-width:0"><b>${String(p.nm || 'Joueur').slice(0, 16)}</b> <span class="muted" style="font-size:11.5px">niv ${p.lv || 1}</span></div>
+      <div style="flex:1;min-width:0"><b>${escapeHtml(String(p.nm || 'Joueur').slice(0, 16))}</b> <span class="muted" style="font-size:11.5px">niv ${Math.max(1, Math.round(Number(p.lv) || 1))}</span></div>
       <button class="ghost" data-msg="${uid || ''}" data-name="${escapeHtml(p.nm || '')}" style="font-size:11.5px;padding:6px 9px">Message</button>
       <button class="ghost" data-friend="${uid || ''}" style="font-size:11.5px;padding:6px 9px">${friend ? 'Ami ✓' : 'Ajouter en ami'}</button>
     </div>
