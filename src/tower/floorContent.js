@@ -5,6 +5,8 @@ import { waxRug, wallArt, waxCushion } from './decor.js';
 import { openPanel, toast } from './game.js';
 import { buildOffice } from './floorOffice.js';
 import { buildTowerFloor } from './floors/index.js';
+import { buildSummitFloor } from './floors/summit.js';
+import { openWardrobe } from '../career/wardrobe.js';
 
 // Hall, cafétéria, bureaux aménagés et étages encore en chantier.
 export function buildContent(floor, quality) {
@@ -12,6 +14,9 @@ export function buildContent(floor, quality) {
   const colliders = [];
   const interactables = [];
   const kind = floor.kind;
+
+  // Sommet : COMEX, conseil, agence, résidences et toit-terrasse.
+  if (floor.id >= 17) return buildSummitFloor(floor, quality);
 
   // Étages 3 à 16 : un décor propre à chaque étage (src/tower/floors).
   if (floor.id >= 3 && floor.id <= 16) return buildTowerFloor(floor, quality);
@@ -81,6 +86,7 @@ export function buildContent(floor, quality) {
 
     interact(-6.5, -5.3, 'Bureau des missions', () => openPanel('panelMissions'), 2.2);
     interact(6.5, -5.3, 'Boutique de la tour', () => openPanel('panelShop'), 2.2);
+    interact(3.6, -6.6, 'Garde-robe · tenues et accessoires', () => openWardrobe(), 2);
     interact(-8.5, 5.6, 'Comptoir d’accueil · ton profil', () => openPanel('panelProfile'));
     interact(0, -ROOM.d / 2 + 1.6, 'Écran des actualités', () => openPanel('panelAfrique'), 3);
     interact(9.6, 5.9, 'Joueurs connectés', () => openPanel('panelOnline'));

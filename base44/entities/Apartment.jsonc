@@ -1,0 +1,109 @@
+{
+  "name": "Apartment",
+  "type": "object",
+  "title": "Appartement du joueur",
+  "properties": {
+    "ownerUid": {
+      "type": "string"
+    },
+    "ownerName": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "size": {
+      "type": "string",
+      "enum": [
+        "studio",
+        "appartement",
+        "suite",
+        "penthouse"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "purple",
+        "yellow"
+      ],
+      "default": "studio"
+    },
+    "layout": {
+      "type": "object"
+    },
+    "access": {
+      "type": "string",
+      "enum": [
+        "open",
+        "bell",
+        "paid",
+        "closed",
+        "friends"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "yellow",
+        "red",
+        "purple"
+      ],
+      "default": "open"
+    },
+    "entryFee": {
+      "type": "number",
+      "default": 0
+    },
+    "prestige": {
+      "type": "number",
+      "default": 0
+    },
+    "visits": {
+      "type": "number",
+      "default": 0
+    },
+    "earned": {
+      "type": "number",
+      "default": 0
+    },
+    "decor": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  },
+  "required": [
+    "ownerUid",
+    "size"
+  ],
+  "rls": {
+    "create": {
+      "data.ownerUid": "{{user.id}}"
+    },
+    "read": null,
+    "update": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

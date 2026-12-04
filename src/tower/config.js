@@ -1,4 +1,5 @@
 import { career } from '../career/state.js';
+import { isBoss as bossStatus } from '../career/boss.js';
 
 // Plan de la tour : 22 boutons (RDC, étages 1 à 20, Toit) et paliers de déblocage.
 export const BOSS_LEVEL = 70; // le « Boss de la ville » : résidences, héliport et toit
@@ -32,9 +33,9 @@ export const FLOORS = [
   { id: 16, short: '16', label: 'Direction générale', tier: 'direction', req: 46, kind: 'office' },
   { id: 17, short: '17', label: 'COMEX', tier: 'sommet', req: 50, kind: 'office' },
   { id: 18, short: '18', label: 'Conseil d’administration', tier: 'sommet', req: 60, kind: 'office' },
-  { id: 19, short: '19', label: 'Résidence privée', tier: 'residences', req: BOSS_LEVEL, boss: true, kind: 'construction' },
-  { id: 20, short: '20', label: 'Héliport', tier: 'residences', req: BOSS_LEVEL, boss: true, kind: 'construction' },
-  { id: 21, short: 'Toit', label: 'Toit-terrasse', tier: 'residences', req: BOSS_LEVEL, boss: true, kind: 'construction' },
+  { id: 19, short: '19', label: 'Agence & résidences', tier: 'residences', req: 20, kind: 'summit' },
+  { id: 20, short: '20', label: 'Mes résidences', tier: 'residences', req: 25, kind: 'summit' },
+  { id: 21, short: 'Toit', label: 'Toit-terrasse VIP', tier: 'residences', req: 1, boss: true, kind: 'summit' },
 ];
 
 export const ROOM = { w: 34, d: 24, h: 4.2, core: 7 };
@@ -55,6 +56,7 @@ export function roomSlug(city, floorId) {
 
 // Palier de l'employeur actuel : les étages ouverts suivent le parcours de carrière.
 export function floorTierIndex(id) {
+  if (id >= 19) return -1;
   return TIERS.findIndex((t) => t.floors.indexOf(id) >= 0);
 }
 
@@ -73,6 +75,7 @@ export function employerTier() {
 
 export function floorUnlocked(floor, lv) {
   if (floor.id === 0) return true;
+  if (floor.boss) return bossStatus();
   if (lv < floor.req) return false;
   const ti = floorTierIndex(floor.id);
   if (ti < 0) return true;
@@ -80,6 +83,7 @@ export function floorUnlocked(floor, lv) {
 }
 
 export function floorLockReason(floor, lv) {
+  if (floor.boss) return 'Deviens Boss de la ville au COMEX (étage 17)';
   if (lv < floor.req) return `Niveau ${floor.req} requis pour cet étage`;
   const ti = floorTierIndex(floor.id);
   if (ti >= 0 && ti > employerTier()) {
@@ -90,7 +94,7 @@ export function floorLockReason(floor, lv) {
 }
 
 export function floorLockHint(floor, lv) {
-  if (floor.boss) return `Boss niv. ${BOSS_LEVEL}`;
+  if (floor.boss) return 'Boss de la ville';
   if (lv < floor.req) return `niv. ${floor.req}`;
   const ti = floorTierIndex(floor.id);
   return ti >= 0 ? TIERS[ti].label : 'verrouillé';

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { instantiate } from './characters/model.js';
 import { ONESHOT } from './characters/anim.js';
 import { canvas2d, toTexture, bubbleTexture } from './textures.js';
+import { S } from '../career/state.js';
 
 // Personnage du jeu : modèle unique généré par code, cloné pour chaque joueur
 // et chaque PNJ. Expose la même interface qu'avant (group, update, setBubble,
@@ -42,6 +43,8 @@ function fitName(g, text, maxW, size) {
 
 function plateTexture(name, level, isSelf) {
   const [c, g] = canvas2d(320, 72);
+  // Boss de la ville : plaque dorée avec une étoile.
+  const boss = !!(S() && S().boss);
   const label = level ? `${String(name).slice(0, 16)} · niv ${level}` : String(name || '').slice(0, 16);
   const w = Math.min(300, 40 + label.length * 9);
   const x = (320 - w) / 2;
@@ -55,10 +58,10 @@ function plateTexture(name, level, isSelf) {
   g.arcTo(x, 14, x + w, 14, r);
   g.closePath();
   g.fill();
-  g.strokeStyle = isSelf ? 'rgba(233,195,122,.85)' : 'rgba(255,255,255,.28)';
-  g.lineWidth = 2;
+  g.strokeStyle = boss ? 'rgba(255,206,84,.95)' : isSelf ? 'rgba(233,195,122,.85)' : 'rgba(255,255,255,.28)';
+  g.lineWidth = boss ? 3 : 2;
   g.stroke();
-  g.fillStyle = isSelf ? '#f9e6ba' : '#e7e0ee';
+  g.fillStyle = boss ? '#ffe9a8' : isSelf ? '#f9e6ba' : '#e7e0ee';
   const size = fitName(g, label, w - 24, 26);
   g.textAlign = 'center';
   g.textBaseline = 'middle';

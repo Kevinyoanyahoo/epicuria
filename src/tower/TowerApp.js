@@ -170,9 +170,24 @@ export async function mountTower() {
   canvas.addEventListener('pointerdown', onTapDown);
   canvas.addEventListener('pointerup', onTapUp);
 
-  const me = createAvatar({ name: playerName(), level: level(), look: look(), isSelf: true });
+  let me = createAvatar({ name: playerName(), level: level(), look: look(), isSelf: true });
   scene.add(me.group);
   if (shadows) me.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+
+  // Changement de tenue depuis la garde-robe : l'avatar est reconstruit sur place.
+  window.__epDress = () => {
+    if (disposed) return;
+    const px = me.group.position.x;
+    const pz = me.group.position.z;
+    const rot = me.group.rotation.y;
+    scene.remove(me.group);
+    me.dispose();
+    me = createAvatar({ name: playerName(), level: level(), look: look(), isSelf: true });
+    me.group.position.set(px, 0, pz);
+    me.group.rotation.y = rot;
+    scene.add(me.group);
+    if (shadows) me.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  };
 
   // Flèche dorée du fil rouge : désigne l'endroit où aller dans la tour.
   const arrowGeo = new THREE.ConeGeometry(0.2, 0.55, 4);
@@ -692,6 +707,7 @@ export async function mountTower() {
     if (typeof prevPresence === 'function') window.netSendPresence = prevPresence;
     delete window.__twLevel;
     delete window.__epEnterOffice;
+    delete window.__epDress;
     stopMusic();
     controls.dispose();
     net.dispose();
