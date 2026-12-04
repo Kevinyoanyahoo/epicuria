@@ -1,7 +1,8 @@
 // Apparence du jeu classique (indices) -> description lue par createAvatar.
 const STYLE_KEYS = ['short', 'afro', 'long', 'bun', 'locks', 'bald', 'bob', 'braids', 'wrap', 'fade', 'ponytail'];
 const TOP_KEYS = ['suit', 'blazer', 'shirt', 'turtleneck', 'dress', 'evening', 'blouse', 'boubou', 'polo', 'trench', 'vest', 'smoking'];
-const MODEL_KEYS = ['suit', 'worker', 'casual2', 'hoodie', 'suit1', 'formal', 'casual', 'worker1'];
+import { MODEL_IDS } from '../characters/gltf.js';
+
 const DRESSES = ['dress', 'evening'];
 
 const pick = (arr, i, fallback) => {
@@ -41,7 +42,7 @@ export function lookFrom(l) {
     pants: skirt ? skin : shade(outfit2, -0.28),
     skirt,
     female,
-    model: MODEL_KEYS[Math.max(0, Math.min(MODEL_KEYS.length - 1, Math.round(Number(src.model) || 0)))],
+    model: MODEL_IDS[Math.max(0, Math.min(MODEL_IDS.length - 1, Math.round(Number(src.model) || 0)))],
     style,
     hairShape: String(src.lh || 'auto'),
     faceSrc: String(src.faceSrc || 'auto'),

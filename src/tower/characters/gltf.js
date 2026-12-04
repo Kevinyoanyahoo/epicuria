@@ -134,12 +134,12 @@ function prepare(id, gltf) {
   let head = null;
   let hairMesh = null;
   root.traverse((o) => {
+    if (!hairMesh && /^hair$/i.test(o.name || '')) hairMesh = o;
     if (!o.isMesh) return;
     o.castShadow = true;
     o.receiveShadow = true;
     o.frustumCulled = false;
     if (!head && /head/i.test(o.name || '')) head = o;
-    if (!hairMesh && /^hair$/i.test(o.name || '')) hairMesh = o;
   });
   const byName = {};
   (gltf.animations || []).forEach((a) => {
@@ -282,7 +282,8 @@ export function instantiateGltf(look) {
   const cut = HAIRS.find((h) => h.id === look.hairShape) || HAIRS[0];
   const cutBase = cut.from && poolIds.indexOf(cut.from) >= 0 ? bases.get(cut.from) : null;
   const ownHead = meshes.find((m) => /head/i.test(m.name || '')) || null;
-  const ownHair = meshes.find((m) => /^hair$/i.test(m.name || '')) || null;
+  const ownHair = model.getObjectByName('Hair') || null;
+  const skinned = meshes.find((m) => m.isSkinnedMesh) || null;
 
   // Clone d'une tête du pack : soit le visage (cheveux masqués), soit la coupe
   // seule (tout le reste masqué). Le squelette est commun à tous les modèles.
@@ -320,24 +321,35 @@ export function instantiateGltf(look) {
   }
 
   // Chevelure d'un modèle féminin greffée sur un autre (maillage à part).
-  function hairClone(src, dst) {
-    if (!src || !dst) return null;
-    const list = Array.isArray(src.material) ? src.material : [src.material];
-    const cloned = list.map((m) => {
-      const c = m.clone();
-      if (c.color) c.color.copy(hair);
-      c.roughness = Math.min(1, (c.roughness == null ? 0.75 : c.roughness) + 0.1);
-      extraMats.push(c);
-      return c;
+  function hairClone(srcRoot, dstRoot) {
+    if (!srcRoot || !dstRoot || !skinned) return null;
+    const group = new THREE.Group();
+    group.position.copy(srcRoot.position);
+    group.quaternion.copy(srcRoot.quaternion);
+    group.scale.copy(srcRoot.scale);
+    srcRoot.traverse((o) => {
+      if (!o.isMesh) return;
+      const list = Array.isArray(o.material) ? o.material : [o.material];
+      const cloned = list.map((m) => {
+        const c = m.clone();
+        if (c.color) c.color.copy(hair);
+        c.roughness = Math.min(1, (c.roughness == null ? 0.75 : c.roughness) + 0.1);
+        extraMats.push(c);
+        return c;
+      });
+      const mesh = new THREE.SkinnedMesh(o.geometry, cloned);
+      mesh.position.copy(o.position);
+      mesh.quaternion.copy(o.quaternion);
+      mesh.scale.copy(o.scale);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.frustumCulled = false;
+      mesh.userData.sharedGeo = true;
+      mesh.bind(skinned.skeleton, o.bindMatrix.clone());
+      group.add(mesh);
     });
-    const mesh = new THREE.SkinnedMesh(src.geometry, cloned);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.frustumCulled = false;
-    mesh.userData.sharedGeo = true;
-    mesh.bind(dst.skeleton, src.bindMatrix.clone());
-    dst.parent.add(mesh);
-    return mesh;
+    dstRoot.parent.add(group);
+    return group;
   }
 
   const customHair = !!cutBase;

@@ -259,6 +259,9 @@ export function installCreateScreen() {
     if (hsSec) hsSec.style.display = 'none';
     if (!lk.lh) lk.lh = 'auto';
     if (!lk.faceSrc) lk.faceSrc = 'auto';
+    // Le modèle courant doit appartenir au pack du genre choisi (index dans MODELS).
+    const own = modelsFor(!man);
+    if (own.length && own.indexOf(MODELS[Math.round(Number(lk.model) || 0)]) < 0) lk.model = MODELS.indexOf(own[0]);
     pages.forEach((p) => {
       p.querySelectorAll('[data-key]').forEach((box) => {
         const key = box.dataset.key;
