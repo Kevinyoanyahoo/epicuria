@@ -1,5 +1,6 @@
 import { lang, setLang, t, g, setG } from './store.js';
 import { installStyles, sheet, q, toast } from './ui.js';
+import { speak as speakNatural } from '@/tower/speech.js';
 
 // Accessibilité : lecture à voix haute des dialogues, dictée des réponses,
 // et choix de la langue de l'interface (français ou anglais).
@@ -7,6 +8,7 @@ const CSS = `
 #epSay{position:absolute;top:8px;right:8px;z-index:4;display:flex;gap:6px}
 #epSay button{border-radius:9px;border:1px solid rgba(233,195,122,.35);background:rgba(20,14,31,.8);color:#f9e6ba;
   font-family:var(--ep-font,'Outfit',sans-serif);font-size:11.5px;font-weight:700;padding:5px 9px;cursor:pointer}
+#dialog[data-voice-loading="true"] #epSay button::after{content:'…';margin-left:5px}
 #epMic{margin-top:8px;border-radius:11px;border:1px solid rgba(233,195,122,.4);background:rgba(233,195,122,.12);
   color:#f9e6ba;font-family:var(--ep-font,'Outfit',sans-serif);font-size:12.5px;font-weight:700;padding:8px 11px;cursor:pointer}
 #epMic.on{background:linear-gradient(180deg,#f9e6ba,#e9c37a);color:#1b1226;border-color:transparent}
@@ -66,30 +68,14 @@ function chunks(clean) {
 }
 
 export function speak(text) {
-  const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 600);
-  if (!clean || !('speechSynthesis' in window)) return;
-  try {
-    window.speechSynthesis.cancel();
-    const voice = pickVoice();
-    const code = lang() === 'en' ? 'en-GB' : 'fr-FR';
-    chunks(clean).forEach((part, i) => {
-      const u = new SpeechSynthesisUtterance(part.trim());
-      u.lang = code;
-      if (voice) u.voice = voice;
-      u.rate = 0.97;
-      u.pitch = 1;
-      u.volume = 1;
-      if (i === 0) speaking = u;
-      window.speechSynthesis.speak(u);
-    });
-  } catch (e) {}
+  speakNatural(text, true, lang() === 'en' ? 'en' : 'fr');
 }
 
 function dialogText() {
   const d = document.getElementById('dialog');
   if (!d) return '';
   const name = (d.querySelector('#spk') || {}).textContent || '';
-  const body = (d.querySelector('#dtext') || d.querySelector('.dbody') || d).textContent || '';
+  const body = (d.querySelector('#txt') || d.querySelector('#dtext') || d.querySelector('.dbody') || d).textContent || '';
   return `${name}. ${body}`;
 }
 
@@ -175,8 +161,8 @@ export function openA11y() {
      </div>
      <div class="card"><b>${t('Lecture à voix haute', 'Read aloud')}</b>
        <div class="muted" style="margin-top:4px">${t(
-         'Les dialogues peuvent être lus par la voix du navigateur, à la demande ou automatiquement.',
-         'Dialogues can be read by the browser voice, on demand or automatically.'
+         'Voix naturelle en ligne avec un compte. Sans compte, la meilleure voix naturelle disponible sur l’appareil est utilisée.',
+                   'Natural online speech with an account. Guests use the best natural voice available on their device.'
        )}</div>
        <div class="seg" id="epReadSeg">
          <button data-read="0" class="${g().autoRead ? '' : 'on'}">${t('À la demande', 'On demand')}</button>

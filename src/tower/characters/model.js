@@ -29,7 +29,7 @@ function getBase() {
 }
 
 function hashOf(look) {
-  const s = `${look.style}|${look.outfit}|${look.skin}|${look.top}`;
+  const s = `${look.hairStyle}|${look.outfit}|${look.skin}|${look.top}`;
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
   return Math.abs(h);

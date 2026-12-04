@@ -115,7 +115,6 @@ export function createHud(handlers) {
         <div id="twEmotes">
           <button data-emote="Bonjour !" title="Saluer">👋</button>
           <button data-emote="Bien joué !" title="Encourager">👍</button>
-          <button data-emote="On en parle ?" title="Proposer">💬</button>
           <button data-emote="Merci !" title="Remercier">🙏</button>
         </div>
         <div id="twChat"></div>

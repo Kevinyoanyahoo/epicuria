@@ -1,6 +1,9 @@
 import { S, save, level, toast } from './state.js';
 import { sheet, q } from '../growth/ui.js';
 import { cr, spend, fmt } from './wallet.js';
+import { stylesFor } from '@/tower/characters/gltf.js';
+import { accessoriesFor, normalizeSelection } from '@/tower/characters/options.js';
+import { wardrobeStyle, wardrobeHair } from '@/tower/characters/wardrobeOptions.js';
 
 // Garde-robe : vêtements, coiffures et accessoires achetés en crédits.
 // L'inventaire vit dans S.wardrobe, la tenue portée dans S.look (lue par l'avatar 3D
@@ -94,17 +97,22 @@ function wear(it) {
   if (!s.look) s.look = {};
   const L = s.look;
   if (it.kind === 'top') {
+    const style = stylesFor(L.gender === 'f').find((option) => option.id === wardrobeStyle(L, it.look.garm));
+    if (!style) return;
+    L.model = style.model;
+    L.style = style.id;
     L.garm = it.look.garm;
     if (it.look.outfit != null) L.outfit = it.look.outfit;
     if (it.look.c2 != null) L.c2 = it.look.c2;
-    if (it.look.bottom) L.bottom = it.look.bottom;
+    L.bottom = it.look.bottom || ([4, 5].includes(it.look.garm) ? 'skirt' : 'pants');
   } else if (it.kind === 'hair') {
-    if (it.look.hs != null) L.hs = it.look.hs;
+    if (it.look.hs != null) { L.hs = it.look.hs; L.lh = wardrobeHair(L, it.look.hs) || 'auto'; }
     if (it.look.hc != null) L.hc = it.look.hc;
   } else if (it.kind === 'acc') {
     const accs = (Array.isArray(L.accs) ? L.accs : []).filter((a) => a !== it.acc);
     if (isWorn(it)) {
       L.accs = accs;
+      L.acc = accs[0] || 'none';
       save();
       if (typeof window.__epDress === 'function') window.__epDress();
       return;
@@ -113,6 +121,7 @@ function wear(it) {
     L.accs = accs.slice(-8);
     if (L.acc === it.acc) L.acc = 'none';
   }
+  Object.assign(L, normalizeSelection(L));
   save();
   if (typeof window.__epDress === 'function') window.__epDress();
 }
@@ -137,7 +146,14 @@ function buy(it) {
 let filter = { kind: 'all', tier: -1 };
 
 function listHtml() {
-  const items = ITEMS.filter((it) => (filter.kind === 'all' || it.kind === filter.kind) && (filter.tier < 0 || it.tier === filter.tier));
+  const look = S()?.look || {};
+  const allowed = accessoriesFor(look.gender === 'f').map(([id]) => id);
+  const items = ITEMS.filter((it) => {
+    if (it.kind === 'top' && (!wardrobeStyle(look, it.look.garm) || (it.look.bottom === 'skirt' && look.gender !== 'f'))) return false;
+    if (it.kind === 'hair' && it.look.hs != null && !wardrobeHair(look, it.look.hs)) return false;
+    if (it.kind === 'acc' && !allowed.includes(it.acc)) return false;
+    return (filter.kind === 'all' || it.kind === filter.kind) && (filter.tier < 0 || it.tier === filter.tier);
+  });
   const lv = level();
   return items
     .map((it) => {

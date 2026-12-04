@@ -23,7 +23,8 @@ import { cityInfo, cityEmployers } from '../cities.js';
 import { openCity } from '../cityFeed.js';
 import { startCity, stopCity, setMusicLevel, uiClick } from '../../tower/audio.js';
 import { showLoading } from '../../landing/loading.js';
-import { preloadCharacters, charactersReady } from '../../tower/characters/gltf.js';
+import { preloadCharacters, charactersReady, characterReady } from '../../tower/characters/gltf.js';
+import { selectionAssets } from '@/tower/characters/options.js';
 import { companyTower, openCompanyHall } from '../startup/index.js';
 import { startup } from '../startup/company.js';
 import { signTexture } from '../startup/logos.js';
@@ -155,7 +156,7 @@ function createDistrict(handlers) {
   /* ---------- joueur et commandes ---------- */
   const player = { x: 0, z: 12, rot: Math.PI };
   const glbAtStart = charactersReady();
-  let me = createAvatar({ name: playerName(), level: level(), look: lookFrom(look()), isSelf: true });
+  let me = createAvatar({ name: playerName(), level: level(), look: look(), isSelf: true });
   me.group.position.set(player.x, 0, player.z);
   me.group.rotation.y = player.rot;
   scene.add(me.group);
@@ -504,7 +505,24 @@ function createDistrict(handlers) {
     });
   }
 
+  let appearanceKey = JSON.stringify(look());
   function updatePlayer(dt) {
+    const selected = look();
+    const key = JSON.stringify(selected);
+    if (key !== appearanceKey) {
+      appearanceKey = key;
+      const assets = selectionAssets(selected);
+      preloadCharacters(assets).then(() => {
+        if (disposed || key !== appearanceKey || !assets.every(characterReady)) return;
+        const previous = me;
+        me = createAvatar({ name: playerName(), level: level(), look: selected, isSelf: true });
+        me.group.position.copy(previous.group.position);
+        me.group.rotation.copy(previous.group.rotation);
+        scene.remove(previous.group);
+        previous.dispose();
+        scene.add(me.group);
+      });
+    }
     const m = controls.move;
     let dx = 0;
     let dz = 0;
@@ -649,7 +667,7 @@ function createDistrict(handlers) {
         const rot = me.group.rotation.y;
         scene.remove(me.group);
         me.dispose();
-        me = createAvatar({ name: playerName(), level: level(), look: lookFrom(look()), isSelf: true });
+        me = createAvatar({ name: playerName(), level: level(), look: look(), isSelf: true });
         me.group.position.set(px, 0, pz);
         me.group.rotation.y = rot;
         me.group.traverse((o) => {

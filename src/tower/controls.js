@@ -1,4 +1,4 @@
-import useJoystick from '@/tower/joystick.js';
+import createJoystick from '@/tower/joystick.js';
 
 const KEY_MAP = { KeyW: 'f', KeyZ: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyQ: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
 export function createControls(canvas, { onInteract, onElevator, minDist = 4.5, maxDist = 15, enabled: initial = true } = {}) {
@@ -10,7 +10,7 @@ export function createControls(canvas, { onInteract, onElevator, minDist = 4.5, 
   let pinch = 0;
   const typing = (target) => target?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName);
   const reset = () => { keys.clear(); pointers.clear(); joyId = null; pinch = 0; state.run = false; state.joy.x = state.joy.y = 0; joystick.move(0, 0); };
-  const joystick = useJoystick((event) => {
+  const joystick = createJoystick((event) => {
     if (!enabled || joyId !== null) return;
     event.preventDefault();
     event.stopPropagation();

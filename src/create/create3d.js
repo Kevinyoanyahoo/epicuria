@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { createAvatar } from '../tower/avatar.js';
 import { lookFrom } from '../tower/stage/look.js';
+import { preloadCharacters, characterReady } from '@/tower/characters/gltf.js';
+import { selectionAssets } from '@/tower/characters/options.js';
 
 // Aperçu 3D de la création de personnage : le même modèle que dans la tour.
 export function createPreview(host) {
@@ -54,12 +56,29 @@ export function createPreview(host) {
     return { pos: new THREE.Vector3(0, 1.15, 4.4), look: new THREE.Vector3(0, 1.02, 0) };
   }
 
-  function refresh(look) {
+  let revision = 0;
+  const status = document.createElement('span');
+  status.style.cssText = 'position:absolute;bottom:10px;left:12px;color:var(--ep-text);font-size:13px';
+  status.setAttribute('role', 'status');
+  host.appendChild(status);
+  async function refresh(look) {
+    const current = ++revision;
+    const selected = lookFrom(look);
+    const assets = selectionAssets(selected);
+    const submit = document.getElementById('bStart');
+    if (submit) submit.disabled = true;
+    status.textContent = 'Chargement de ton apparence…';
+    await preloadCharacters(assets);
+    if (current !== revision) return;
+    const ready = assets.every(characterReady);
+    status.textContent = ready ? '' : 'Cette apparence n’a pas pu être chargée. Sélectionne à nouveau une option pour réessayer.';
+    if (submit) submit.disabled = !ready;
+    if (!ready) return;
     if (av) {
       pivot.remove(av.group);
       av.dispose();
     }
-    av = createAvatar({ name: '', level: 0, look: lookFrom(look), isSelf: true });
+    av = createAvatar({ name: '', level: 0, look: selected, isSelf: true });
     const plate = av.group.children.find((c) => c.isSprite);
     if (plate) plate.visible = false;
     pivot.add(av.group);

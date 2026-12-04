@@ -20,6 +20,7 @@ import { preloadCharacters, MODEL_IDS, modelsFor } from './characters/gltf.js';
 import { createRenderer, guardContext, showFatal } from './gpu.js';
 import { openCity } from '../career/cityFeed.js';
 import { lookFrom } from './stage/look.js';
+import { selectionAssets } from '@/tower/characters/options.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const hexColor = (v, d) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d);
@@ -42,7 +43,7 @@ const safeLook = (lk) => ({
   faceSrc: oneOf(MODEL_IDS, lk && lk.faceSrc, 'auto'),
   style: oneOf(HAIRS, lk && lk.style, 'short'),
   top: oneOf(TOPS, lk && lk.top, 'suit'),
-  shoes: idx(lk && lk.shoes, 3),
+  shoes: idx(lk && lk.shoes, 5),
   face: idx(lk && lk.face, 3),
   eyes: idx(lk && lk.eyes, 3),
   brows: idx(lk && lk.brows, 3),
@@ -206,10 +207,9 @@ export async function mountTower() {
 
   // Seuls les modèles utiles au premier écran sont attendus, le reste du pack
   // arrive en arrière-plan : moins de mémoire au lancement sur téléphone.
-  const startLook = safeLook(lookFrom(look()));
-  const ownPool = modelsFor(!!startLook.female);
+  const startLook = look();
   const otherPool = modelsFor(!startLook.female);
-  await preloadCharacters([startLook.model, ownPool[0] && ownPool[0].id, otherPool[0] && otherPool[0].id].filter(Boolean));
+  await preloadCharacters([...selectionAssets(startLook), otherPool[0]?.id].filter(Boolean));
   // Badge : Ambassadeur de sa ville, ou Boss international en visite.
   const myTag = () => {
     const s = window.S || null;
@@ -217,14 +217,17 @@ export async function mountTower() {
     if (window.__epClubTag) return window.__epClubTag;
     return window.__epMeAmb ? '🏅' : '';
   };
-  const myLook = () => Object.assign({}, lookFrom(look()), { tag: myTag() });
+  const myLook = () => Object.assign({}, look(), { tag: myTag() });
   let me = createAvatar({ name: playerName(), level: level(), look: myLook(), isSelf: true });
   scene.add(me.group);
   if (shadows) me.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
   // Changement de tenue depuis la garde-robe : l'avatar est reconstruit sur place.
-  window.__epDress = () => {
-    if (disposed) return;
+  let dressRevision = 0;
+  window.__epDress = async () => {
+    const revision = ++dressRevision;
+    await preloadCharacters(selectionAssets(myLook()));
+    if (disposed || revision !== dressRevision) return;
     const px = me.group.position.x;
     const pz = me.group.position.z;
     const rot = me.group.rotation.y;
@@ -445,7 +448,7 @@ export async function mountTower() {
       rm: currentRoom,
       nm: playerName(),
       lv: level(),
-      lk: lookFrom(look()),
+      lk: look(),
       uid,
       tag: myTag(),
       x: player.x,

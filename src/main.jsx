@@ -6,8 +6,10 @@ import { installCreateScreen } from '@/create/createScreen.js';
 import { installCareer } from '@/career/index.js';
 import { installGrowth } from '@/growth/index.js';
 import { installPortraits } from '@/tower/portrait3d.js';
+import installSpeech from '@/tower/speech.js';
 
 installGameTheme();
+installSpeech();
 installTowerEntry();
 installLanding();
 installCreateScreen();

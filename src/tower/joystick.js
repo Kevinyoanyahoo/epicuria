@@ -4,7 +4,7 @@ const owners = [];
 function sync() {
   if (element) element.classList.toggle('on', owners.some((o) => o.enabled));
 }
-export default function useJoystick(onDown) {
+export default function createJoystick(onDown) {
   if (!element) {
     const style = document.createElement('style');
     style.textContent = `#epJoystick{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:calc(116px + env(safe-area-inset-bottom));width:112px;height:112px;z-index:41;border-radius:50%;background:var(--ep-surface);border:1px solid var(--ep-line);display:none;touch-action:none;user-select:none}#epJoystick i{position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;background:var(--ep-gold);transform:translate(-50%,-50%);pointer-events:none}@media(hover:none) and (pointer:coarse){#epJoystick.on{display:block}}`;

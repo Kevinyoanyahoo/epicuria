@@ -37,7 +37,7 @@ export function lookFrom(l) {
   const modelId = src.model;
   const style = STYLE_KEYS.includes(src.hairStyle) ? src.hairStyle : STYLE_KEYS[Math.max(0, Math.min(STYLE_KEYS.length - 1, Math.round(Number(src.hs) || 0)))] || 'short';
   const top = src.top || TOP_KEYS[Math.max(0, Math.min(TOP_KEYS.length - 1, Math.round(Number(src.garm) || 0)))] || 'suit';
-  const skirt = src.bottom === 'skirt' || DRESSES.indexOf(top) >= 0;
+  const skirt = src.bottom === 'skirt' || (src.bottom == null && !!src.skirt) || DRESSES.indexOf(top) >= 0;
   const skin = isHex(src.skin) ? src.skin : pick(hx.SKINS, src.skin, '#c98c5c');
   const accs = Array.isArray(src.accs) ? src.accs.slice(0, 8).map(String) : [];
   if (src.acc && src.acc !== 'none' && accs.indexOf(src.acc) < 0) accs.push(String(src.acc));

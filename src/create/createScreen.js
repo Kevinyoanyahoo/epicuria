@@ -1,4 +1,5 @@
 import { createPreview } from './create3d.js';
+import commitAppearance from '@/create/commitAppearance.js';
 import { preloadCharacters, MODELS, modelsFor, stylesFor } from '../tower/characters/gltf.js';
 import { hairsFor, shoesFor, accessoriesFor, normalizeSelection } from '@/tower/characters/options.js';
 
@@ -413,6 +414,7 @@ export function installCreateScreen() {
     };
   }
 
+  commitAppearance(readS);
   sync();
   const s0 = readS();
   if (preview && s0 && s0.look) preview.refresh(s0.look);
