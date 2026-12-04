@@ -113,6 +113,10 @@ export function buildNpcs(floor, { shadows = false } = {}) {
   return {
     group,
     talkables,
+    // Positions des personnages : le joueur ne les traverse pas.
+    bodies() {
+      return npcs.map((n) => ({ x: n.x, z: n.z }));
+    },
     update(dt, px, pz) {
       time += dt;
       npcs.forEach((n) => {
@@ -130,10 +134,17 @@ export function buildNpcs(floor, { shadows = false } = {}) {
               n.wait = rand(2.2, 5);
             } else {
               const step = Math.min(dist, (n.def.speed || 1.4) * dt);
-              n.x += (dx / dist) * step;
-              n.z += (dz / dist) * step;
-              n.rot = Math.atan2(dx, dz);
-              moving = true;
+              const nx = n.x + (dx / dist) * step;
+              const nz = n.z + (dz / dist) * step;
+              // Un PNJ ne traverse jamais le joueur : il s'arrête et attend.
+              if (Math.hypot(nx - px, nz - pz) < 0.95) {
+                n.wait = Math.max(n.wait, 0.6);
+              } else {
+                n.x = nx;
+                n.z = nz;
+                n.rot = Math.atan2(dx, dz);
+                moving = true;
+              }
             }
           }
         }

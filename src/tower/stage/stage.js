@@ -258,8 +258,9 @@ export function createStage({ quality = 'medium' } = {}) {
     document.addEventListener('pointerup', onUp, true);
     document.addEventListener('pointercancel', onUp, true);
     inp.state.yaw = 0;
-    inp.state.pitch = 0.2;
-    inp.state.dist = 9.4;
+    inp.state.pitch = 0.26;
+    // Cadrage d'ouverture : la scène et les interlocuteurs restent lisibles.
+    inp.state.dist = 12.4;
     let seen = false;
     try {
       seen = localStorage.getItem('epicuria.ctrl3d') === '1';

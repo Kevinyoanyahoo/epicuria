@@ -119,7 +119,9 @@ const ACC = {
 };
 
 const bases = new Map();
+const pending = new Map();
 let loading = null;
+const loader = new GLTFLoader();
 
 function prepare(id, gltf) {
   const root = gltf.scene;
@@ -168,27 +170,41 @@ function prepare(id, gltf) {
   bases.set(id, { id, root, clips, head, hairMesh, scale: s, hairMats: HAIR_MATS[id] || [] });
 }
 
-export function preloadCharacters() {
+function loadOne(m) {
+  if (bases.has(m.id)) return Promise.resolve(true);
+  if (pending.has(m.id)) return pending.get(m.id);
+  const p = new Promise((resolve) => {
+    loader.load(
+      m.url,
+      (g) => {
+        try {
+          prepare(m.id, g);
+        } catch (e) {}
+        resolve(true);
+      },
+      undefined,
+      () => resolve(false)
+    );
+  }).then((ok) => {
+    pending.delete(m.id);
+    return ok;
+  });
+  pending.set(m.id, p);
+  return p;
+}
+
+// Sans argument : tout le pack. Avec une liste d'identifiants : seuls ceux-là
+// sont attendus au démarrage, le reste du pack arrive ensuite en arrière-plan
+// (mémoire graphique limitée sur téléphone).
+export function preloadCharacters(ids) {
+  if (ids && ids.length) {
+    const first = MODELS.filter((m) => ids.indexOf(m.id) >= 0);
+    const ready = Promise.all(first.map(loadOne));
+    ready.then(() => preloadCharacters());
+    return ready.then(() => bases.size > 0);
+  }
   if (loading) return loading;
-  const loader = new GLTFLoader();
-  loading = Promise.all(
-    MODELS.map(
-      (m) =>
-        new Promise((resolve) => {
-          loader.load(
-            m.url,
-            (g) => {
-              try {
-                prepare(m.id, g);
-              } catch (e) {}
-              resolve();
-            },
-            undefined,
-            () => resolve()
-          );
-        })
-    )
-  ).then(() => bases.size > 0);
+  loading = Promise.all(MODELS.map(loadOne)).then(() => bases.size > 0);
   return loading;
 }
 
@@ -200,15 +216,18 @@ export function charactersReady() {
 export function instantiateGltf(look) {
   const pool = modelsFor(look.female);
   if (!pool.length) return null;
-  const id = pool.some((m) => m.id === look.model) ? look.model : pool[0].id;
+  // Tenue par identifiant ; tolère un index de modèle des anciennes parties.
+  const wanted = typeof look.model === 'number' ? (MODELS[Math.round(look.model)] || {}).id : look.model;
+  const id = pool.some((m) => m.id === wanted) ? wanted : pool[0].id;
   const base = bases.get(id) || bases.get(pool[0].id);
   if (!base) return null;
   const roles = ROLES[base.id] || ROLES.suit;
   const model = cloneRig(base.root);
   // Silhouette féminine : uniquement quand une femme porte un modèle masculin
-  // (un vrai modèle féminin garde ses propres proportions).
+  // (un vrai modèle féminin garde ses propres proportions). Échelle uniforme :
+  // une échelle non uniforme déforme les jambes et les pieds en marchant.
   if (look.female && !(MODELS.find((m) => m.id === id) || {}).female) {
-    model.scale.set(model.scale.x * 0.9, model.scale.y * 0.985, model.scale.z * 0.94);
+    model.scale.setScalar(model.scale.x * 0.96);
   }
   const skin = new THREE.Color(look.skin || '#c98c5c');
   const hair = new THREE.Color(look.hair || '#1c1410');

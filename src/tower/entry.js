@@ -1,4 +1,5 @@
 import { showLoading } from '../landing/loading.js';
+import { webglAvailable, showFatal, clearFatal } from './gpu.js';
 
 // Entrée de la tour : le jeu s'ouvre directement en 3D, avec l'écran de chargement.
 let mounted = null;
@@ -47,8 +48,19 @@ function openEsplanade() {
 
 export async function openTower() {
   if (mounted || loading) return;
+  // Appareil sans WebGL : on le dit au lieu de laisser un écran noir.
+  if (!webglAvailable()) {
+    showFatal({
+      title: 'La 3D n’est pas disponible',
+      text: 'Ce navigateur n’ouvre pas l’affichage 3D. Mets-le à jour, active l’accélération graphique, puis réessaie.',
+      action: 'Réessayer',
+      onAction: () => window.location.reload(),
+    });
+    return;
+  }
   loading = true;
   const loader = showLoading();
+  clearFatal();
   try {
     const mod = await import('./TowerApp.js');
     loader.set(72);
@@ -58,6 +70,10 @@ export async function openTower() {
       mounted = null;
     };
     const app = await mod.mountTower();
+    if (!app) {
+      loader.fail();
+      return;
+    }
     loader.set(100);
     loader.finish();
     mounted = {
@@ -78,7 +94,12 @@ export async function openTower() {
   } catch (e) {
     console.error('Tour 3D', e);
     loader.fail();
-    if (typeof window.toast2 === 'function') window.toast2('La tour 3D n’a pas pu démarrer sur cet appareil');
+    showFatal({
+      title: 'Le jeu n’a pas pu démarrer',
+      text: 'Ferme les autres onglets du navigateur puis réessaie. Sur téléphone, la première ouverture peut demander quelques secondes.',
+      action: 'Réessayer',
+      onAction: () => window.location.reload(),
+    });
   } finally {
     loading = false;
   }

@@ -16,7 +16,8 @@ import { createRig, createFade, tierFor } from './lux.js';
 import { startMusic, stopMusic, elevator as liftSound, levelUp } from './audio.js';
 import { level, credits, playerName, city, look, toast, xp } from './game.js';
 import { createStage } from './stage/stage.js';
-import { preloadCharacters, MODEL_IDS } from './characters/gltf.js';
+import { preloadCharacters, MODEL_IDS, modelsFor } from './characters/gltf.js';
+import { createRenderer, guardContext, showFatal } from './gpu.js';
 import { openCity } from '../career/cityFeed.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -89,13 +90,24 @@ export async function mountTower() {
   const canvas = hud.canvas;
 
   let renderer;
+  let glFallback = false;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.antialias, powerPreference: 'high-performance' });
+    const made = createRenderer(canvas, quality);
+    renderer = made.renderer;
+    glFallback = made.fallback;
   } catch (e) {
     hud.dispose();
-    throw e;
+    document.body.style.overflow = '';
+    // Jamais d'écran noir : on explique ce qui bloque et on propose de réessayer.
+    showFatal({
+      title: 'La 3D n’a pas pu démarrer',
+      text: 'Ton navigateur n’a pas ouvert l’affichage 3D. Ferme les autres onglets, vérifie que l’accélération graphique est active, puis réessaie.',
+      action: 'Réessayer',
+      onAction: () => window.location.reload(),
+    });
+    return null;
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.dpr));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, glFallback ? 1 : quality.dpr));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.38;
@@ -103,6 +115,20 @@ export async function mountTower() {
   const shadows = quality.level !== 'low';
   renderer.shadowMap.enabled = shadows;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  // Mémoire graphique libérée par le navigateur (fréquent sur téléphone) :
+  // message clair et relance en qualité basse au lieu d'un écran noir.
+  const unguard = guardContext(canvas, () => {
+    try {
+      localStorage.setItem('epicuria.quality', 'low');
+    } catch (e) {}
+    showFatal({
+      title: 'Affichage 3D interrompu',
+      text: 'Le navigateur a libéré la mémoire graphique. Recharge le jeu : la qualité basse sera appliquée pour cette partie.',
+      action: 'Recharger le jeu',
+      onAction: () => window.location.reload(),
+    });
+  });
 
   // Scènes de mission, de comité, d'appel d'offres et de bureau : rendues dans la même toile.
   const stage = createStage({ quality: quality.level });
@@ -177,7 +203,12 @@ export async function mountTower() {
   canvas.addEventListener('pointerdown', onTapDown);
   canvas.addEventListener('pointerup', onTapUp);
 
-  await preloadCharacters();
+  // Seuls les modèles utiles au premier écran sont attendus, le reste du pack
+  // arrive en arrière-plan : moins de mémoire au lancement sur téléphone.
+  const startLook = safeLook(look());
+  const ownPool = modelsFor(!!startLook.female);
+  const otherPool = modelsFor(!startLook.female);
+  await preloadCharacters([startLook.model, ownPool[0] && ownPool[0].id, otherPool[0] && otherPool[0].id].filter(Boolean));
   // Badge : Ambassadeur de sa ville, ou Boss international en visite.
   const myTag = () => {
     const s = window.S || null;
@@ -456,8 +487,25 @@ export async function mountTower() {
   window.netSendPresence = () => net.tick();
 
   /* ---------- collisions et caméra ---------- */
+  // Écartement doux : deux personnages ne se traversent jamais.
+  function pushOut(body, min) {
+    const dx = player.x - body.x;
+    const dz = player.z - body.z;
+    const d = Math.hypot(dx, dz);
+    if (d > 0.0001 && d < min) {
+      player.x = body.x + (dx / d) * min;
+      player.z = body.z + (dz / d) * min;
+    }
+  }
+
   function resolveCollisions() {
     const r = 0.5;
+    // PNJ de l'étage et autres joueurs : le joueur est repoussé, il ne les traverse pas.
+    if (npcs && typeof npcs.bodies === 'function') {
+      const bodies = npcs.bodies();
+      for (let i = 0; i < bodies.length; i++) pushOut(bodies[i], 0.66);
+    }
+    peers.forEach((e) => pushOut(e, 0.72));
     const b = shell.bounds;
     player.x = Math.min(b.maxX - r, Math.max(b.minX + r, player.x));
     player.z = Math.min(b.maxZ - r, Math.max(b.minZ + r, player.z));
@@ -741,6 +789,9 @@ export async function mountTower() {
         document.exitFullscreen();
       } catch (e) {}
     }
+    unguard();
+    const fatal = document.getElementById('epFatal');
+    if (fatal) fatal.remove();
     if (prevSendChat) window.sendChat = prevSendChat;
     if (chatBtn) chatBtn.onclick = prevOnclick;
     if (chatInput) chatInput.placeholder = prevPlaceholder;

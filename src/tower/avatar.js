@@ -97,11 +97,23 @@ export function createAvatar({ name, level, look = {}, isSelf }) {
   let idleTimer = 5 + Math.random() * 7;
   let expressionUntil = 0;
 
+  // Cycles de locomotion : on garde la phase d'un cycle à l'autre.
+  const LOCO = { walk: true, run: true };
+
   function play(next, fade = 0.18) {
     const action = actions[next];
     if (!action || current === next) return;
     const prev = actions[current];
-    action.reset().setEffectiveWeight(1).fadeIn(fade).play();
+    const keepPhase = !!(prev && LOCO[next] && LOCO[current]);
+    action.reset().setEffectiveTimeScale(1).setEffectiveWeight(1);
+    // Marche ↔ course : la nouvelle pose reprend la phase de l'ancienne, sinon
+    // les jambes et les pieds s'allongent pendant le fondu (deux cycles décalés).
+    if (keepPhase) {
+      const pd = prev.getClip().duration || 1;
+      const nd = action.getClip().duration || 1;
+      action.time = ((prev.time % pd) / pd) * nd;
+    }
+    action.fadeIn(fade).play();
     if (prev && prev !== action) prev.fadeOut(fade);
     current = next;
   }
@@ -161,6 +173,12 @@ export function createAvatar({ name, level, look = {}, isSelf }) {
     },
     update(dt, moving, speed = 1) {
       mixer.update(dt);
+      // Un fondu terminé ne laisse jamais deux animations actives : les pieds
+      // gardent leur forme au lieu de mélanger deux poses.
+      Object.keys(actions).forEach((k) => {
+        const a = actions[k];
+        if (k !== current && a.isRunning() && a.getEffectiveWeight() < 0.002) a.stop();
+      });
       if (inst.updateAccessories) inst.updateAccessories();
       const now = performance.now();
       if (moving) {

@@ -124,15 +124,15 @@ export function installCreateScreen() {
     return box;
   };
 
-  // Modèle 3D : les personnages masculins utilisent les modèles GLB du pack.
+  // Tenue 3D : chaque option est un modèle du pack, filtré par le genre choisi
+  // dans Identité (homme / femme). La section vit dans l'onglet Tenue.
   const modelSec = sec(
-    'Modèle 3D',
+    'Tenue',
     picker(
       'model',
-      MODELS.map((m, i) => [m.name, i])
+      MODELS.map((m) => [m.name, m.id])
     )
   );
-  pages[0].appendChild(modelSec);
 
   // Visage : chaque tête du pack a son visage (yeux, sourcils, barbe), choisi
   // indépendamment de la tenue portée par le corps.
@@ -159,6 +159,11 @@ export function installCreateScreen() {
   if (grab('swHair')) pages[2].appendChild(sec('Couleur', grab('swHair')));
 
   // Tenue : les tenues sont portées par les modèles 3D, les couleurs restent réglables.
+  pages[3].appendChild(modelSec);
+  const tenueNote = document.createElement('div');
+  tenueNote.className = 'crNote';
+  tenueNote.textContent = 'Les tenues proposées suivent le genre choisi dans Identité.';
+  pages[3].appendChild(tenueNote);
   const shoesBox = picker('shoes', [['Derbies', 0], ['Baskets', 1], ['Talons', 2]]);
   pages[3].appendChild(sec('Chaussures', shoesBox));
   if (grab('swOut')) pages[3].appendChild(sec('Couleur principale', grab('swOut')));
@@ -259,9 +264,13 @@ export function installCreateScreen() {
     if (hsSec) hsSec.style.display = 'none';
     if (!lk.lh) lk.lh = 'auto';
     if (!lk.faceSrc) lk.faceSrc = 'auto';
-    // Le modèle courant doit appartenir au pack du genre choisi (index dans MODELS).
+    // Le modèle courant doit appartenir au pack du genre choisi. La tenue est
+    // enregistrée par identifiant ; les anciennes parties gardaient un index.
     const own = modelsFor(!man);
-    if (own.length && own.indexOf(MODELS[Math.round(Number(lk.model) || 0)]) < 0) lk.model = MODELS.indexOf(own[0]);
+    if (own.length && !own.some((m) => m.id === lk.model)) {
+      const legacy = MODELS[Math.round(Number(lk.model) || 0)];
+      lk.model = (legacy && own.indexOf(legacy) >= 0 ? legacy : own[0]).id;
+    }
     pages.forEach((p) => {
       p.querySelectorAll('[data-key]').forEach((box) => {
         const key = box.dataset.key;
@@ -274,7 +283,7 @@ export function installCreateScreen() {
         if (key === 'model') {
           const pool = modelsFor(!man);
           box.querySelectorAll('[data-v]').forEach((b) => {
-            const m = MODELS[+b.dataset.v];
+            const m = MODELS.find((x) => x.id === b.dataset.v);
             b.style.display = m && pool.indexOf(m) >= 0 ? '' : 'none';
           });
         }
