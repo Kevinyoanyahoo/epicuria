@@ -36,6 +36,7 @@ const safeLook = (lk) => ({
   female: !!(lk && lk.female),
   model: oneOf(MODEL_IDS, lk && lk.model, 'suit'),
   hairShape: typeof (lk && lk.hairShape) === 'string' ? lk.hairShape : 'auto',
+  faceSrc: oneOf(MODEL_IDS, lk && lk.faceSrc, 'auto'),
   style: oneOf(HAIRS, lk && lk.style, 'short'),
   top: oneOf(TOPS, lk && lk.top, 'suit'),
   shoes: idx(lk && lk.shoes, 3),

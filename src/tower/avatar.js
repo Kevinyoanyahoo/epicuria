@@ -183,7 +183,10 @@ export function createAvatar({ name, level, look = {}, isSelf }) {
       clearBubble();
       plate.material.map.dispose();
       plate.material.dispose();
-      inst.extra.forEach((o) => o.geometry.dispose());
+      // Les têtes greffées partagent la géométrie du pack : jamais libérée ici.
+      inst.extra.forEach((o) => {
+        if (!o.userData || !o.userData.sharedGeo) o.geometry.dispose();
+      });
       if (inst.texture) inst.texture.dispose();
       if (inst.material) inst.material.dispose();
       if (inst.dispose) inst.dispose();

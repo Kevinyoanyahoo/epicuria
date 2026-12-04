@@ -32,8 +32,21 @@ export function modelsFor(female) {
   return MODELS.filter((m) => !m.female);
 }
 
-// Coiffures : chaque coupe est empruntée à un modèle du pack, puis greffée sur
-// le crâne du personnage choisi (même squelette de 62 os dans tout le pack).
+// Matériaux « cheveux » de chaque tête : le reste de la tête est le visage.
+// Toutes les têtes du pack partagent le même squelette de 62 os, donc un visage
+// et une coupe peuvent être greffés sur n'importe quel corps.
+const HAIR_MATS = {
+  suit: ['Hair'],
+  worker: ['Worker_Yellow'],
+  casual2: ['Hair'],
+  hoodie: ['Hair'],
+  suit1: ['Hair_Brown', 'Hair_Blond'],
+  formal: ['Red'],
+  casual: ['Hair_Brown', 'Hair_Blond'],
+  worker1: ['DarkBrown', 'Worker_Yellow'],
+};
+
+// Coupes : chacune emprunte les cheveux d'une tête du pack.
 export const HAIRS = [
   { id: 'auto', name: 'D’origine' },
   { id: 'court', name: 'Court', from: 'suit' },
@@ -41,8 +54,10 @@ export const HAIRS = [
   { id: 'degrade', name: 'Dégradé', from: 'hoodie' },
   { id: 'long', name: 'Mi-long', from: 'casual' },
   { id: 'boucle', name: 'Bouclé', from: 'formal' },
-  { id: 'court2', name: 'Coupe courte', from: 'worker1' },
+  { id: 'blond', name: 'Blond', from: 'suit1' },
+  { id: 'court2', name: 'Coupe courte', from: 'worker1', mats: ['DarkBrown'] },
   { id: 'casque', name: 'Casque de chantier', from: 'worker' },
+  { id: 'casquette', name: 'Casquette', from: 'worker1', mats: ['Worker_Yellow'] },
   { id: 'ras', name: 'Rasé' },
 ];
 const HEIGHT = 1.78;
@@ -98,16 +113,14 @@ function prepare(id, gltf) {
   const s = size.y > 0.2 ? HEIGHT / size.y : 1;
   root.scale.setScalar(s);
   root.position.y = -box.min.y * s;
-  // Maillage de cheveux du modèle : sert de source pour les autres coiffures.
-  const conf = MODELS.find((m) => m.id === id);
-  let hair = null;
+  // Tête du modèle : source des visages et des coupes de cheveux.
+  let head = null;
   root.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = true;
     o.receiveShadow = true;
     o.frustumCulled = false;
-    const nm = Array.isArray(o.material) ? o.material[0] && o.material[0].name : o.material && o.material.name;
-    if (!hair && conf && nm === conf.hair && /head/i.test((o.parent && o.parent.name) || '')) hair = o;
+    if (!head && /head/i.test(o.name || '')) head = o;
   });
   const byName = {};
   (gltf.animations || []).forEach((a) => {
@@ -121,7 +134,7 @@ function prepare(id, gltf) {
     c.name = name;
     clips.push(c);
   });
-  bases.set(id, { id, root, clips, hair });
+  bases.set(id, { id, root, clips, head, hairMats: HAIR_MATS[id] || [] });
 }
 
 export function preloadCharacters() {
@@ -152,32 +165,6 @@ export function charactersReady() {
   return bases.size > 0;
 }
 
-// Greffe d'une coupe sur un personnage : la géométrie vient d'un autre modèle
-// du pack, les indices d'os sont réécrits pour le squelette d'accueil.
-function graftHair(srcMesh, dstMesh, color) {
-  if (!srcMesh || !dstMesh || !srcMesh.isSkinnedMesh || !srcMesh.geometry) return null;
-  const geo = srcMesh.geometry.clone();
-  const idx = geo.attributes.skinIndex;
-  if (idx) {
-    const src = srcMesh.skeleton.bones;
-    const dst = dstMesh.skeleton.bones;
-    const map = src.map((b) => dst.findIndex((d) => d.name === b.name));
-    const arr = idx.array;
-    for (let i = 0; i < arr.length; i++) {
-      const k = map[arr[i]];
-      arr[i] = k < 0 ? 0 : k;
-    }
-    idx.needsUpdate = true;
-  }
-  const mat = new THREE.MeshStandardMaterial({ color: color.clone(), roughness: 0.82, metalness: 0.02 });
-  const mesh = new THREE.SkinnedMesh(geo, mat);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  mesh.frustumCulled = false;
-  mesh.bind(dstMesh.skeleton, srcMesh.bindMatrix.clone());
-  return mesh;
-}
-
 // Un personnage : clone du modèle, matériaux recolorés, accessoires posés sur les os.
 export function instantiateGltf(look) {
   const pool = modelsFor(look.female);
@@ -189,12 +176,6 @@ export function instantiateGltf(look) {
   const model = cloneRig(base.root);
   // Silhouette féminine : épaules et hanches plus étroites, taille un peu plus fine.
   if (look.female) model.scale.set(model.scale.x * 0.9, model.scale.y * 0.985, model.scale.z * 0.94);
-  const hairName = base.hair
-    ? Array.isArray(base.hair.material)
-      ? base.hair.material[0] && base.hair.material[0].name
-      : base.hair.material && base.hair.material.name
-    : null;
-
   const skin = new THREE.Color(look.skin || '#c98c5c');
   const hair = new THREE.Color(look.hair || '#1c1410');
   const main = new THREE.Color(look.outfit || '#2a5bd7');
@@ -203,8 +184,6 @@ export function instantiateGltf(look) {
   const mats = new Map();
   const bones = {};
   const meshes = [];
-  const moustaches = [];
-  let ownHair = null;
 
   const cloneMat = (src) => {
     if (!src) return src;
@@ -253,15 +232,6 @@ export function instantiateGltf(look) {
     o.frustumCulled = false;
     if (Array.isArray(o.material)) o.material = o.material.map(cloneMat);
     else o.material = cloneMat(o.material);
-    const nm = Array.isArray(o.material) ? (o.material[0] && o.material[0].name) : o.material && o.material.name;
-    if (nm === 'Moustache') moustaches.push(o);
-    if (!ownHair && hairName && nm === hairName && /head/i.test((o.parent && o.parent.name) || '')) ownHair = o;
-  });
-
-  // Barbe ou moustache : la partie du modèle s'affiche ou se masque.
-  const beard = !!look.facial && look.facial !== 'none';
-  moustaches.forEach((o) => {
-    o.visible = beard;
   });
 
   const accGroup = new THREE.Group();
@@ -270,35 +240,57 @@ export function instantiateGltf(look) {
   const goldMat = new THREE.MeshStandardMaterial({ color: '#e9c37a', roughness: 0.3, metalness: 0.8 });
   const darkMat = new THREE.MeshStandardMaterial({ color: '#221d2c', roughness: 0.5, metalness: 0.25 });
   const extra = [];
-  const graftMats = [];
+  const extraMats = [];
 
-  // Coupe de cheveux : matériau propre au maillage de cheveux, puis greffe de
-  // la coupe choisie si elle vient d'un autre modèle du pack.
-  if (ownHair) {
-    const srcMat = Array.isArray(ownHair.material) ? ownHair.material[0] : ownHair.material;
-    if (srcMat) {
-      const hm = srcMat.clone();
-      if (hm.color) hm.color.copy(hair);
-      hm.roughness = 0.82;
-      ownHair.material = hm;
-      graftMats.push(hm);
-    }
-  }
-  const shape = look.hairShape || 'auto';
-  if (shape === 'ras') {
-    if (ownHair) ownHair.visible = false;
-  } else if (shape !== 'auto') {
-    const cut = HAIRS.find((h) => h.id === shape && h.from);
-    const from = cut ? bases.get(cut.from) : null;
-    const skinned = meshes.find((m) => m.isSkinnedMesh);
-    if (from && from.hair && skinned && ownHair) {
-      const grafted = graftHair(from.hair, skinned, hair);
-      if (grafted) {
-        ownHair.visible = false;
-        ownHair.parent.add(grafted);
-        extra.push(grafted);
-        graftMats.push(grafted.material);
+  // --- tête : le visage et la coupe se choisissent séparément du corps ---
+  const faceId = look.faceSrc && bases.get(look.faceSrc) ? look.faceSrc : base.id;
+  const cut = HAIRS.find((h) => h.id === look.hairShape) || HAIRS[0];
+  const cutBase = cut.from ? bases.get(cut.from) : null;
+  const ownHead = meshes.find((m) => /head/i.test(m.name || '')) || null;
+
+  // Clone d'une tête du pack : soit le visage (cheveux masqués), soit la coupe
+  // seule (tout le reste masqué). Le squelette est commun à tous les modèles.
+  function headClone(srcBase, onlyHair, matNames) {
+    const src = srcBase && srcBase.head;
+    if (!src || !ownHead) return null;
+    const list = Array.isArray(src.material) ? src.material : [src.material];
+    const names = matNames || srcBase.hairMats || [];
+    const cloned = list.map((m) => {
+      const c = m.clone();
+      const name = c.name || '';
+      const isHair = names.indexOf(name) >= 0;
+      if (onlyHair) {
+        c.visible = isHair;
+        if (isHair && c.color) c.color.copy(hair);
+      } else if (isHair) {
+        c.visible = false;
+      } else if (c.color) {
+        if (name === 'Skin_Darker') c.color.copy(skin).multiplyScalar(0.88);
+        else if (/skin/i.test(name)) c.color.copy(skin);
+        else if (/eyebrow|moustache|beard|hair|brown|blond|red/i.test(name)) c.color.copy(hair);
       }
+      c.roughness = Math.min(1, (c.roughness == null ? 0.75 : c.roughness) + 0.1);
+      extraMats.push(c);
+      return c;
+    });
+    const mesh = new THREE.SkinnedMesh(src.geometry, cloned);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    mesh.userData.sharedGeo = true;
+    mesh.bind(ownHead.skeleton, src.bindMatrix.clone());
+    ownHead.parent.add(mesh);
+    return mesh;
+  }
+
+  const customHair = !!cut.from;
+  if (ownHead && (faceId !== base.id || customHair)) {
+    ownHead.visible = false;
+    const face = headClone(bases.get(faceId) || base, false);
+    if (face) extra.push(face);
+    if (look.hairShape !== 'ras') {
+      const h = headClone(customHair ? cutBase : base, true, customHair && cut.mats ? cut.mats : null);
+      if (h) extra.push(h);
     }
   }
 
@@ -341,7 +333,7 @@ export function instantiateGltf(look) {
 
   function dispose() {
     mats.forEach((m) => m.dispose());
-    graftMats.forEach((m) => m.dispose());
+    extraMats.forEach((m) => m.dispose());
     clothMat.dispose();
     goldMat.dispose();
     darkMat.dispose();

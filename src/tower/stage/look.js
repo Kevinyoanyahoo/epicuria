@@ -44,6 +44,7 @@ export function lookFrom(l) {
     model: MODEL_KEYS[Math.max(0, Math.min(MODEL_KEYS.length - 1, Math.round(Number(src.model) || 0)))],
     style,
     hairShape: String(src.lh || 'auto'),
+    faceSrc: String(src.faceSrc || 'auto'),
     top,
     shoes: Math.max(0, Math.min(2, Math.round(Number(src.shoes) || 0))),
     face: Math.max(0, Math.min(2, Math.round(Number(src.face) || 0))),

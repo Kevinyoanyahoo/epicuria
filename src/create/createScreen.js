@@ -134,26 +134,13 @@ export function installCreateScreen() {
   );
   pages[0].appendChild(modelSec);
 
-  const faceBox = picker('face', [['Naturel', 0], ['Rond', 1], ['Carré', 2]]);
-  pages[1].appendChild(sec('Forme du visage', faceBox));
-  const eyesBox = picker('eyes', [['Amandes', 0], ['Ronds', 1], ['Tombants', 2]]);
-  pages[1].appendChild(sec('Yeux', eyesBox));
-  const browsBox = picker('brows', [['Naturels', 0], ['Fins', 1], ['Épais', 2]]);
-  pages[1].appendChild(sec('Sourcils', browsBox));
-  const facialBox = picker('facial', [['Aucune', 'none'], ['Moustache', 'stache'], ['Bouc', 'goatee'], ['Barbe', 'beard']]);
-  const facialSec = sec('Barbe ou moustache', facialBox);
-  pages[1].appendChild(facialSec);
-  const freckBox = document.createElement('div');
-  const freckBtn = document.createElement('button');
-  freckBtn.type = 'button';
-  freckBtn.className = 'crOpt';
-  freckBtn.textContent = 'Taches de rousseur';
-  freckBtn.onclick = () => {
-    const s = readS();
-    setLook('freckles', !s.look.freckles);
-  };
-  freckBox.appendChild(freckBtn);
-  pages[1].appendChild(sec('Peau', freckBox));
+  // Visage : chaque tête du pack a son visage (yeux, sourcils, barbe), choisi
+  // indépendamment de la tenue portée par le corps.
+  const faceSec = sec(
+    'Visage',
+    picker('faceSrc', [['D’origine', 'auto'], ...MODELS.map((m, i) => [`Visage ${i + 1}`, m.id])])
+  );
+  pages[1].appendChild(faceSec);
 
   // Cheveux : coupes du pack pour les hommes, coiffures dessinées pour les femmes.
   let hsSec = null;
@@ -265,11 +252,12 @@ export function installCreateScreen() {
     if (!s || !s.look) return;
     const lk = s.look;
     const man = lk.gender !== 'f';
-    facialSec.style.display = man ? 'flex' : 'none';
     modelSec.style.display = modelsFor(!man).length ? 'flex' : 'none';
     hairSec.style.display = modelsFor(!man).length ? 'flex' : 'none';
+    faceSec.style.display = modelsFor(!man).length ? 'flex' : 'none';
     if (hsSec) hsSec.style.display = 'none';
     if (!lk.lh) lk.lh = 'auto';
+    if (!lk.faceSrc) lk.faceSrc = 'auto';
     pages.forEach((p) => {
       p.querySelectorAll('[data-key]').forEach((box) => {
         const key = box.dataset.key;
@@ -293,7 +281,6 @@ export function installCreateScreen() {
         });
       });
     });
-    freckBtn.classList.toggle('on', !!lk.freckles);
   }
 
   panel.querySelectorAll('[data-tab]').forEach((b) => {
