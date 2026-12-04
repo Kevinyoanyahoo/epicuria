@@ -32,6 +32,10 @@ export async function afterHire() {
   if (go)
     go.onclick = () => {
       // La sauvegarde locale est reprise par le compte à la connexion.
+      if (typeof window.EPZ_LOGIN === 'function') {
+        window.EPZ_LOGIN();
+        return;
+      }
       try {
         localStorage.setItem('epicuria.wantAccount', '1');
       } catch (e) {}

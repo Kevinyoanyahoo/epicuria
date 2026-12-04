@@ -192,6 +192,12 @@ function gate() {
   });
 }
 
+// L'écran de compte ne s'ouvre que si le joueur le demande (bouton de l'accueil).
+window.EPZ_LOGIN = () => {
+  if (document.getElementById('b44gate')) return;
+  gate();
+};
+
 /* ---------- Données (profils publics, sauvegarde, offres) ---------- */
 // Une offre vient d'un autre joueur : on ne renvoie au jeu que des champs typés et bornés.
 const OFFER_STATUSES = ['pending', 'accepted', 'countered', 'refused', 'done', 'failed', 'paid'];
@@ -528,7 +534,19 @@ function makeSample() {
 (async () => {
   let me = null;
   try { if (await base44.auth.isAuthenticated()) me = await base44.auth.me(); } catch (e) {}
-  if (!me) { await gate(); window.claude = { use: async () => null }; done(); return; }
+  if (!me) {
+    // Sans compte on reste sur l'accueil : l'écran de compte n'apparaît que si
+    // le joueur l'a demandé (bouton de l'accueil ou après une embauche).
+    let wanted = false;
+    try { wanted = localStorage.getItem('epicuria.wantAccount') === '1'; } catch (e) {}
+    if (wanted) {
+      try { localStorage.removeItem('epicuria.wantAccount'); } catch (e) {}
+      await gate();
+    }
+    window.claude = { use: async () => null };
+    done();
+    return;
+  }
   const caps = { user: { id: async () => me.id, me: async () => me } };
   try { caps.db = makeDb(me.id); } catch (e) { console.warn('db', e); }
   try { caps.room = makeRoom(me); } catch (e) { console.warn('room', e); }
