@@ -2,6 +2,7 @@ import { interviewFor, OPEN_QUESTION, employerOf } from './data.js';
 import { career, hire, startStage, setCooldown, promote, reliability, toast, level, save } from './state.js';
 import { installCareerStyles, openEmployer, openDistrict } from './panels.js';
 import { enterBuilding } from './enterBuilding.js';
+import { interviewAnswers, suggestionButtons, installSuggestionStyles } from './suggestions.js';
 
 let ses = null;
 
@@ -12,44 +13,6 @@ function render(title, html) {
 
 const q = (sel) => document.querySelector(`#epCar ${sel}`);
 const all = (sel) => Array.from(document.querySelectorAll(`#epCar ${sel}`));
-
-/* ---------- juge IA : note la question ouverte ---------- */
-function heuristic(text) {
-  const t = String(text || '').trim();
-  const words = t.split(/\s+/).filter(Boolean).length;
-  let score = 0;
-  if (words >= 12) score += 1;
-  if (words >= 26) score += 1;
-  if (/(décision|résultat|client|équipe|j’ai|j'ai|\d)/i.test(t)) score += 1;
-  if (/(incompétent|nul|idiot|vol|fraude|corrompu)/i.test(t)) score -= 2;
-  score = Math.max(0, Math.min(3, score));
-  const notes = [
-    'Réponse trop courte : le recruteur n’a rien à se mettre sous la dent.',
-    'Réponse correcte mais très générale, sans situation précise.',
-    'Bonne réponse : une situation et un résultat apparaissent.',
-    'Réponse solide : situation, décision et conséquence mesurable.',
-  ];
-  return { score, note: notes[score] };
-}
-
-async function judge(text) {
-  try {
-    if (typeof window.sampleJSON === 'function') {
-      const prompt =
-        'Tu es recruteur senior. Évalue la réponse du candidat à la question : "' +
-        OPEN_QUESTION +
-        '". Réponse : "' +
-        String(text || '').slice(0, 800) +
-        '". Réponds uniquement en JSON {"score":0,"note":"..."} avec score entier de 0 à 3 et note de 20 mots maximum en français.';
-      const r = await window.sampleJSON(prompt);
-      const obj = typeof r === 'string' ? JSON.parse(r) : r;
-      if (obj && typeof obj.score === 'number') {
-        return { score: Math.max(0, Math.min(3, Math.round(obj.score))), note: String(obj.note || '') };
-      }
-    }
-  } catch (e) {}
-  return heuristic(text);
-}
 
 /* ---------- entretien d'embauche ---------- */
 export function startInterview(offer, opts) {
@@ -108,24 +71,37 @@ function step() {
 
 function openQuestion() {
   const emp = employerOf(ses.offer.emp);
+  installSuggestionStyles();
+  const items = interviewAnswers(OPEN_QUESTION);
   render(
     `Entretien · ${emp.name}`,
-    `<div class="q"><div class="muted" style="margin-bottom:6px">Question ouverte · jugée par le recruteur</div><b>${OPEN_QUESTION}</b>
-      <textarea id="epOpen" placeholder="Trois phrases suffisent…"></textarea>
-      <button class="go" id="epSend" style="margin-top:10px">Envoyer au recruteur</button>
+    `<div class="q"><div class="muted" style="margin-bottom:6px">Question ouverte · choisis ta réponse</div><b>${OPEN_QUESTION}</b>
+      ${suggestionButtons(items)}
+      <div class="why" id="epWhy"></div>
+      <button class="go" id="epNext" style="margin-top:10px;display:none">Continuer</button>
      </div>`
   );
-  const btn = q('#epSend');
-  if (btn)
-    btn.onclick = async () => {
-      const ta = q('#epOpen');
-      btn.disabled = true;
-      btn.textContent = 'Analyse…';
-      const verdict = await judge(ta ? ta.value : '');
-      ses.open = verdict;
-      ses.score += verdict.score;
-      finish();
+  let answered = false;
+  all('[data-sug]').forEach((b) => {
+    b.onclick = () => {
+      if (answered) return;
+      answered = true;
+      const o = items[Number(b.dataset.sug)];
+      all('[data-sug]').forEach((x) => {
+        x.disabled = true;
+      });
+      b.classList.add(o.s);
+      const why = q('#epWhy');
+      if (why) why.textContent = o.note;
+      ses.open = { score: o.score, note: o.note };
+      ses.score += o.score;
+      const next = q('#epNext');
+      if (next) {
+        next.style.display = 'inline-block';
+        next.onclick = () => finish();
+      }
     };
+  });
 }
 
 function finish() {

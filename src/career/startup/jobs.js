@@ -3,6 +3,7 @@ import { cityJobs, myApplications, applyToJob, companyById, claimWage } from './
 import { me } from '../cloud.js';
 import { judgeInterview } from './ai.js';
 import { questionOf } from './data.js';
+import { jobAnswers, suggestionButtons, installSuggestionStyles } from '../suggestions.js';
 import { offers, city, level, reliability } from '../state.js';
 import { employerOf } from '../data.js';
 import { fmt } from '../wallet.js';
@@ -94,36 +95,39 @@ export function startCompanyInterview(job) {
 
   function ask() {
     const item = qs[step];
+    const items = jobAnswers(job, item);
+    let busy = false;
+    installSuggestionStyles();
     sheet(
       `Entretien · ${job.companyName}`,
       `<div class="card"><span class="pill">Question ${step + 1}/${qs.length}</span>
          <b style="margin-top:8px">${item.q}</b>
-         <div class="muted" style="margin-top:4px">Le fondateur lit ta réponse, puis l’IA la note.</div>
-         <textarea id="epAppAns" style="width:100%;min-height:96px;margin-top:8px;border-radius:12px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.14);color:#f4efe4;padding:10px;font-family:inherit;font-size:13.5px" placeholder="Trois phrases, avec un exemple concret…"></textarea>
-       </div>
-       <div class="btnrow"><button class="go" id="epAppNext" style="flex:1">${step === qs.length - 1 ? 'Envoyer ma candidature' : 'Question suivante'}</button></div>`
+         <div class="muted" style="margin-top:4px">Choisis ta réponse : le fondateur la lit, puis l’IA la note.</div>
+         ${suggestionButtons(items)}
+         <div class="epSugNote" id="epAppHint">Choisis une réponse.</div>
+       </div>`
     );
-    const btn = q('#epAppNext');
-    if (btn)
-      btn.onclick = async () => {
-        const ta = q('#epAppAns');
-        const text = ta ? ta.value.trim() : '';
-        if (text.split(/\s+/).filter(Boolean).length < 4) {
-          toast('Développe un peu ta réponse');
-          return;
-        }
-        answers.push(text);
+    all('[data-sug]').forEach((b) => {
+      b.onclick = async () => {
+        if (busy) return;
+        busy = true;
+        all('[data-sug]').forEach((x) => {
+          x.disabled = true;
+        });
+        b.classList.add('top');
+        answers.push(items[Number(b.dataset.sug)].t);
         if (step < qs.length - 1) {
           step += 1;
           ask();
           return;
         }
-        btn.disabled = true;
-        btn.textContent = 'Évaluation…';
+        const hint = q('#epAppHint');
+        if (hint) hint.textContent = 'Évaluation…';
         const verdict = await judgeInterview(job, qs.map((x) => x.q), answers);
         const app = await applyToJob(job, answers, verdict.score, verdict.comment);
         result(job, verdict, !!app);
       };
+    });
   }
 
   function result(jb, v, sent) {
