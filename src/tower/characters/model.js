@@ -3,6 +3,7 @@ import { clone as cloneRig } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { ATLAS, paintAtlas, faceCanvas, blitFace } from './atlas.js';
 import { buildBody, makeSkeleton, buildHair, buildSkirt, buildAccessory, accessoryBone } from './geom.js';
 import { makeClips } from './anim.js';
+import { instantiateGltf, charactersReady } from './gltf.js';
 
 // Un seul modèle de base est construit (maillage + squelette + animations),
 // puis cloné pour chaque personnage : joueur, autres joueurs et PNJ.
@@ -52,6 +53,12 @@ function morph(look) {
 }
 
 export function instantiate(look) {
+  // Personnages masculins : modèles GLB du pack (Quaternius). Les personnages
+  // féminins gardent le modèle actuel en attendant le pack féminin.
+  if (!look.female && charactersReady()) {
+    const glb = instantiateGltf(look);
+    if (glb) return glb;
+  }
   const b = getBase();
   const model = cloneRig(b.root);
   const mesh = model.children[0];

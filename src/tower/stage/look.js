@@ -1,6 +1,7 @@
 // Apparence du jeu classique (indices) -> description lue par createAvatar.
 const STYLE_KEYS = ['short', 'afro', 'long', 'bun', 'locks', 'bald', 'bob', 'braids', 'wrap', 'fade', 'ponytail'];
 const TOP_KEYS = ['suit', 'blazer', 'shirt', 'turtleneck', 'dress', 'evening', 'blouse', 'boubou', 'polo', 'trench', 'vest', 'smoking'];
+const MODEL_KEYS = ['suit', 'worker', 'casual2', 'hoodie'];
 const DRESSES = ['dress', 'evening'];
 
 const pick = (arr, i, fallback) => {
@@ -40,6 +41,7 @@ export function lookFrom(l) {
     pants: skirt ? skin : shade(outfit2, -0.28),
     skirt,
     female,
+    model: MODEL_KEYS[Math.max(0, Math.min(MODEL_KEYS.length - 1, Math.round(Number(src.model) || 0)))],
     style,
     top,
     shoes: Math.max(0, Math.min(2, Math.round(Number(src.shoes) || 0))),

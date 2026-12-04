@@ -49,7 +49,7 @@ export function createPreview(host) {
   camera.lookAt(focus);
 
   function framingGoal() {
-    if (framing === 'face') return { pos: new THREE.Vector3(0, 1.74, 1.25), look: new THREE.Vector3(0, 1.76, 0) };
+    if (framing === 'face') return { pos: new THREE.Vector3(0, 1.7, 1.15), look: new THREE.Vector3(0, 1.66, 0) };
     return { pos: new THREE.Vector3(0, 1.15, 4.4), look: new THREE.Vector3(0, 1.02, 0) };
   }
 

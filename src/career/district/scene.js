@@ -20,6 +20,7 @@ import { career } from '../state.js';
 import { EMPLOYERS } from '../data.js';
 import { startCity, stopCity, setMusicLevel, uiClick } from '../../tower/audio.js';
 import { showLoading } from '../../landing/loading.js';
+import { preloadCharacters, charactersReady } from '../../tower/characters/gltf.js';
 
 // Le quartier des affaires joué à pied, en extérieur : caméra à l'épaule,
 // textures PBR, soleil rasant, ombres longues, post-traitement.
@@ -134,7 +135,8 @@ function createDistrict(handlers) {
 
   /* ---------- joueur et commandes ---------- */
   const player = { x: 0, z: 12, rot: Math.PI };
-  const me = createAvatar({ name: playerName(), level: level(), look: look(), isSelf: true });
+  const glbAtStart = charactersReady();
+  let me = createAvatar({ name: playerName(), level: level(), look: look(), isSelf: true });
   me.group.position.set(player.x, 0, player.z);
   me.group.rotation.y = player.rot;
   scene.add(me.group);
@@ -591,6 +593,27 @@ function createDistrict(handlers) {
         if (mango && mango.scene) models.mango = mango.scene;
       } catch (e) {}
       if (disposed) return;
+      // Personnages GLB du pack : chargés une fois, avant la construction du monde.
+      await preloadCharacters();
+      if (disposed) return;
+      // Le joueur a été créé avant l'arrivée des modèles : on le reconstruit.
+      if (!glbAtStart) {
+        const px = me.group.position.x;
+        const pz = me.group.position.z;
+        const rot = me.group.rotation.y;
+        scene.remove(me.group);
+        me.dispose();
+        me = createAvatar({ name: playerName(), level: level(), look: look(), isSelf: true });
+        me.group.position.set(px, 0, pz);
+        me.group.rotation.y = rot;
+        me.group.traverse((o) => {
+          if (o.isMesh) {
+            o.castShadow = true;
+            o.receiveShadow = true;
+          }
+        });
+        scene.add(me.group);
+      }
       buildWorld(assets, models);
       resize();
       camera.position.set(0, 1.9, 15.6);

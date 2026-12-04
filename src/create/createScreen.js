@@ -1,4 +1,5 @@
 import { createPreview } from './create3d.js';
+import { preloadCharacters } from '../tower/characters/gltf.js';
 
 // Écran « Sélection du personnage » : aperçu 3D + options rangées en onglets.
 // Les contrôles du jeu classique sont réutilisés tels quels (mêmes données S.look).
@@ -123,6 +124,18 @@ export function installCreateScreen() {
     return box;
   };
 
+  // Modèle 3D : les personnages masculins utilisent les modèles GLB du pack.
+  const modelSec = sec(
+    'Modèle 3D',
+    picker('model', [
+      ['Costume', 0],
+      ['Combinaison', 1],
+      ['Décontracté', 2],
+      ['Sweat', 3],
+    ])
+  );
+  pages[0].appendChild(modelSec);
+
   const faceBox = picker('face', [['Naturel', 0], ['Rond', 1], ['Carré', 2]]);
   pages[1].appendChild(sec('Forme du visage', faceBox));
   const eyesBox = picker('eyes', [['Amandes', 0], ['Ronds', 1], ['Tombants', 2]]);
@@ -245,6 +258,7 @@ export function installCreateScreen() {
     const lk = s.look;
     const man = lk.gender !== 'f';
     facialSec.style.display = man ? 'flex' : 'none';
+    modelSec.style.display = man ? 'flex' : 'none';
     pages.forEach((p) => {
       p.querySelectorAll('[data-key]').forEach((box) => {
         const key = box.dataset.key;
@@ -329,4 +343,10 @@ export function installCreateScreen() {
   sync();
   const s0 = readS();
   if (preview && s0 && s0.look) preview.refresh(s0.look);
+
+  // Les modèles GLB arrivent en arrière-plan : l'aperçu se reconstruit ensuite.
+  preloadCharacters().then(() => {
+    const s = readS();
+    if (preview && s && s.look) preview.refresh(s.look);
+  });
 }

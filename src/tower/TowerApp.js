@@ -16,6 +16,7 @@ import { createRig, createFade, tierFor } from './lux.js';
 import { startMusic, stopMusic, elevator as liftSound, levelUp } from './audio.js';
 import { level, credits, playerName, city, look, toast, xp } from './game.js';
 import { createStage } from './stage/stage.js';
+import { preloadCharacters } from './characters/gltf.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const hexColor = (v, d) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d);
@@ -33,6 +34,7 @@ const safeLook = (lk) => ({
   pants: hexColor(lk && lk.pants, '#2a3046'),
   skirt: !!(lk && lk.skirt),
   female: !!(lk && lk.female),
+  model: oneOf(['suit', 'worker', 'casual2', 'hoodie'], lk && lk.model, 'suit'),
   style: oneOf(HAIRS, lk && lk.style, 'short'),
   top: oneOf(TOPS, lk && lk.top, 'suit'),
   shoes: idx(lk && lk.shoes, 3),
@@ -170,6 +172,7 @@ export async function mountTower() {
   canvas.addEventListener('pointerdown', onTapDown);
   canvas.addEventListener('pointerup', onTapUp);
 
+  await preloadCharacters();
   let me = createAvatar({ name: playerName(), level: level(), look: look(), isSelf: true });
   scene.add(me.group);
   if (shadows) me.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });

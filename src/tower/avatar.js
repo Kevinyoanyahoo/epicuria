@@ -11,15 +11,17 @@ import { S } from '../career/state.js';
 // Coiffure et tenue déduites du nom quand la création ne les précise pas
 // (personnages non joueurs) : chaque PNJ garde toujours la même allure.
 const STYLES = ['short', 'fade', 'afro', 'locks', 'braids', 'bun', 'bob', 'long', 'wrap'];
+const MODEL_IDS = ['suit', 'worker', 'casual2', 'hoodie'];
 function withDefaults(name, look) {
   const out = { ...look };
-  if (!out.style) {
-    let h = 0;
-    const s = String(name || 'pnj');
-    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
-    out.style = STYLES[Math.abs(h) % STYLES.length];
-  }
+  let h = 0;
+  const s = String(name || 'pnj');
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  h = Math.abs(h);
+  if (!out.style) out.style = STYLES[h % STYLES.length];
   if (!out.top) out.top = out.female ? 'blouse' : 'suit';
+  // Modèle GLB : celui du joueur, sinon stable pour chaque PNJ.
+  if (!out.model) out.model = MODEL_IDS[h % MODEL_IDS.length];
   return out;
 }
 
@@ -154,6 +156,7 @@ export function createAvatar({ name, level, look = {}, isSelf }) {
     },
     update(dt, moving, speed = 1) {
       mixer.update(dt);
+      if (inst.updateAccessories) inst.updateAccessories();
       const now = performance.now();
       if (moving) {
         oneShotUntil = 0;
@@ -181,8 +184,9 @@ export function createAvatar({ name, level, look = {}, isSelf }) {
       plate.material.map.dispose();
       plate.material.dispose();
       inst.extra.forEach((o) => o.geometry.dispose());
-      inst.texture.dispose();
-      inst.material.dispose();
+      if (inst.texture) inst.texture.dispose();
+      if (inst.material) inst.material.dispose();
+      if (inst.dispose) inst.dispose();
     },
   };
 }
