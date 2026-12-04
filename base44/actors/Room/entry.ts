@@ -5,10 +5,13 @@ import { Actor } from "base44:runtime/actors";
 type Peer = { peer: string; by: string | null; presence: Record<string, unknown> };
 const TOPICS = ["chat", "dm", "inv"];
 // Seuls ces champs sont publics. Un message privé ou une invitation ne voyage jamais dans la présence.
-const PUBLIC_PRESENCE = ["nm", "uid", "pl", "rm", "ci", "cj", "dir", "lv", "mt", "lk", "em", "et", "ms", "tx", "tz", "tr", "fl"];
-function publicPresence(raw: Record<string, unknown>) {
+const PUBLIC_PRESENCE = ["nm", "pl", "rm", "ci", "cj", "dir", "lv", "mt", "lk", "em", "et", "ms", "tx", "tz", "tr", "fl"];
+// `identity` vient de la connexion (compte authentifié) ou, pour un visiteur,
+// de son identifiant de pair : jamais d'un champ fourni par le client.
+function publicPresence(raw: Record<string, unknown>, identity: string) {
   const out: Record<string, unknown> = {};
   for (const k of PUBLIC_PRESENCE) if (raw[k] !== undefined) out[k] = raw[k];
+  out.uid = identity;
   return out;
 }
 
@@ -21,7 +24,7 @@ export default class Room extends Actor {
     this.peers = new Map(saved ?? []);
     const live = new Set(this.getConnections().map((c: any) => c.id));
     for (const k of [...this.peers.keys()]) if (!live.has(k)) this.peers.delete(k);
-    for (const p of this.peers.values()) p.presence = publicPresence(p.presence || {});
+    for (const p of this.peers.values()) p.presence = publicPresence(p.presence || {}, p.by || p.peer);
   }
 
   persist(force = false) {
@@ -44,7 +47,9 @@ export default class Room extends Actor {
       this.peers.set(conn.id, p);
     } else p.by = by;
     conn.send({ type: "you", peer: p.peer, by });
-    conn.send({ type: "peers", peers: this.list() });
+    // L'identifiant de compte (`by`) reste interne à la salle : les autres
+    // joueurs ne reçoivent que le pair et sa présence publique.
+    conn.send({ type: "peers", peers: this.list().map((q) => ({ peer: q.peer, presence: q.presence || {} })) });
     this.persist(true);
   }
 
@@ -55,15 +60,15 @@ export default class Room extends Actor {
     if (msg.type === "presence") {
       const pr = msg.p && typeof msg.p === "object" && !Array.isArray(msg.p) ? msg.p : {};
       if (JSON.stringify(pr).length > 4000) return;
-      p.presence = publicPresence(pr);
-      this.broadcast({ type: "pr", peer: p.peer, by: p.by, presence: p.presence });
+      p.presence = publicPresence(pr, p.by || p.peer);
+      this.broadcast({ type: "pr", peer: p.peer, presence: p.presence });
       this.persist();
       return;
     }
     if (msg.type === "ev") {
       if (!TOPICS.includes(msg.topic)) return;
       if (JSON.stringify(msg.data ?? null).length > 2000) return;
-      const out = { type: "ev", topic: msg.topic, peer: p.peer, by: p.by, data: msg.data };
+      const out = { type: "ev", topic: msg.topic, peer: p.peer, data: msg.data };
       if (msg.topic === "chat") { this.broadcast(out); return; }
       // Message privé ou invitation : envoyé seulement au destinataire (et à l'expéditeur).
       const to = msg.data && typeof msg.data.to === "string" ? msg.data.to : "";

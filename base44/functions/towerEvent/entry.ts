@@ -72,6 +72,23 @@ function employerId(value) {
   return /^[a-z0-9-]{2,40}$/.test(s) ? s : 'independant';
 }
 
+// Employeurs réels du jeu : un vote ne peut créditer qu'un de ceux-là.
+const EMPLOYERS = ['cabinet-intl', 'panafricain', 'scaleup', 'institution'];
+
+// L'employeur d'un votant vient de sa sauvegarde enregistrée côté serveur,
+// jamais du corps de la requête.
+async function employerOf(svc, userId) {
+  try {
+    const found = await svc.entities.Save.filter({ uid: userId }, { sort: '-ts', limit: 1 });
+    const save = (found.items || [])[0];
+    const career = save && save.data && save.data.career;
+    const id = employerId(career && career.employer);
+    return EMPLOYERS.includes(id) ? id : 'independant';
+  } catch (e) {
+    return 'independant';
+  }
+}
+
 async function loadState(svc, city, userId) {
   const day = dayKey();
   const found = await svc.entities.TowerEvent.filter({ city, day }, { sort: '-created_date', limit: 1 });
@@ -95,6 +112,8 @@ async function loadState(svc, city, userId) {
   list.forEach((v) => {
     tally[v.choice] = (tally[v.choice] || 0) + 1;
     const id = employerId(v.employer);
+    // Un employeur inconnu ne crée pas d'entrée dans le classement public.
+    if (id !== 'independant' && !EMPLOYERS.includes(id)) return;
     if (!byEmployer[id]) byEmployer[id] = { employer: id, votes: 0, score: 0 };
     byEmployer[id].votes += 1;
     byEmployer[id].score += Number(v.weight) || 0;
@@ -133,7 +152,7 @@ export default async function (req) {
         eventId: state.event.id,
         city,
         uid: user.id,
-        employer: employerId(body.employer),
+        employer: await employerOf(svc, user.id),
         choice,
         weight: Math.max(0, Math.min(3, Number(opt.w) || 0)),
       });
