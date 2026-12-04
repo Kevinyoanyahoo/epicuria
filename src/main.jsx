@@ -5,6 +5,7 @@ import { installLanding } from '@/landing/landing.js';
 import { installCreateScreen } from '@/create/createScreen.js';
 import { installCareer } from '@/career/index.js';
 import { installGrowth } from '@/growth/index.js';
+import { installPortraits } from '@/tower/portrait3d.js';
 
 installGameTheme();
 installTowerEntry();
@@ -12,3 +13,4 @@ installLanding();
 installCreateScreen();
 installCareer();
 installGrowth();
+installPortraits();
