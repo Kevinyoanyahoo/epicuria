@@ -54,7 +54,7 @@ export function stylesFor(female) {
 // Modèles disponibles pour un genre. Tant que le pack féminin n'est pas fourni,
 // les modèles du pack servent aussi aux femmes ; dès qu'un modèle porte
 // `female: true`, il prend le relais pour elles.
-const SHARE_MEN = true;
+const SHARE_MEN = false;
 
 export function modelsFor(female) {
   if (female) {
@@ -246,7 +246,7 @@ export function instantiateGltf(look) {
   // Tenue par identifiant ; tolère un index de modèle des anciennes parties.
   const wanted = typeof look.model === 'number' ? (MODELS[Math.round(look.model)] || {}).id : look.model;
   const id = pool.some((m) => m.id === wanted) ? wanted : pool[0].id;
-  const base = bases.get(id) || bases.get(pool[0].id);
+  const base = bases.get(id);
   if (!base) return null;
   const roles = ROLES[base.id] || ROLES.suit;
   const model = cloneRig(base.root);
@@ -399,7 +399,7 @@ export function instantiateGltf(look) {
   }
 
   const customHair = !!cutBase;
-  if (ownHead && (faceId !== base.id || customHair)) {
+  if (ownHead && (faceId !== base.id || customHair || look.hairShape === 'ras')) {
     ownHead.visible = false;
     const face = headClone(bases.get(faceId) || base, false);
     if (face) extra.push(face);

@@ -1,5 +1,6 @@
 import { createPreview } from './create3d.js';
-import { preloadCharacters, MODELS, HAIRS, modelsFor, stylesFor } from '../tower/characters/gltf.js';
+import { preloadCharacters, MODELS, modelsFor, stylesFor } from '../tower/characters/gltf.js';
+import { hairsFor, shoesFor, accessoriesFor, normalizeSelection } from '@/tower/characters/options.js';
 
 // Écran « Sélection du personnage » : aperçu 3D + options rangées en onglets.
 // Les contrôles du jeu classique sont réutilisés tels quels (mêmes données S.look).
@@ -57,7 +58,7 @@ const style = () => {
 
 export function installCreateScreen() {
   const screen = document.getElementById('sCreate');
-  if (!screen) return;
+  if (!screen || document.getElementById('crPanel')) return;
   style();
 
   const canvas = document.getElementById('prevCanvas');
@@ -149,7 +150,7 @@ export function installCreateScreen() {
     'Coupe de cheveux',
     picker(
       'lh',
-      HAIRS.map((h) => [h.name, h.id])
+      hairsFor(readS()?.look?.gender === 'f').map((h) => [h.name, h.id])
     )
   );
   pages[2].appendChild(hairSec);
@@ -161,8 +162,8 @@ export function installCreateScreen() {
   tenueNote.className = 'crNote';
   tenueNote.textContent = 'Les tenues proposées suivent le genre choisi dans Identité.';
   pages[3].appendChild(tenueNote);
-  const shoesBox = picker('shoes', [['Derbies', 0], ['Baskets', 1], ['Talons', 2]]);
-  pages[3].appendChild(sec('Chaussures', shoesBox));
+  const shoesSec = sec('Chaussures', picker('shoes', shoesFor(readS()?.look?.gender === 'f')));
+  pages[3].appendChild(shoesSec);
   if (grab('swOut')) pages[3].appendChild(sec('Couleur principale', grab('swOut')));
 
   const c2Box = document.createElement('div');
@@ -180,21 +181,20 @@ export function installCreateScreen() {
   pages[3].appendChild(sec('Couleur secondaire', c2Box));
 
   // Accessoires cumulables
-  const ACC_LIST = [
-    ['glasses', 'Lunettes'], ['tie', 'Cravate'], ['bowtie', 'Nœud papillon'], ['scarf', 'Foulard'],
-    ['watch', 'Montre'], ['jewel', 'Bijoux'], ['bag', 'Sac'], ['earrings', 'Boucles d’oreilles'], ['necklace', 'Collier'],
-  ];
   const accBox = document.createElement('div');
   accBox.dataset.key = 'accs';
-  ACC_LIST.forEach(([id, label]) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'crOpt';
-    b.dataset.acc = id;
-    b.textContent = label;
-    b.onclick = () => toggleAcc(id);
-    accBox.appendChild(b);
-  });
+  const renderAccessories = (female) => {
+    accBox.replaceChildren();
+    accessoriesFor(female).forEach(([id, label]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'crOpt';
+      b.dataset.acc = id;
+      b.textContent = label;
+      b.onclick = () => toggleAcc(id);
+      accBox.appendChild(b);
+    });
+  };
   pages[4].appendChild(sec('Accessoires', accBox));
   const accNote = document.createElement('div');
   accNote.className = 'crNote';
@@ -229,6 +229,7 @@ export function installCreateScreen() {
     } catch (e) {}
     if (typeof window.refreshPrev === 'function') window.refreshPrev();
     sync();
+    if (typeof window.__epDress === 'function') window.__epDress();
     if (preview) preview.refresh(s.look);
   }
 
@@ -246,6 +247,7 @@ export function installCreateScreen() {
       if (window.SFX && window.SFX.blip) window.SFX.blip(620);
     } catch (e) {}
     sync();
+    if (typeof window.__epDress === 'function') window.__epDress();
     if (preview) preview.refresh(s.look);
   }
 
@@ -290,12 +292,14 @@ export function installCreateScreen() {
     } catch (e) {}
     if (typeof window.refreshPrev === 'function') window.refreshPrev();
     sync();
+    if (typeof window.__epDress === 'function') window.__epDress();
     if (preview) preview.refresh(s.look);
   }
 
   function sync() {
     const s = readS();
     if (!s || !s.look) return;
+    Object.assign(s.look, normalizeSelection(s.look));
     const lk = s.look;
     const man = lk.gender !== 'f';
     modelSec.style.display = modelsFor(!man).length ? 'flex' : 'none';
@@ -316,6 +320,10 @@ export function installCreateScreen() {
     if (lastGender !== lk.gender || !styleBox.children.length) {
       lastGender = lk.gender;
       renderStyles();
+      hairSec.querySelector('.crCtl').replaceChildren(picker('lh', hairsFor(!man).map((h) => [h.name, h.id])));
+      shoesSec.querySelector('.crCtl').replaceChildren(picker('shoes', shoesFor(!man)));
+      renderAccessories(!man);
+      if (typeof window.save === 'function') window.save();
     }
     pages.forEach((p) => {
       p.querySelectorAll('[data-key]').forEach((box) => {
@@ -324,14 +332,6 @@ export function installCreateScreen() {
           const list = Array.isArray(lk.accs) ? lk.accs : lk.acc && lk.acc !== 'none' ? [lk.acc] : [];
           box.querySelectorAll('[data-acc]').forEach((b) => b.classList.toggle('on', list.indexOf(b.dataset.acc) >= 0));
           return;
-        }
-        // Les coupes proposées viennent du pack du genre choisi.
-        if (key === 'lh') {
-          const ids = modelsFor(!man).map((m) => m.id);
-          box.querySelectorAll('[data-v]').forEach((b) => {
-            const h = HAIRS.find((x) => x.id === b.dataset.v);
-            b.style.display = !h || !h.from || ids.indexOf(h.from) >= 0 ? '' : 'none';
-          });
         }
         // Les visages affichés suivent aussi le genre choisi.
         if (key === 'faceSrc') {

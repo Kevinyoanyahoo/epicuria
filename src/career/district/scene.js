@@ -192,7 +192,7 @@ function createDistrict(handlers) {
     onCity: () => openCity(),
     onExit: () => leaveDistrict(),
   });
-  overlay.root.appendChild(controls.joyEl);
+  // Commandes tactiles partagées avec la tour et les missions.
 
   function cityLabel() {
     try {

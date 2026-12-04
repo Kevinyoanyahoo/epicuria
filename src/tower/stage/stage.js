@@ -4,7 +4,8 @@ import { createAvatar } from '../avatar.js';
 import { lookFrom } from './look.js';
 import { canvas2d, toTexture } from '../textures.js';
 import { T } from './props3d.js';
-import { playerName, level, toast } from '../game.js';
+import { playerName, level, look as playerLook, toast } from '../game.js';
+import createRoomCamera from '@/tower/stage/roomCamera.js';
 import { validate, uiClick } from '../audio.js';
 import { createStageInput } from './input.js';
 
@@ -128,7 +129,7 @@ export function createStage({ quality = 'medium' } = {}) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#1a1226');
-  const camera = new THREE.PerspectiveCamera(56, 1, 0.08, 220);
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.08, 220);
 
   const hemi = new THREE.HemisphereLight(0xffe0c0, 0x6a5540, 1.15);
   const amb = new THREE.AmbientLight(0xfff0dd, 0.65);
@@ -247,6 +248,7 @@ export function createStage({ quality = 'medium' } = {}) {
   }
 
   function enter() {
+    inp.setEnabled(true);
     const s = document.getElementById('sGame');
     if (s) s.classList.add('stage3d');
     const hud = document.getElementById('twHud');
@@ -269,6 +271,7 @@ export function createStage({ quality = 'medium' } = {}) {
   }
 
   function leave() {
+    inp.setEnabled(false);
     const s = document.getElementById('sGame');
     if (s) s.classList.remove('stage3d');
     const hud = document.getElementById('twHud');
@@ -320,13 +323,22 @@ export function createStage({ quality = 'medium' } = {}) {
     list.forEach((e) => {
       if (!e || !e.look || typeof e.ci !== 'number' || typeof e.cj !== 'number') return;
       seen.add(e);
+      const isMe = e === g.p;
+      const appearance = isMe ? playerLook() : lookFrom(e.look);
+      const appearanceKey = JSON.stringify(appearance);
       let a = avs.get(e);
+      if (a && a.appearanceKey !== appearanceKey) {
+        scene.remove(a.av.group);
+        if (a.marker) a.marker.material.dispose();
+        a.av.dispose();
+        avs.delete(e);
+        a = null;
+      }
       if (!a) {
-        const isMe = e === g.p;
         const av = createAvatar({
           name: String(isMe ? playerName() : e.nm || '').slice(0, 14),
           level: Math.max(1, Math.round(isMe ? level() : e.lv || 1)),
-          look: lookFrom(e.look),
+          look: appearance,
           isSelf: isMe,
         });
         av.group.userData.ent = e;
@@ -336,13 +348,12 @@ export function createStage({ quality = 'medium' } = {}) {
         av.group.add(cap);
         if (shadows) av.group.traverse((o) => { if (o.isMesh && o.material !== hitMat) o.castShadow = true; });
         scene.add(av.group);
-        a = { av, marker: null, kind: null };
+        a = { av, marker: null, kind: null, appearanceKey };
         avs.set(e, a);
       }
       a.av.group.position.set((e.ci - R.w / 2) * T, 0, (e.cj - R.h / 2) * T);
       const dir = Math.max(0, Math.min(3, typeof e.dir === 'number' ? e.dir : 1));
       a.av.group.rotation.y = [Math.PI / 2, 0, Math.PI, -Math.PI / 2][dir];
-      const isMe = e === g.p;
       const speed = isMe ? (walking ? (inp.state.run ? 1.7 : 1) : 0) : e.moving ? 1.2 : 0;
       a.av.update(dt, speed > 0, speed || 1);
 
@@ -439,48 +450,9 @@ export function createStage({ quality = 'medium' } = {}) {
     walking = true;
   }
 
-  /* ---------- caméra 3e personne ---------- */
-  function clampInside(R, v) {
-    const hw = (R.w * T) / 2 - 0.32;
-    const hd = (R.h * T) / 2 - 0.32;
-    v.x = Math.max(-hw, Math.min(hw, v.x));
-    v.z = Math.max(-hd, Math.min(hd, v.z));
-    v.y = Math.max(0.85, Math.min(3.18, v.y));
-    return v;
-  }
-
-  function updateCamera(g, dt) {
-    const R = g.R;
-    const p = g.p;
-    if (!p || typeof p.ci !== 'number') return;
-    const px = (p.ci - R.w / 2) * T;
-    const pz = (p.cj - R.h / 2) * T;
-    const k = 1 - Math.exp(-Math.max(0.001, dt) * 7);
-    const sp = g.speaker;
-    if (dialogOpen() && sp && sp !== p && typeof sp.ci === 'number') {
-      const sx = (sp.ci - R.w / 2) * T;
-      const sz = (sp.cj - R.h / 2) * T;
-      const mx = (px + sx) / 2;
-      const mz = (pz + sz) / 2;
-      let dx = sx - px;
-      let dz = sz - pz;
-      const l = Math.hypot(dx, dz) || 1;
-      dx /= l;
-      dz /= l;
-      // Plan de dialogue large : les deux personnages et le décor restent lisibles.
-      camGoal.set(mx - dz * 5.6, 2.9, mz + dx * 5.6);
-      focusGoal.set(mx, 1.35, mz);
-    } else {
-      const st = inp.state;
-      const cp = Math.cos(st.pitch);
-      camGoal.set(px + Math.sin(st.yaw) * st.dist * cp, 1.1 + Math.sin(st.pitch) * st.dist, pz + Math.cos(st.yaw) * st.dist * cp);
-      focusGoal.set(px, 1.35, pz);
-    }
-    clampInside(R, camGoal);
-    camera.position.lerp(camGoal, k);
-    focus.lerp(focusGoal, k);
-    camera.lookAt(focus);
-  }
+  // Vue de salle stable, sans rapprochement automatique lors des dialogues.
+  const updateRoomCamera = createRoomCamera(camera, inp.state, T);
+  function updateCamera(g, dt) { updateRoomCamera(g, dt); }
 
   /* ---------- interaction ---------- */
   const talkable = (g, e) => !!e && e !== g.p && (g.mode === 'explore' ? !!e.id : !!(e.bot || e.peer));
@@ -676,7 +648,7 @@ export function createStage({ quality = 'medium' } = {}) {
 
   function onDown(ev) {
     if (!on) return;
-    if (ev.target && ev.target.closest && ev.target.closest('#twStageAct,#twSJoy,#panel,#topbar,#hud,#twStageTuto,#sheet,#intro,#modal,#twMenu')) return;
+    if (ev.target && ev.target.closest && ev.target.closest('#twStageAct,#epJoystick,#panel,#topbar,#hud,#twStageTuto,#sheet,#intro,#modal,#twMenu')) return;
     tap = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
   }
 

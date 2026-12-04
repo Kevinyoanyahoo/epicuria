@@ -550,7 +550,7 @@ function makeSample() {
   const caps = { user: { id: async () => me.id, me: async () => me } };
   try { caps.db = makeDb(me.id); } catch (e) { console.warn('db', e); }
   try { caps.room = makeRoom(me); } catch (e) { console.warn('room', e); }
-  try { mountChat(caps.room); } catch (e) { console.warn('chat', e); }
+  // Le chat intégré reste disponible, sans seconde bulle flottante.
   try { caps.sample = makeSample(); } catch (e) { console.warn('ia', e); }
   window.claude = { use: async (n) => caps[n] || null };
   window.EPZ_LOGOUT = () => base44.auth.logout();

@@ -173,7 +173,7 @@ export async function mountTower() {
   // Caméra plus éloignée et un peu plus haute : personnage entier et bonne partie de la pièce.
   controls.state.dist = 8.8;
   controls.state.pitch = 0.26;
-  hud.root.appendChild(controls.joyEl);
+  // La base tactile est unique et reste attachée à l’écran.
   canvas.tabIndex = 0;
 
   // Déplacement au clic ou au toucher : un appui bref sur le sol pose une cible.
@@ -716,8 +716,10 @@ export async function mountTower() {
     const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
     last = t;
     // Le quartier des affaires occupe l'écran : la tour se met en veille.
+    const staging = !window.__epDistrict && stage.sync();
+    controls.setEnabled(!window.__epDistrict && !staging);
     if (window.__epDistrict) return;
-    if (stage.sync()) {
+    if (staging) {
       stage.update(dt);
       stage.render(renderer);
       return;

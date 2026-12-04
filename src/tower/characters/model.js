@@ -101,7 +101,7 @@ export function instantiate(look) {
     extra.push(mesh2);
   };
 
-  addTo('head', buildHair(look.style, b.index));
+  addTo('head', buildHair(look.hairStyle || 'short', b.index));
   (look.accs || []).forEach((id) => {
     const host = accessoryBone(id);
     if (host) addTo(host, buildAccessory(id, b.index));
