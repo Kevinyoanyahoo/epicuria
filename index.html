@@ -291,7 +291,7 @@ body{font-family:'Inter','Barlow',system-ui,sans-serif}
   <div class="card pitch">Un monde de bureaux, de savoirs et de rencontres. Monte en niveau en réglant de vraies problématiques de transformation IA, dirige des équipes, défends tes choix devant des comités exigeants, et retrouve les autres joueurs à l’Office.
     <div class="feat"><span>Monde social</span><span>11 missions</span><span>Bibliothèque de savoirs</span><span>Mode Afrique</span><span>Comités jugés par l’IA</span><span>Ton bureau à décorer</span></div>
   </div>
-  <div class="audiobar"><button class="tog on" id="tMusic">🎵 Musique</button><button class="tog on" id="tVoice">🗣️ Voix</button></div>
+  <div class="audiobar"><button class="tog on" id="tMusic">🔊 Son</button><button class="tog" id="tFS">⛶ Plein écran</button></div>
   <button class="btn" id="bContinue" style="display:none">Continuer ma carrière</button>
   <button class="btn" id="bNew">Nouvelle partie</button>
 </section>
@@ -315,7 +315,7 @@ body{font-family:'Inter','Barlow',system-ui,sans-serif}
   <div class="h2">Ton expérience</div>
   <div class="seg" id="segXp"><button data-v="junior">Junior</button><button data-v="confirme">Confirmé·e</button><button data-v="senior">Senior</button></div>
   <div class="mut" style="margin-top:8px;line-height:1.4" id="xpNote"></div>
-  <button class="btn" id="bStart">Valider mon combattant</button>
+  <button class="btn" id="bStart">Valider mon profil</button>
 </section>
 
 <section id="sCareer" class="screen"></section>
@@ -895,7 +895,7 @@ function schedule(){
 }
 function setMusic(on){AUD.music=on;if(musicGain)musicGain.gain.value=on?0.15:0;syncToggles();save();}
 function setVoice(on){AUD.voice=on;if(!on)shutUp();syncToggles();save();}
-function syncToggles(){$('#tMusic').classList.toggle('on',AUD.music);$('#tVoice').classList.toggle('on',AUD.voice);$('#gMusic').classList.toggle('off',!AUD.music);$('#gVoice').classList.toggle('off',!AUD.voice);}
+function syncToggles(){const a=$('#tMusic'),b=$('#tVoice'),g=$('#gMusic'),v=$('#gVoice');if(a)a.classList.toggle('on',!!(AUD.music||AUD.voice));if(b)b.classList.toggle('on',!!AUD.voice);if(g)g.classList.toggle('off',!AUD.music);if(v)v.classList.toggle('off',!AUD.voice);}
 let FRV={f:[],m:[],all:[]};
 function loadVoices(){try{const v=speechSynthesis.getVoices().filter(x=>/^fr/i.test(x.lang));FRV.all=v;
  const fem=/(am[ée]lie|audrey|aur[ée]lie|marie|julie|c[ée]line|denise|hortense|virginie|chantal|l[ée]a|eloise|vivienne|brigitte|female|femme|google fran)/i,
@@ -3877,8 +3877,8 @@ document.querySelectorAll('.lr button').forEach(b=>{
 $('#bA').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();action();});
 $('#gMusic').onclick=()=>{initAudio();setMusic(!AUD.music);};
 $('#gVoice').onclick=()=>{initAudio();setVoice(!AUD.voice);};
-$('#tMusic').onclick=()=>{initAudio();setMusic(!AUD.music);};
-$('#tVoice').onclick=()=>{initAudio();setVoice(!AUD.voice);if(AUD.voice)speak('Bonjour ! Les voix sont activées.',COACH.v);};
+$('#tMusic').onclick=()=>{initAudio();const on=!(AUD.music||AUD.voice);setMusic(on);setVoice(on);if(on)speak('Son activé.',COACH.v);};
+$('#tFS').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();}catch(e){}};
 $('#gExit').onclick=()=>{if(busy&&G&&G.mode==='duel')return;if(G)G.running=false;busy=false;closeDialog();hideCoach();hideSheet();stopTimer();$('#modal').style.display='none';$('#intro').style.display='none';startPlaza();};
 
 /* ---------- CREATE ---------- */

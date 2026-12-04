@@ -1,0 +1,89 @@
+{
+  "name": "Branch",
+  "type": "object",
+  "title": "Filiale d'un Boss dans une ville",
+  "properties": {
+    "ownerUid": {
+      "type": "string"
+    },
+    "ownerName": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "floor": {
+      "type": "number",
+      "default": 0
+    },
+    "name": {
+      "type": "string"
+    },
+    "team": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "revenuePerDay": {
+      "type": "number",
+      "default": 0
+    },
+    "budget": {
+      "type": "number",
+      "default": 0
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "clients",
+        "talents",
+        "innovation"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple"
+      ],
+      "default": "clients"
+    },
+    "lastPaid": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "ownerUid",
+    "city"
+  ],
+  "rls": {
+    "create": {
+      "data.ownerUid": "{{user.id}}"
+    },
+    "read": null,
+    "update": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

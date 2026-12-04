@@ -1,4 +1,5 @@
 import { CITIES, TRACKS, EMPLOYERS, employerOf, trackOf, TRAININGS, trainingOf, offersFor } from './data.js';
+import { cityEmployers as employersOfCity, cityEmployer } from './cities.js';
 
 // État de carrière : vit dans la sauvegarde du jeu (S), sans nouvelle entité.
 export function S() {
@@ -70,9 +71,18 @@ export function career() {
   return c;
 }
 
+// Ville en visite (voyage en hélicoptère) : prioritaire tant qu'elle est active.
+export function visit() {
+  const s = S();
+  const v = s && s.visit;
+  if (v && v.city && (!v.until || v.until > Date.now())) return v;
+  return null;
+}
+
 export function city() {
   const s = S();
-  const id = (s && s.city) || (career() || {}).city || 'kinshasa';
+  const v = visit();
+  const id = (v && v.city) || (s && s.city) || (career() || {}).city || 'kinshasa';
   return CITIES.find((c) => c.id === id) || CITIES[0];
 }
 
@@ -132,14 +142,14 @@ export function employed() {
 
 export function employer() {
   const c = career();
-  return c && c.employer ? employerOf(c.employer) : null;
+  return c && c.employer ? cityEmployer(city().id, c.employer) : null;
 }
 
 export function offers() {
   const c = career();
   if (!c) return [];
   const lv = level();
-  return EMPLOYERS.map((emp) => ({ emp, list: offersFor(emp, c.track, lv) }));
+  return cityEmployers().map((emp) => ({ emp, list: offersFor(emp, c.track, lv) }));
 }
 
 export function offerById(id) {
@@ -387,6 +397,6 @@ export function onMissionDone(entry) {
   }
 }
 
-export function cityEmployers() {
-  return EMPLOYERS;
+export function cityEmployers(id) {
+  return employersOfCity(id || city().id);
 }

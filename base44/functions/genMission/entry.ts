@@ -141,6 +141,15 @@ function dayKey() {
   return d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate();
 }
 
+const CITY_LABEL: Record<string, string> = {
+  kinshasa: 'Kinshasa (République démocratique du Congo)',
+  abidjan: 'Abidjan (Côte d’Ivoire)',
+  dakar: 'Dakar (Sénégal)',
+  nairobi: 'Nairobi (Kenya)',
+  johannesburg: 'Johannesburg (Afrique du Sud)',
+  casablanca: 'Casablanca (Maroc)',
+};
+
 function bandOf(level) {
   return Math.max(1, Math.floor((level - 1) / 5) * 5 + 1);
 }
@@ -174,6 +183,7 @@ function buildPrompt(kind, ctx) {
   return (
     'Tu conçois ' + count + ' mission(s) pour EpicurIA, un jeu sérieux francophone de leadership et de transformation IA ancré dans les réalités africaines.\n' +
     'Contexte : joueur de niveau ' + level + ', filière ' + trackLabel + ', à l’étage « ' + floorLabel + ' » de la tour du quartier d’affaires. ' + employer + '\n' +
+    'Ville du joueur : ' + (CITY_LABEL[ctx.city] || CITY_LABEL.kinshasa) + '. Ancre les dossiers dans les priorités économiques et les institutions de ce pays (énergie, financement, régulation, intégration régionale), sans jamais nommer de personne réelle.\n' +
     'Ancre chaque dilemme dans les grands agendas du continent : ' + AGENDAS + '. Cite des institutions, des projets, des contraintes réelles (financement, souveraineté des données, compétences, énergie, intégration régionale).\n' +
     stakes + '\n' +
     'Format imposé, pour chaque mission :\n' +
@@ -222,7 +232,7 @@ export default async function (req) {
     }
 
     const ai = await base44.asServiceRole.integrations.Core.InvokeLLM({
-      prompt: buildPrompt(kind, { floor, level, track, employer }),
+      prompt: buildPrompt(kind, { floor, level, track, employer, city }),
       response_json_schema: SCHEMA,
     });
     const list = (ai && Array.isArray(ai.missions) ? ai.missions : []).filter(validMission).slice(0, count);

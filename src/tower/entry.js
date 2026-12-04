@@ -4,7 +4,20 @@ import { showLoading } from '../landing/loading.js';
 let mounted = null;
 let loading = false;
 
+// Voyage en hélicoptère : on remonte la tour pour changer de ville.
+export function reloadTower() {
+  const m = mounted;
+  mounted = null;
+  if (m) {
+    try {
+      m.dispose();
+    } catch (e) {}
+  }
+  setTimeout(() => openTower(), 120);
+}
+
 export function installTowerEntry() {
+  window.__epReloadTower = reloadTower;
   // Entrer dans le jeu (Continuer, Nouvelle partie, accueil) ouvre la tour.
   const start = window.startPlaza;
   if (typeof start === 'function' && !start.__towerWrapped) {
@@ -54,7 +67,14 @@ export async function openTower() {
       },
     };
     // On atterrit directement sur l'esplanade du quartier des affaires.
-    setTimeout(() => openEsplanade(), 900);
+    // Après un vol, on reste sur le toit de la tour d'arrivée.
+    setTimeout(() => {
+      if (window.__epArriveRoof) {
+        window.__epArriveRoof = false;
+        return;
+      }
+      openEsplanade();
+    }, 900);
   } catch (e) {
     console.error('Tour 3D', e);
     loader.fail();

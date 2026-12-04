@@ -17,6 +17,9 @@ import { createPostFX } from './postfx.js';
 import { playerName, level, look, toast } from '../../tower/game.js';
 import { career } from '../state.js';
 import { EMPLOYERS } from '../data.js';
+import { city } from '../state.js';
+import { cityInfo, cityEmployers } from '../cities.js';
+import { openCity } from '../cityFeed.js';
 import { startCity, stopCity, setMusicLevel, uiClick } from '../../tower/audio.js';
 import { showLoading } from '../../landing/loading.js';
 import { preloadCharacters, charactersReady } from '../../tower/characters/gltf.js';
@@ -85,6 +88,7 @@ function createDistrict(handlers) {
   const quality = detectQuality();
   const shadows = true;
   const level3d = quality.level;
+  const cityId = city().id;
 
   const canvas = document.createElement('canvas');
   canvas.id = 'epDistCanvas';
@@ -106,14 +110,15 @@ function createDistrict(handlers) {
   renderer.shadowMap.type = level3d === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  // Brouillard doré de distance : la ville se fond dans l'horizon.
-  scene.fog = new THREE.Fog(new THREE.Color('#eda373'), 92, 470);
+  // Ambiance propre à la ville : brouillard, soleil et ciel.
+  const ambience = cityInfo(cityId);
+  scene.fog = new THREE.Fog(new THREE.Color(ambience.fog), 92, 470);
   const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 1600);
 
   /* ---------- lumière : soleil bas, ombres longues ---------- */
-  const hemi = new THREE.HemisphereLight(0xffd2a6, 0x5a4636, 0.55);
-  const amb = new THREE.AmbientLight(0xffd9b8, 0.16);
-  const dir = new THREE.DirectionalLight(0xffb877, 2.9);
+  const hemi = new THREE.HemisphereLight(new THREE.Color(ambience.hemi).getHex(), 0x5a4636, 0.55);
+  const amb = new THREE.AmbientLight(new THREE.Color(ambience.hemi).getHex(), 0.16);
+  const dir = new THREE.DirectionalLight(new THREE.Color(ambience.sun).getHex(), 2.9);
   dir.castShadow = shadows;
   const shadowSize = level3d === 'high' ? 2048 : 1024;
   dir.shadow.mapSize.set(shadowSize, shadowSize);
@@ -168,15 +173,14 @@ function createDistrict(handlers) {
     title: `Quartier des affaires · ${cityLabel()}`,
     onMap: () => handlers.map && handlers.map(),
     onCareer: () => handlers.career && handlers.career(),
+    onCity: () => openCity(),
     onExit: () => leaveDistrict(),
   });
   overlay.root.appendChild(controls.joyEl);
 
   function cityLabel() {
     try {
-      const s = (0, eval)('S');
-      const map = { kinshasa: 'Kinshasa', abidjan: 'Abidjan', dakar: 'Dakar', nairobi: 'Nairobi', johannesburg: 'Johannesburg', casablanca: 'Casablanca' };
-      return map[s && s.city] || 'Kinshasa';
+      return city().name;
     } catch (e) {
       return 'Kinshasa';
     }
@@ -286,8 +290,8 @@ function createDistrict(handlers) {
     const furniture = buildFurniture(assets, quality);
     scene.add(furniture.group);
 
-    // Les quatre tours.
-    EMPLOYERS.forEach((emp) => {
+    // Les quatre tours, nommées pour la ville.
+    cityEmployers(cityId).forEach((emp) => {
       const pos = TOWER_POS[emp.id] || [0, -34];
       const built = buildEmployerTower(emp, assets);
       built.group.position.set(pos[0], 0, pos[1]);

@@ -46,11 +46,12 @@ function fitName(g, text, maxW, size) {
   return s;
 }
 
-function plateTexture(name, level, isSelf) {
+function plateTexture(name, level, isSelf, tag) {
   const [c, g] = canvas2d(320, 72);
   // Boss de la ville : plaque dorée avec une étoile.
   const boss = !!(S() && S().boss);
-  const label = level ? `${String(name).slice(0, 16)} · niv ${level}` : String(name || '').slice(0, 16);
+  const base = level ? `${String(name).slice(0, 16)} · niv ${level}` : String(name || '').slice(0, 16);
+  const label = tag ? `${tag} ${base}`.slice(0, 22) : base;
   const w = Math.min(300, 40 + label.length * 9);
   const x = (320 - w) / 2;
   const r = 18;
@@ -112,7 +113,8 @@ export function createAvatar({ name, level, look = {}, isSelf }) {
     oneShotUntil = performance.now() + action.getClip().duration * 1000 - 80;
   }
 
-  const plate = new THREE.Sprite(new THREE.SpriteMaterial({ map: plateTexture(name, level, isSelf), transparent: true, depthWrite: false }));
+  const tag = (look && look.tag) || '';
+  const plate = new THREE.Sprite(new THREE.SpriteMaterial({ map: plateTexture(name, level, isSelf, tag), transparent: true, depthWrite: false }));
   plate.scale.set(2.3, 0.52, 1);
   plate.position.y = 2.06;
   group.add(plate);
@@ -133,7 +135,7 @@ export function createAvatar({ name, level, look = {}, isSelf }) {
     height: inst.height,
     setLabel(nextName, nextLevel) {
       plate.material.map.dispose();
-      plate.material.map = plateTexture(nextName, nextLevel, isSelf);
+      plate.material.map = plateTexture(nextName, nextLevel, isSelf, tag);
       plate.material.needsUpdate = true;
     },
     setBubble(text, from) {

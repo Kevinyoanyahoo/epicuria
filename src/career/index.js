@@ -1,6 +1,10 @@
 import { openOnboarding, openDistrict, openEmployer, openCareer, openTrainings, openCards } from './panels.js';
 import { installHooks } from './hooks.js';
 import { reliability, employed, employer, city, track, career, level } from './state.js';
+import { openCity } from './cityFeed.js';
+import { openHeliport, travelTo, returnHome } from './travel.js';
+import { openBranches } from './branches.js';
+import { openDeals } from './deals.js';
 
 // Point d'entrée : expose l'API de carrière et branche les écrans sur le jeu.
 export function installCareer() {
@@ -29,6 +33,14 @@ export function installCareer() {
         company: (employer() || {}).name || null,
       };
     },
+  };
+  window.EPCity = {
+    open: openCity,
+    heliport: openHeliport,
+    travel: travelTo,
+    home: returnHome,
+    branches: openBranches,
+    deals: openDeals,
   };
   installHooks();
 }

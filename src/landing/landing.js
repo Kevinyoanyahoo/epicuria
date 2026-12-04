@@ -67,6 +67,7 @@ const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 58V20" st
 
 const SOUND_ON = '<svg viewBox="0 0 24 24"><path d="M4 10v4h3l4 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11"/></svg>';
 const SOUND_OFF = '<svg viewBox="0 0 24 24"><path d="M4 10v4h3l4 4V6L7 10z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
+const FULL_ICON = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
 
 let backdrop = null;
 let el = null;
@@ -164,8 +165,8 @@ export function installLanding() {
     <div class="top">
       <div class="brand">${LOGO}<b>EpicurIA</b></div>
       <div class="snd">
-        <button id="epMusic" title="Musique" aria-label="Musique"></button>
-        <button id="epVoice" title="Voix" aria-label="Voix">${SOUND_ON}</button>
+        <button id="epMusic" title="Son" aria-label="Son"></button>
+        <button id="epFS" title="Plein écran" aria-label="Plein écran">${FULL_ICON}</button>
       </div>
     </div>
     <main class="hero">
@@ -246,12 +247,11 @@ export function installLanding() {
     if (b) b.click();
     syncSound();
   };
-  q('#epVoice').onclick = () => {
-    const b = document.getElementById('tVoice');
-    if (b) b.click();
-    const on = !b || b.classList.contains('on');
-    q('#epVoice').innerHTML = on ? SOUND_ON : SOUND_OFF;
-    q('#epVoice').classList.toggle('off', !on);
+  q('#epFS').onclick = () => {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen();
+    } catch (e) {}
   };
 
   const legal = (title, html) => {

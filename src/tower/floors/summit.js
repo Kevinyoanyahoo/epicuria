@@ -8,6 +8,7 @@ import * as D from './decor.js';
 import { openComex } from '../../career/boss.js';
 import { openResidences } from '../../career/residences.js';
 import { missionBoard, openVip } from '../../career/generated.js';
+import { openHeliport } from '../../career/travel.js';
 
 // Sommet de la tour : COMEX (17), conseil d'administration (18), agence et
 // résidences (19-20), toit-terrasse (21). Même moteur, même déplacement.
@@ -210,7 +211,7 @@ const BUILD = {
     c.group.add(pad);
     c.add(glowSprite('#f9e6ba', 9, 0.18), 0, 4.6, 2);
     c.interact(-6, -1, 'Piscine du toit', () => toast('Vue sur le fleuve, à 21 étages.'), 2.8);
-    c.interact(-10, 7, 'Héliport', () => toast('L’héliport ouvrira à l’étape des voyages.'), 3);
+    c.interact(-10, 7, 'Hélicoptère · voyager', () => openHeliport(), 3);
     c.interact(8, 2, 'Lounge VIP', () => openPanel('panelOnline'), 2.6);
     c.interact(11, -6, 'Missions VIP du jour', () => openVip(21), 2.6);
     c.add(D.plantRow(4, 2.4), 12, 9);

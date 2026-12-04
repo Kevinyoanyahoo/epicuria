@@ -17,6 +17,7 @@ import { startMusic, stopMusic, elevator as liftSound, levelUp } from './audio.j
 import { level, credits, playerName, city, look, toast, xp } from './game.js';
 import { createStage } from './stage/stage.js';
 import { preloadCharacters, MODEL_IDS } from './characters/gltf.js';
+import { openCity } from '../career/cityFeed.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const hexColor = (v, d) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d);
@@ -46,6 +47,7 @@ const safeLook = (lk) => ({
   facial: oneOf(FACIALS, lk && lk.facial, 'none'),
   freckles: !!(lk && lk.freckles),
   accs: Array.isArray(lk && lk.accs) ? lk.accs.filter((a) => ACCS.indexOf(a) >= 0).slice(0, 6) : [],
+  tag: typeof (lk && lk.tag) === 'string' ? lk.tag.slice(0, 2) : '',
 });
 function lerpAngle(a, b, t) {
   let d = (b - a) % (Math.PI * 2);
@@ -75,6 +77,7 @@ export async function mountTower() {
   const hud = createHud({
     onMenu: () => menu.open(),
     onElevator: () => openLift(),
+    onCity: () => openCity(),
     onTop: () => toggleTop(),
     onFull: () => toggleFull(),
     onExit: () => dispose(),
@@ -175,7 +178,14 @@ export async function mountTower() {
   canvas.addEventListener('pointerup', onTapUp);
 
   await preloadCharacters();
-  let me = createAvatar({ name: playerName(), level: level(), look: look(), isSelf: true });
+  // Badge : Ambassadeur de sa ville, ou Boss international en visite.
+  const myTag = () => {
+    const s = window.S || null;
+    if (s && s.visit && (!s.visit.until || s.visit.until > Date.now())) return '🌍';
+    return window.__epMeAmb ? '🏅' : '';
+  };
+  const myLook = () => Object.assign({}, look(), { tag: myTag() });
+  let me = createAvatar({ name: playerName(), level: level(), look: myLook(), isSelf: true });
   scene.add(me.group);
   if (shadows) me.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
@@ -187,11 +197,16 @@ export async function mountTower() {
     const rot = me.group.rotation.y;
     scene.remove(me.group);
     me.dispose();
-    me = createAvatar({ name: playerName(), level: level(), look: look(), isSelf: true });
+    me = createAvatar({ name: playerName(), level: level(), look: myLook(), isSelf: true });
     me.group.position.set(px, 0, pz);
     me.group.rotation.y = rot;
     scene.add(me.group);
     if (shadows) me.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  };
+
+  // Titre d'Ambassadeur calculé par « Ma ville » : le badge se met à jour.
+  window.__epRefreshTag = () => {
+    if (typeof window.__epDress === 'function') window.__epDress();
   };
 
   // Flèche dorée du fil rouge : désigne l'endroit où aller dans la tour.
@@ -233,6 +248,14 @@ export async function mountTower() {
     onFull: () => toggleFull(),
   });
   window.__twLevel = () => level();
+  // Joueurs de la ville présents (réseau social local : « Ma ville »).
+  window.__epCityOnline = () => {
+    const list = [{ uid, nm: playerName(), lv: level(), city: cityName.id }];
+    peers.forEach((e) => {
+      if (e && e.nm) list.push({ uid: e.uid, nm: e.nm, lv: e.lv || 1, city: cityName.id });
+    });
+    return list;
+  };
   // Après une embauche : entrer directement dans le bureau du joueur (étage du poste).
   window.__epEnterOffice = (id) => goTo(Math.max(0, Math.min(18, Math.round(Number(id) || 0))), true);
 
@@ -340,10 +363,12 @@ export async function mountTower() {
       if (pr.rm !== currentRoom || !pr.nm || typeof pr.tx !== 'number' || typeof pr.tz !== 'number') return;
       let e = peers.get(p.peer);
       if (!e) {
-        const av = createAvatar({ name: String(pr.nm).slice(0, 14), level: Math.max(1, Math.round(pr.lv || 1)), look: safeLook(pr.lk), isSelf: false });
+        const peerLook = safeLook(pr.lk);
+        peerLook.tag = String(pr.tag || '').slice(0, 2);
+        const av = createAvatar({ name: String(pr.nm).slice(0, 14), level: Math.max(1, Math.round(pr.lv || 1)), look: peerLook, isSelf: false });
         av.group.position.set(pr.tx, 0, pr.tz);
         scene.add(av.group);
-        e = { av, tx: pr.tx, tz: pr.tz, trot: pr.tr || 0, x: pr.tx, z: pr.tz, rot: pr.tr || 0, seen: now };
+        e = { av, tx: pr.tx, tz: pr.tz, trot: pr.tr || 0, x: pr.tx, z: pr.tz, rot: pr.tr || 0, seen: now, nm: String(pr.nm).slice(0, 14), lv: Math.max(1, Math.round(pr.lv || 1)), uid: pr.uid || null };
         peers.set(p.peer, e);
       }
       e.tx = pr.tx;
@@ -389,6 +414,7 @@ export async function mountTower() {
       lv: level(),
       lk: look(),
       uid,
+      tag: myTag(),
       x: player.x,
       z: player.z,
       rot: player.rot,
@@ -611,6 +637,13 @@ export async function mountTower() {
     me.setBubble(msg, playerName());
     net.sendChat(msg);
   }
+  // Message envoyé depuis le réseau social de la ville.
+  window.__epSay = (text) => {
+    const msg = String(text || '').slice(0, 120);
+    if (!msg) return;
+    me.setBubble(msg, playerName());
+    net.sendChat(msg);
+  };
 
   /* ---------- boucle ---------- */
   const resize = () => {
@@ -681,6 +714,11 @@ export async function mountTower() {
 
   /* ---------- démarrage ---------- */
   buildFloor(0);
+  // Arrivée en hélicoptère : on se pose sur le toit de la tour de destination.
+  if (window.__epArriveRoof) {
+    buildFloor(21);
+    hud.openDoors();
+  }
   resize();
   updateCamera(0.6);
   startMusic();
@@ -713,6 +751,8 @@ export async function mountTower() {
     delete window.__twLevel;
     delete window.__epEnterOffice;
     delete window.__epDress;
+    delete window.__epCityOnline;
+    delete window.__epSay;
     stopMusic();
     controls.dispose();
     net.dispose();

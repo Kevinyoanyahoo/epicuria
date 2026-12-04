@@ -6,7 +6,38 @@
     "uid": {
       "type": "string"
     },
+    "name": {
+      "type": "string"
+    },
     "xp": {
+      "type": "number",
+      "default": 0
+    },
+    "city": {
+      "type": "string",
+      "enum": [
+        "kinshasa",
+        "abidjan",
+        "dakar",
+        "nairobi",
+        "johannesburg",
+        "casablanca"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "blue",
+        "purple",
+        "gray",
+        "pink"
+      ],
+      "default": "kinshasa"
+    },
+    "isBoss": {
+      "type": "boolean",
+      "default": false
+    },
+    "cityRank": {
       "type": "number",
       "default": 0
     },

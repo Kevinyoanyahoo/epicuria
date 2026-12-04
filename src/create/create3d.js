@@ -37,6 +37,7 @@ export function createPreview(host) {
   let av = null;
   let framing = 'full';
   let spin = 0;
+  let dragYaw = 0;
   let spinPause = 0;
   let drag = null;
   let raf = 0;
@@ -77,7 +78,7 @@ export function createPreview(host) {
     const dx = e.clientX - drag.x;
     drag.x = e.clientX;
     drag.y = e.clientY;
-    pivot.rotation.y += dx * 0.01;
+    dragYaw = Math.max(-0.9, Math.min(0.9, dragYaw + dx * 0.008));
     spinPause = performance.now() + 2600;
   };
   const onUp = () => {
@@ -106,7 +107,10 @@ export function createPreview(host) {
     last = t;
     const screen = document.getElementById('sCreate');
     if (!screen || !screen.classList.contains('on')) return;
-    if (!drag && performance.now() > spinPause) pivot.rotation.y += dt * 0.5;
+    // Trois quarts face : on oscille doucement autour de l'angle de présentation,
+    // jamais de profil ni de dos, et l'animation d'attente tourne en continu.
+    if (!drag && performance.now() > spinPause) spin += dt * 0.5;
+    pivot.rotation.y = -0.45 + Math.sin(spin) * 0.32 + dragYaw;
     const g = framingGoal();
     const k = 1 - Math.exp(-dt * 6);
     camera.position.lerp(g.pos, k);

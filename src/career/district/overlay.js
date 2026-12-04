@@ -30,7 +30,7 @@ const CSS = `
 }
 `;
 
-export function createOverlay({ title, onMap, onCareer, onExit }) {
+export function createOverlay({ title, onMap, onCareer, onCity, onExit }) {
   if (!document.getElementById('epDistCss')) {
     const st = document.createElement('style');
     st.id = 'epDistCss';
@@ -44,6 +44,7 @@ export function createOverlay({ title, onMap, onCareer, onExit }) {
     <div class="mini"><canvas id="epDistMap" width="160" height="160"></canvas><div class="cap">Quartier</div></div>
     <div class="btns">
       <button type="button" id="epDistMapBtn">Carte du quartier</button>
+      <button type="button" id="epDistCityBtn">Ma ville</button>
       <button type="button" id="epDistCareerBtn">Ma carrière</button>
       <button type="button" class="go" id="epDistExitBtn">Quitter le quartier</button>
     </div>
@@ -52,10 +53,12 @@ export function createOverlay({ title, onMap, onCareer, onExit }) {
 
   const btnMap = root.querySelector('#epDistMapBtn');
   const btnCareer = root.querySelector('#epDistCareerBtn');
+  const btnCity = root.querySelector('#epDistCityBtn');
   const btnExit = root.querySelector('#epDistExitBtn');
   const hint = root.querySelector('#epDistHint');
   if (onMap) btnMap.onclick = onMap;
   if (onCareer) btnCareer.onclick = onCareer;
+  if (onCity) btnCity.onclick = onCity;
   if (onExit) btnExit.onclick = onExit;
 
   const cv = root.querySelector('#epDistMap');

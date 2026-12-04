@@ -82,6 +82,7 @@ const ICONS = {
   top: '<path d="M4 6h16v12H4z"/><path d="M8 10h8M8 14h5"/>',
   full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   exit: '<path d="M10 4H6v16h4"/><path d="M14 8l4 4-4 4"/><path d="M18 12H9"/>',
+  city: '<path d="M4 20V10l4-3 4 3v10"/><path d="M12 20v-6h8v6"/><path d="M2 20h20"/>',
 };
 
 export function createHud(handlers) {
@@ -106,6 +107,7 @@ export function createHud(handlers) {
       <div id="twBtns">
         <button id="twMenuBtn" title="Menu"><svg viewBox="0 0 24 24">${ICONS.menu}</svg><span>Menu</span></button>
         <button id="twLiftBtn" title="Ascenseur"><svg viewBox="0 0 24 24">${ICONS.lift}</svg><span>Ascenseur</span></button>
+        <button id="twCityBtn" title="Ma ville"><svg viewBox="0 0 24 24">${ICONS.city}</svg><span>Ma ville</span></button>
         <button id="twTopBtn" title="Vue du dessus"><svg viewBox="0 0 24 24">${ICONS.top}</svg><span>Dessus</span></button>
         <button id="twFullBtn" title="Plein écran"><svg viewBox="0 0 24 24">${ICONS.full}</svg></button>
         <button id="twExitBtn" title="Retour à l’accueil"><svg viewBox="0 0 24 24">${ICONS.exit}</svg></button>
@@ -130,6 +132,8 @@ export function createHud(handlers) {
   hint.onclick = () => handlers.onInteract && handlers.onInteract();
   q('#twMenuBtn').onclick = () => handlers.onMenu && handlers.onMenu();
   q('#twLiftBtn').onclick = () => handlers.onElevator && handlers.onElevator();
+  const cityBtn = q('#twCityBtn');
+  if (cityBtn) cityBtn.onclick = () => handlers.onCity && handlers.onCity();
   q('#twTopBtn').onclick = () => handlers.onTop && handlers.onTop();
   q('#twFullBtn').onclick = () => handlers.onFull && handlers.onFull();
   q('#twExitBtn').onclick = () => handlers.onExit && handlers.onExit();

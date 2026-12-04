@@ -1,0 +1,64 @@
+{
+  "name": "CityPost",
+  "type": "object",
+  "title": "Publication du fil de la ville",
+  "properties": {
+    "city": {
+      "type": "string"
+    },
+    "authorUid": {
+      "type": "string"
+    },
+    "authorName": {
+      "type": "string"
+    },
+    "text": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "post",
+        "annonce",
+        "offre",
+        "victoire"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "green",
+        "yellow"
+      ],
+      "default": "post"
+    },
+    "createdAt": {
+      "type": "number",
+      "default": 0
+    },
+    "reports": {
+      "type": "number",
+      "default": 0
+    },
+    "hidden": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "city",
+    "authorUid",
+    "text"
+  ],
+  "rls": {
+    "create": {
+      "data.authorUid": "{{user.id}}"
+    },
+    "read": null,
+    "update": null,
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
