@@ -5,6 +5,7 @@ import { openCity } from './cityFeed.js';
 import { openHeliport, travelTo, returnHome } from './travel.js';
 import { openBranches } from './branches.js';
 import { openDeals } from './deals.js';
+import { installStartup, openStartup, openJobBoard } from './startup/index.js';
 
 // Point d'entrée : expose l'API de carrière et branche les écrans sur le jeu.
 export function installCareer() {
@@ -41,6 +42,9 @@ export function installCareer() {
     home: returnHome,
     branches: openBranches,
     deals: openDeals,
+    startup: openStartup,
+    jobs: openJobBoard,
   };
+  installStartup();
   installHooks();
 }

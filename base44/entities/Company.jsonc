@@ -1,0 +1,162 @@
+{
+  "name": "Company",
+  "type": "object",
+  "title": "Entreprise cr\u00e9\u00e9e par un joueur",
+  "properties": {
+    "ownerUid": {
+      "type": "string"
+    },
+    "ownerName": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "sector": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "logo": {
+      "type": "string"
+    },
+    "color": {
+      "type": "string"
+    },
+    "positioning": {
+      "type": "string"
+    },
+    "floors": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "cash": {
+      "type": "number",
+      "default": 0
+    },
+    "revenue": {
+      "type": "number",
+      "default": 0
+    },
+    "payroll": {
+      "type": "number",
+      "default": 0
+    },
+    "valuation": {
+      "type": "number",
+      "default": 0
+    },
+    "employees": {
+      "type": "number",
+      "default": 0
+    },
+    "staff": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "loans": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "rounds": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "acquisitions": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "month": {
+      "type": "number",
+      "default": 1
+    },
+    "reputation": {
+      "type": "number",
+      "default": 50
+    },
+    "price": {
+      "type": "number",
+      "default": 1
+    },
+    "marketing": {
+      "type": "number",
+      "default": 0
+    },
+    "equity": {
+      "type": "number",
+      "default": 100
+    },
+    "debt": {
+      "type": "number",
+      "default": 0
+    },
+    "faults": {
+      "type": "number",
+      "default": 0
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "faillite",
+        "revendue"
+      ],
+      "enumColors": [
+        "green",
+        "red",
+        "gray"
+      ],
+      "default": "active"
+    },
+    "founded": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "ownerUid",
+    "name",
+    "sector"
+  ],
+  "rls": {
+    "create": {
+      "data.ownerUid": "{{user.id}}"
+    },
+    "read": {},
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "name": "CompanyInvestment",
+  "type": "object",
+  "title": "Investissement d'un Boss dans une entreprise",
+  "properties": {
+    "companyId": {
+      "type": "string"
+    },
+    "companyName": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "ownerUid": {
+      "type": "string"
+    },
+    "investorUid": {
+      "type": "string"
+    },
+    "investorName": {
+      "type": "string"
+    },
+    "amount": {
+      "type": "number",
+      "default": 0
+    },
+    "equity": {
+      "type": "number",
+      "default": 0
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "proposed",
+        "accepted",
+        "declined"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "red"
+      ],
+      "default": "proposed"
+    }
+  },
+  "required": [
+    "companyId",
+    "investorUid",
+    "amount"
+  ],
+  "rls": {
+    "create": {
+      "data.investorUid": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "data.investorUid": "{{user.id}}"
+        },
+        {
+          "data.ownerUid": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.ownerUid": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

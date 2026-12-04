@@ -23,6 +23,9 @@ import { openCity } from '../cityFeed.js';
 import { startCity, stopCity, setMusicLevel, uiClick } from '../../tower/audio.js';
 import { showLoading } from '../../landing/loading.js';
 import { preloadCharacters, charactersReady } from '../../tower/characters/gltf.js';
+import { companyTower, openCompanyHall } from '../startup/index.js';
+import { startup } from '../startup/company.js';
+import { signTexture } from '../startup/logos.js';
 
 // Le quartier des affaires joué à pied, en extérieur : caméra à l'épaule,
 // textures PBR, soleil rasant, ombres longues, post-traitement.
@@ -34,12 +37,13 @@ const TOWER_POS = {
 };
 
 const EXTRAS = [
-  { id: 'kiosk', label: 'Offres d’emploi', kind: 'kiosk', x: 13, z: 15, action: 'map', color: '#e9c37a' },
+  { id: 'kiosk', label: 'Offres d’emploi', kind: 'kiosk', x: 13, z: 15, action: 'jobs', color: '#e9c37a' },
   { id: 'formation', label: 'Centre de formation', kind: 'formation', x: -14, z: 15, action: 'trainings', color: '#a8e6c0' },
   { id: 'cafe', label: 'Café réseau', kind: 'cafe', x: 17, z: -15, action: 'cafe', color: '#ffb066' },
 ];
 
 let active = null;
+let lastHandlers = null;
 
 export function districtActive() {
   return !!active;
@@ -50,6 +54,7 @@ export function enterDistrict(handlers) {
     active.focus();
     return true;
   }
+  lastHandlers = handlers || {};
   try {
     active = createDistrict(handlers || {});
     return true;
@@ -65,6 +70,14 @@ export function enterDistrict(handlers) {
     active = null;
     return false;
   }
+}
+
+// Le quartier est reconstruit quand une entreprise vient d'ouvrir son siège.
+export function rebuildDistrict() {
+  if (!active || !lastHandlers) return false;
+  const h = lastHandlers;
+  leaveDistrict();
+  return enterDistrict(h);
 }
 
 export function teleportTo(id) {
@@ -223,7 +236,12 @@ function createDistrict(handlers) {
     else if (spot.action === 'trainings' && handlers.trainings) handlers.trainings();
     else if (spot.action === 'cafe' && handlers.cafe) handlers.cafe();
     else if (spot.action === 'map' && handlers.map) handlers.map();
-    else if (spot.action === 'event') openTowerEvent();
+    else if (spot.action === 'jobs' && handlers.jobs) handlers.jobs();
+    else if (spot.action === 'company') {
+      const co = startup();
+      if (co) openCompanyHall(co);
+      else if (handlers.company) handlers.company();
+    } else if (spot.action === 'event') openTowerEvent();
   }
 
   function nextObjective() {
@@ -324,6 +342,34 @@ function createDistrict(handlers) {
       scene.add(marker.group);
       spots.push({ id: ex.id, label: ex.label, kind: 'place', x: mx, z: mz, action: ex.action, color: ex.color, marker, armed: true });
     });
+
+    // Siège de l'entreprise du joueur : tour de bureaux, enseigne et logo en façade.
+    const mine = companyTower();
+    if (mine) {
+      const pos = [24, -24];
+      const built = buildEmployerTower(
+        { id: 'siege', name: mine.name, kind: 'Siège social', desc: '', palette: { accent: mine.color, wall: '#2a2438', floor: '#1a1526' } },
+        assets
+      );
+      built.group.position.set(pos[0], 0, pos[1]);
+      built.group.rotation.y = Math.atan2(-pos[0], -pos[1]);
+      scene.add(built.group);
+      if (built.tick) towerTicks.push(built.tick);
+      colliders.push({ x: pos[0], z: pos[1], r: built.radius });
+      const sign = new THREE.Mesh(
+        new THREE.PlaneGeometry(9, 2.25),
+        new THREE.MeshBasicMaterial({ map: signTexture(mine.name, mine.logo, mine.color), transparent: true })
+      );
+      sign.position.set(0, 13, 8.32);
+      built.group.add(sign);
+      const len = Math.hypot(pos[0], pos[1]) || 1;
+      const mx = pos[0] - (pos[0] / len) * built.marker;
+      const mz = pos[1] - (pos[1] / len) * built.marker;
+      const marker = buildMarker(mine.color);
+      marker.group.position.set(mx, 0, mz);
+      scene.add(marker.group);
+      spots.push({ id: 'siege', label: mine.name, kind: 'tower', x: mx, z: mz, action: 'company', color: mine.color, marker, armed: true });
+    }
 
     street = buildStreet({ quality, assets, models });
     scene.add(street.group);

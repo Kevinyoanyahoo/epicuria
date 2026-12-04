@@ -10,6 +10,7 @@ import { enterDistrict, teleportTo } from './district/scene.js';
 import { enterBuilding } from './enterBuilding.js';
 import { openPanel } from '../tower/game.js';
 import { lang } from '../growth/store.js';
+import { openStartup, openJobBoard } from './startup/index.js';
 
 // Derrière la fenêtre d'inscription : la tour 3D, jamais l'ancien rendu pixelisé.
 let onbBackdrop = null;
@@ -192,6 +193,8 @@ export function openDistrict() {
     trainings: () => openTrainings(),
     career: () => openCareer(),
     map: () => openDistrictMap(),
+    jobs: () => openJobBoard(),
+    company: () => openStartup(),
     cafe: () => {
       if (!openPanel('panelOnline')) toast('Café réseau : la communauté se retrouve depuis le menu de la tour');
     },
@@ -370,13 +373,16 @@ export function openCareer() {
          : 'Rien pour l’instant'
      }</div>
      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
-       <button class="ghost" id="epJobs">Offres d’emploi</button>
-       <button class="ghost" id="epTrain">Formations</button>
-       <button class="ghost" id="epCards">Cartes</button>
-     </div>`
-  );
-  const jb = q('#epJobs');
-  if (jb) jb.onclick = openDistrict;
+        <button class="ghost" id="epJobs">Offres d’emploi</button>
+        <button class="go" id="epStartup">Entreprendre</button>
+        <button class="ghost" id="epTrain">Formations</button>
+        <button class="ghost" id="epCards">Cartes</button>
+      </div>`
+     );
+     const jb = q('#epJobs');
+     if (jb) jb.onclick = openJobBoard;
+     const sb = q('#epStartup');
+     if (sb) sb.onclick = openStartup;
   const tb = q('#epTrain');
   if (tb) tb.onclick = openTrainings;
   const kb = q('#epCards');

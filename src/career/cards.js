@@ -5,7 +5,7 @@ import { cityInfo } from './cities.js';
 // Cartes LinkedIn : statut de Boss, ouverture d'une filiale, titre d'Ambassadeur.
 const URL = 'https://epicuria.base44.app';
 
-export function shareCard({ badge, name, lines, text }) {
+export function shareCard({ badge, name, lines, text, action }) {
   const body = text || `${name} · ${badge} · EpicurIA ${URL}`;
   sheet(
     'Carte LinkedIn',
@@ -15,10 +15,13 @@ export function shareCard({ badge, name, lines, text }) {
       <div class="muted">${(lines || []).join(' · ')}</div>
     </div>
     <div class="btnrow"><button class="go" id="epCardLi" style="flex:1">Partager sur LinkedIn</button></div>
-    <div class="btnrow"><button class="ghost" id="epCardCopy" style="flex:1">Copier le texte</button></div>`
+    <div class="btnrow"><button class="ghost" id="epCardCopy" style="flex:1">Copier le texte</button></div>
+    ${action ? `<div class="btnrow"><button class="go" id="epCardNext" style="flex:1">${action.label}</button></div>` : ''}`
   );
   const li = q('#epCardLi');
   if (li) li.onclick = () => window.open('https://www.linkedin.com/feed/?shareActive=true&text=' + encodeURIComponent(body), '_blank');
+  const nx = q('#epCardNext');
+  if (nx && action && typeof action.onClick === 'function') nx.onclick = () => action.onClick();
   const cp = q('#epCardCopy');
   if (cp)
     cp.onclick = async () => {
