@@ -19,10 +19,17 @@ export const MODELS = [
 
 export const MODEL_IDS = MODELS.map((m) => m.id);
 
-// Modèles disponibles pour un genre. Le pack féminin se branche ici dès que ses
-// fichiers sont ajoutés avec `female: true` : même logique, aucune autre modif.
+// Modèles disponibles pour un genre. Tant que le pack féminin n'est pas fourni,
+// les modèles du pack servent aussi aux femmes ; dès qu'un modèle porte
+// `female: true`, il prend le relais pour elles.
+const SHARE_MEN = true;
+
 export function modelsFor(female) {
-  return MODELS.filter((m) => !!m.female === !!female);
+  if (female) {
+    const women = MODELS.filter((m) => m.female);
+    return women.length ? women : SHARE_MEN ? MODELS.filter((m) => !m.female) : [];
+  }
+  return MODELS.filter((m) => !m.female);
 }
 
 // Coiffures : chaque coupe est empruntée à un modèle du pack, puis greffée sur
@@ -180,6 +187,8 @@ export function instantiateGltf(look) {
   if (!base) return null;
   const roles = ROLES[base.id] || ROLES.suit;
   const model = cloneRig(base.root);
+  // Silhouette féminine : épaules et hanches plus étroites, taille un peu plus fine.
+  if (look.female) model.scale.set(model.scale.x * 0.9, model.scale.y * 0.985, model.scale.z * 0.94);
   const hairName = base.hair
     ? Array.isArray(base.hair.material)
       ? base.hair.material[0] && base.hair.material[0].name

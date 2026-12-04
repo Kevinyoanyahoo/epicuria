@@ -171,9 +171,7 @@ export function installCreateScreen() {
   pages[2].appendChild(hairSec);
   if (grab('swHair')) pages[2].appendChild(sec('Couleur', grab('swHair')));
 
-  // Tenue
-  if (grab('segGarm')) pages[3].appendChild(sec('Haut', grab('segGarm')));
-  if (grab('segBot')) pages[3].appendChild(sec('Bas', grab('segBot')));
+  // Tenue : les tenues sont portées par les modèles 3D, les couleurs restent réglables.
   const shoesBox = picker('shoes', [['Derbies', 0], ['Baskets', 1], ['Talons', 2]]);
   pages[3].appendChild(sec('Chaussures', shoesBox));
   if (grab('swOut')) pages[3].appendChild(sec('Couleur principale', grab('swOut')));
@@ -269,8 +267,8 @@ export function installCreateScreen() {
     const man = lk.gender !== 'f';
     facialSec.style.display = man ? 'flex' : 'none';
     modelSec.style.display = modelsFor(!man).length ? 'flex' : 'none';
-    hairSec.style.display = man ? 'flex' : 'none';
-    if (hsSec) hsSec.style.display = man ? 'none' : 'flex';
+    hairSec.style.display = modelsFor(!man).length ? 'flex' : 'none';
+    if (hsSec) hsSec.style.display = 'none';
     if (!lk.lh) lk.lh = 'auto';
     pages.forEach((p) => {
       p.querySelectorAll('[data-key]').forEach((box) => {
@@ -282,9 +280,10 @@ export function installCreateScreen() {
         }
         // Les modèles affichés suivent le genre choisi.
         if (key === 'model') {
+          const pool = modelsFor(!man);
           box.querySelectorAll('[data-v]').forEach((b) => {
             const m = MODELS[+b.dataset.v];
-            b.style.display = m && !!m.female === !man ? '' : 'none';
+            b.style.display = m && pool.indexOf(m) >= 0 ? '' : 'none';
           });
         }
         const cur = lk[key];
