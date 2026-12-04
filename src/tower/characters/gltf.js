@@ -174,8 +174,11 @@ export function instantiateGltf(look) {
   if (!base) return null;
   const roles = ROLES[base.id] || ROLES.suit;
   const model = cloneRig(base.root);
-  // Silhouette féminine : épaules et hanches plus étroites, taille un peu plus fine.
-  if (look.female) model.scale.set(model.scale.x * 0.9, model.scale.y * 0.985, model.scale.z * 0.94);
+  // Silhouette féminine : uniquement quand une femme porte un modèle masculin
+  // (un vrai modèle féminin garde ses propres proportions).
+  if (look.female && !(MODELS.find((m) => m.id === id) || {}).female) {
+    model.scale.set(model.scale.x * 0.9, model.scale.y * 0.985, model.scale.z * 0.94);
+  }
   const skin = new THREE.Color(look.skin || '#c98c5c');
   const hair = new THREE.Color(look.hair || '#1c1410');
   const main = new THREE.Color(look.outfit || '#2a5bd7');

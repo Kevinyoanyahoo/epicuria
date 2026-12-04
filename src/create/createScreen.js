@@ -274,6 +274,14 @@ export function installCreateScreen() {
             b.style.display = m && pool.indexOf(m) >= 0 ? '' : 'none';
           });
         }
+        // Les visages affichés suivent aussi le genre choisi.
+        if (key === 'faceSrc') {
+          const pool = modelsFor(!man);
+          box.querySelectorAll('[data-v]').forEach((b) => {
+            const m = MODELS.find((x) => x.id === b.dataset.v);
+            b.style.display = !m || pool.indexOf(m) >= 0 ? '' : 'none';
+          });
+        }
         const cur = lk[key];
         box.querySelectorAll('[data-v]').forEach((b) => {
           const v = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v;
