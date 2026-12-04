@@ -7,6 +7,7 @@ import { openPanel, toast } from '../game.js';
 import * as D from './decor.js';
 import { openComex } from '../../career/boss.js';
 import { openResidences } from '../../career/residences.js';
+import { missionBoard, openVip } from '../../career/generated.js';
 
 // Sommet de la tour : COMEX (17), conseil d'administration (18), agence et
 // résidences (19-20), toit-terrasse (21). Même moteur, même déplacement.
@@ -135,6 +136,7 @@ const BUILD = {
     c.interact(0, 0.2, 'Missions stratégiques du COMEX', () => openComex(), 3.4);
     c.interact(0, -ROOM.d / 2 + 2.2, 'Vue panoramique sur Kinshasa', () => toast('Kinshasa au coucher du soleil, depuis le 17e.'), 3.2);
     c.interact(-11, -ROOM.d / 2 + 2.4, 'Tableau de bord du COMEX', () => openPanel('panelOnline'), 2.6);
+    c.interact(-8, 4.2, 'Missions VIP du jour', () => openVip(17), 2.6);
     c.add(D.plantRow(3, 2.4), 12, 9);
   },
   18: (c) => {
@@ -152,7 +154,8 @@ const BUILD = {
       c.group.add(art);
     });
     c.add(rug(9, 6, '#3a2f24'), 0, -2.6);
-    c.interact(0, 0.4, 'Missions de gouvernance', () => openPanel('panelMissions'), 3.4);
+    c.interact(0, 0.4, 'Missions de gouvernance', () => missionBoard(18), 3.4);
+    c.interact(-8, 4.2, 'Missions VIP du jour', () => openVip(18), 2.6);
     c.interact(0, -ROOM.d / 2 + 2.4, 'Ordre du jour du conseil', () => openPanel('panelSavoirs'), 3);
     c.add(D.plantRow(2, 2.6), -12, 9);
   },
@@ -209,6 +212,7 @@ const BUILD = {
     c.interact(-6, -1, 'Piscine du toit', () => toast('Vue sur le fleuve, à 21 étages.'), 2.8);
     c.interact(-10, 7, 'Héliport', () => toast('L’héliport ouvrira à l’étape des voyages.'), 3);
     c.interact(8, 2, 'Lounge VIP', () => openPanel('panelOnline'), 2.6);
+    c.interact(11, -6, 'Missions VIP du jour', () => openVip(21), 2.6);
     c.add(D.plantRow(4, 2.4), 12, 9);
   },
 };

@@ -1,0 +1,92 @@
+{
+  "name": "GeneratedMission",
+  "type": "object",
+  "title": "Mission g\u00e9n\u00e9r\u00e9e et mise en cache",
+  "properties": {
+    "key": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "gen",
+        "vip"
+      ],
+      "enumColors": [
+        "blue",
+        "yellow"
+      ],
+      "default": "gen"
+    },
+    "floor": {
+      "type": "number",
+      "default": 3
+    },
+    "city": {
+      "type": "string"
+    },
+    "track": {
+      "type": "string"
+    },
+    "employer": {
+      "type": "string"
+    },
+    "band": {
+      "type": "number",
+      "default": 1
+    },
+    "day": {
+      "type": "string"
+    },
+    "slot": {
+      "type": "number",
+      "default": 1
+    },
+    "title": {
+      "type": "string"
+    },
+    "sub": {
+      "type": "string"
+    },
+    "theme": {
+      "type": "string"
+    },
+    "entry": {
+      "type": "object"
+    },
+    "xp": {
+      "type": "number",
+      "default": 300
+    },
+    "cr": {
+      "type": "number",
+      "default": 300
+    },
+    "plays": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "key",
+    "kind"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": null,
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

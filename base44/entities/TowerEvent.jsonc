@@ -1,0 +1,67 @@
+{
+  "name": "TowerEvent",
+  "type": "object",
+  "title": "\u00c9v\u00e9nement d'entreprise de la tour",
+  "properties": {
+    "city": {
+      "type": "string"
+    },
+    "day": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "audit",
+        "crise",
+        "rachat",
+        "reorganisation"
+      ],
+      "enumColors": [
+        "blue",
+        "red",
+        "purple",
+        "yellow"
+      ],
+      "default": "audit"
+    },
+    "title": {
+      "type": "string"
+    },
+    "brief": {
+      "type": "string"
+    },
+    "opts": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "endsAt": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "city",
+    "day"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": null,
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

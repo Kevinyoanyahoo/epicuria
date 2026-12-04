@@ -7,6 +7,8 @@ import { buildOffice } from './floorOffice.js';
 import { buildTowerFloor } from './floors/index.js';
 import { buildSummitFloor } from './floors/summit.js';
 import { openWardrobe } from '../career/wardrobe.js';
+import { missionBoard } from '../career/generated.js';
+import { openTowerEvent } from '../career/events.js';
 
 // Hall, cafétéria, bureaux aménagés et étages encore en chantier.
 export function buildContent(floor, quality) {
@@ -84,7 +86,8 @@ export function buildContent(floor, quality) {
     shopTag.position.set(6.5, 2.1, -6.6);
     group.add(shopTag);
 
-    interact(-6.5, -5.3, 'Bureau des missions', () => openPanel('panelMissions'), 2.2);
+    interact(-6.5, -5.3, 'Bureau des missions', () => missionBoard(3), 2.2);
+    interact(0, -6.2, 'Événement de la tour', () => openTowerEvent(), 2.2);
     interact(6.5, -5.3, 'Boutique de la tour', () => openPanel('panelShop'), 2.2);
     interact(3.6, -6.6, 'Garde-robe · tenues et accessoires', () => openWardrobe(), 2);
     interact(-8.5, 5.6, 'Comptoir d’accueil · ton profil', () => openPanel('panelProfile'));
@@ -120,7 +123,7 @@ export function buildContent(floor, quality) {
     add(plant(1.2), 15.4, 10.2, 0, [0.8, 0.8]);
     add(waxRug(8, 5, 2), 0, 8.6, 0);
 
-    interact(-ROOM.w / 2 + 1.8, -1.5, 'Tableau des missions', () => openPanel('panelMissions'), 2.6);
+    interact(-ROOM.w / 2 + 1.8, -1.5, 'Tableau des missions', () => missionBoard(floor.id), 2.6);
     return { group, colliders, interactables, spawn: { x: 0, z: 6.2, rot: Math.PI } };
   }
 

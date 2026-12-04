@@ -5,6 +5,7 @@ import { glowSprite } from '../lux.js';
 import { canvas2d, toTexture } from '../textures.js';
 import { openPanel, toast } from '../game.js';
 import { hasTraining } from '../../career/state.js';
+import { missionBoard, openVip } from '../../career/generated.js';
 import { floorPlan } from './plans.js';
 import * as D from './decor.js';
 
@@ -58,7 +59,7 @@ const DECOR = {
     desks(c, -9, -4, 2, 2);
     desks(c, 9, -4, 2, 2);
     c.add(D.wallScreens('chart', c.accent, { w: 8, n: 4 }), 0, -ROOM.d / 2 + 0.22);
-    c.interact(0, -ROOM.d / 2 + 2, 'Écrans d’analyse · missions', () => openPanel('panelMissions'), 3);
+    c.interact(0, -ROOM.d / 2 + 2, 'Écrans d’analyse · missions', () => missionBoard(c.floor.id), 3);
     c.add(D.screen(2.6, 1.6, D.chartTexture(c.accent)), 15, -3, -Math.PI / 2);
     c.interact(14, -3, 'Tableau des analyses', () => openPanel('panelSavoirs'), 2.6);
     c.add(D.plantRow(3, 2.4), -12, -11);
@@ -67,7 +68,7 @@ const DECOR = {
     c.add(D.serverRacks(6, c.accent), -12, -6);
     c.collider(-12, -6, 6.4, 1);
     c.add(D.wallScreens('code', c.accent, { w: 7.5, n: 3 }), 0, -ROOM.d / 2 + 0.22);
-    c.interact(0, -ROOM.d / 2 + 2, 'Écrans de code · missions IA', () => openPanel('panelMissions'), 3);
+    c.interact(0, -ROOM.d / 2 + 2, 'Écrans de code · missions IA', () => missionBoard(c.floor.id), 3);
     const lab = D.glassRoom(4.8, 3.6, c.accent);
     c.add(lab, 10.5, 5);
     c.collider(10.5, 5, 4.9, 3.7);
@@ -83,7 +84,7 @@ const DECOR = {
     c.collider(11.5, 5, 4.7, 3.5);
     c.interact(11.5, 7.3, 'Salle de réunion vitrée', () => openPanel('panelOnline'), 2.4);
     c.add(D.wallScreens('chart', c.accent, { w: 6.5, n: 3 }), 0, -ROOM.d / 2 + 0.22);
-    c.interact(0, -ROOM.d / 2 + 2, 'Missions Desk', () => openPanel('panelMissions'), 3);
+    c.interact(0, -ROOM.d / 2 + 2, 'Missions Desk', () => missionBoard(c.floor.id), 3);
     c.add(plant(1.3), 15.5, -9);
   },
   6: (c) => {
@@ -104,13 +105,13 @@ const DECOR = {
     c.interact(9, -5.2, 'Rendez-vous client', () => openPanel('panelTenders'), 2.6);
     c.add(counter(5), 7, 9.5, 0);
     c.collider(7, 9.5, 5.4, 1.4);
-    c.interact(7, 8.1, 'Accueil clients', () => openPanel('panelMissions'), 2.4);
+    c.interact(7, 8.1, 'Accueil clients', () => missionBoard(c.floor.id), 2.4);
     c.add(D.plantRow(2, 2.4), 0, -11);
   },
   8: (c) => {
     c.add(D.africaMap(c.accent, 6.4), 0, -8.2);
     c.interact(0, -4.3, 'Carte de l’Afrique · enjeux', () => openPanel('panelAfrique'), 3.2);
-    c.interact(0, -11.2, 'Missions par enjeu', () => openPanel('panelMissions'), 2.4);
+    c.interact(0, -11.2, 'Missions par enjeu', () => missionBoard(c.floor.id), 2.4);
     c.add(D.wallScreens('chart', c.accent, { w: 7, n: 3 }), 12, 0, -Math.PI / 2);
     c.add(plant(1.3), -15.5, -10);
     c.add(plant(1.3), 15.5, 10);
@@ -122,7 +123,7 @@ const DECOR = {
       c.collider(s * 11.5, -6, 4.5, 3.3);
     });
     desks(c, 0, -9.4, 4, 1);
-    c.interact(0, -7.6, 'Table d’équipe · blueprints', () => openPanel('panelMissions'), 2.6);
+    c.interact(0, -7.6, 'Table d’équipe · blueprints', () => missionBoard(c.floor.id), 2.6);
     c.add(D.stickyWall(5, 1.6, c.accent), 0, -ROOM.d / 2 + 0.18);
     c.add(roundTable(c.style.desk), 8, 6);
     c.collider(8, 6, 2.2, 2.2);
@@ -135,12 +136,12 @@ const DECOR = {
     desks(c, 9, -5, 2, 2);
     c.add(roundTable(c.style.desk), 0, 5);
     c.collider(0, 5, 2.4, 2.4);
-    c.interact(0, 6.8, 'Pilotage de programme', () => openPanel('panelMissions'), 2.6);
+    c.interact(0, 6.8, 'Pilotage de programme', () => missionBoard(c.floor.id), 2.6);
     c.add(D.plantRow(3, 2.6), -4, 10);
   },
   11: (c) => {
     c.add(D.wallScreens('alert', c.accent, { w: 9, n: 4 }), 0, -ROOM.d / 2 + 0.22);
-    c.interact(0, -ROOM.d / 2 + 2, 'Écrans d’alerte · crise en cours', () => openPanel('panelMissions'), 3);
+    c.interact(0, -ROOM.d / 2 + 2, 'Écrans d’alerte · crise en cours', () => missionBoard(c.floor.id), 3);
     c.add(D.stickyWall(4.5, 1.4, c.accent), 12, -8, -Math.PI / 2);
     c.interact(10.8, -8, 'Cellule de crise · situation du jour', () => openPanel('panelDaily'), 2.6);
     desks(c, -9, -4, 3, 1);
@@ -187,7 +188,8 @@ const DECOR = {
   15: (c) => {
     c.add(D.loungeSet(c.accent, 7), 8, -6);
     c.collider(8, -6, 7.2, 4.8);
-    c.interact(8, -3.6, 'Missions Partners', () => openPanel('panelMissions'), 2.6);
+    c.interact(8, -3.6, 'Missions Partners', () => missionBoard(c.floor.id), 2.6);
+    c.interact(8, -8.4, 'Missions VIP du jour', () => openVip(15), 2.6);
     c.add(counter(6), -13, 2.5, Math.PI / 2);
     c.collider(-13, 2.5, 1.4, 6.4);
     c.interact(-11.4, 2.5, 'Bar du lounge', () => openPanel('panelVip'), 2.4);
@@ -199,7 +201,7 @@ const DECOR = {
   16: (c) => {
     c.add(counter(8), 0, -7, 0);
     c.collider(0, -7, 8.4, 1.4);
-    c.interact(0, -5.4, 'Table du conseil · décisions stratégiques', () => openPanel('panelMissions'), 2.8);
+    c.interact(0, -5.4, 'Table du conseil · décisions stratégiques', () => missionBoard(c.floor.id), 2.8);
     c.add(D.wallScreens('chart', c.accent, { w: 8, n: 3 }), 12, 2, -Math.PI / 2);
     c.interact(10.6, 2, 'Conseil d’administration · classement', () => openPanel('panelRank'), 2.6);
     c.add(rug(8, 5, '#3a2a1e'), 6, 7);

@@ -423,12 +423,12 @@ const SX=()=>isAfr()?Object.assign({},SECT[S.secteur],AFR[S.secteur]):SECT[S.sec
 const AFR_NAMES={sponsor:'M. Konaté',rssi:'Aminata',boss1:'Mme Diop',achats:'Kwame',daf:'Nadia',boss2:'M. Adeyemi',presse:'Ibrahim',client:'Yao',audit:'Aminata',boss3:'Ngozi Eze',board:'M. Adjovi',eco:'Wanjiru',boss4:'Mme Kamara'};
 
 /* =================== ÉCONOMIE =================== */
-const XPN=n=>Math.round(60*Math.pow(Math.max(0,n-1),1.6));
-const lvlOf=p=>{let n=1;while(n<50&&p>=XPN(n+1))n++;return n;};
+const LVMAX=999,XPTAB=(()=>{const t=[0,0];for(let n=2;n<=LVMAX;n++)t[n]=n<=50?Math.round(60*Math.pow(n-1,1.6)):t[n-1]+1800+(n-51)*120;return t;})();
+const XPN=n=>XPTAB[Math.max(1,Math.min(LVMAX,n))]||0;const lvlOf=p=>{let n=1;while(n<LVMAX&&p>=XPTAB[n+1])n++;return n;};
 const myLv=()=>lvlOf(S.pts||0);
-const RANKS=[[1,'Stagiaire'],[3,'Chargé·e de mission'],[5,'Manager IA'],[8,'Directeur·rice de programme'],[10,'Head of AI'],[14,'Chief AI Officer'],[18,'Conseiller·e stratégique'],[22,'Architecte continental·e'],[26,'Légende de la transformation']];
-const rankOf=l=>RANKS.filter(r=>l>=r[0]).pop()[1];
-const lvCol=l=>l>=18?'#ff6a2b':l>=14?'#ffc928':l>=10?'#b48cff':l>=5?'#5fb6ff':'#c9c4d8';
+const RANKS=[[1,'Stagiaire'],[3,'Chargé·e de mission'],[5,'Manager IA'],[8,'Directeur·rice de programme'],[10,'Head of AI'],[14,'Chief AI Officer'],[18,'Conseiller·e stratégique'],[22,'Architecte continental·e'],[26,'Légende de la transformation'],[50,'Vice-président·e'],[60,'Président·e'],[70,'Légende'],[80,'Icône continentale'],[90,'Doyen·ne du continent'],[100,'Mythe vivant']];
+const rankOf=l=>l>100?'Icône continentale · palier '+(Math.floor((l-100)/10)+1):RANKS.filter(r=>l>=r[0]).pop()[1];
+const lvCol=l=>l>=50?'#ffe08a':l>=30?'#ff9a3c':l>=18?'#ff6a2b':l>=14?'#ffc928':l>=10?'#b48cff':l>=5?'#5fb6ff':'#c9c4d8';
 const GF={A:1,B:0.8,C:0.6,D:0.4};
 const fmt=n=>Math.round(n).toLocaleString('fr-FR');
 const MISSIONS=[
@@ -1634,7 +1634,7 @@ function endLevel0(failed){
   <div class="rew"><span class="x">⭐ +${fmt(rw.xp)} XP</span><span class="c">🪙 +${fmt(rw.cr)} crédits</span></div>
   ${offer?`<div class="info" style="text-align:center">Mission réalisée pour ${esc(offer.fromName)} : ta part de ${offer.pct} % est versée.</div>`:''}
   ${lv1>lv0?`<div class="lvlup">NIVEAU ${lv1} ! · ${rankOf(lv1)}</div>`:''}
-  <div class="card"><h3>Progression</h3><div class="cbar"><span>Niveau ${lv1}</span><div class="bar"><i style="width:${lv1>=50?100:Math.round(((S.pts-XPN(lv1))/(XPN(lv1+1)-XPN(lv1)))*100)}%;background:linear-gradient(90deg,#7c5cff,#2bd2ff)"></i></div><span style="width:70px;text-align:right">${fmt(S.pts)} XP</span></div><div class="mut">Crédits : 🪙 ${fmt(S.cr)}</div></div>
+  <div class="card"><h3>Progression</h3><div class="cbar"><span>Niveau ${lv1}</span><div class="bar"><i style="width:${Math.min(100,Math.round(((S.pts-XPN(lv1))/(XPN(lv1+1)-XPN(lv1)))*100))}%;background:linear-gradient(90deg,#7c5cff,#2bd2ff)"></i></div><span style="width:70px;text-align:right">${fmt(S.pts)} XP</span></div><div class="mut">Crédits : 🪙 ${fmt(S.cr)}</div></div>
   <div class="card"><h3>Jauges finales</h3>${Object.keys(GLABEL).map(k=>{const v=G.g[k];const col=v>=60?'var(--good)':v>=30?'var(--mid)':'var(--bad)';return `<div class="cbar"><span>${GICO[k]} ${GLABEL[k]}</span><div class="bar"><i style="width:${v}%;background:${col}"></i></div><span style="width:28px;text-align:right">${v}</span></div>`;}).join('')}</div>
   <div class="card"><h3>Compétences de la mission</h3>${ks.map(k=>`<div class="comp"><span>${CN[k]}${k===METIERS[S.metier].at?' <span class="atout">atout</span>':''}</span><span class="stars">${stars(G.c[k])}</span></div>`).join('')}
    ${G.log.length?`<div style="margin-top:10px;font-size:15px;line-height:1.45"><b>Point fort :</b> ${CN[best]}. ${FB[best][0]}<br><b>À travailler :</b> ${CN[worst]}. ${FB[worst][1]}</div>`:''}</div>
@@ -1668,7 +1668,7 @@ function startPlaza(){
 }
 function badgeCount(){const me=ME();return allOffers().filter(o=>(isMine(o,'to')&&o.status==='pending')||(isMine(o,'from')&&o.status==='countered')).length;}
 function renderPlazaBar(){
- const lv=myLv(),a=XPN(lv),b=XPN(lv+1),pc=lv>=50?100:Math.round((S.pts-a)/(b-a)*100),bc=badgeCount();
+ const lv=myLv(),a=XPN(lv),b=XPN(lv+1),pc=Math.min(100,Math.round((S.pts-a)/(b-a)*100)),bc=badgeCount();
  $('#plazaBar').innerHTML=`<div class="pb1"><canvas id="pbC" width="120" height="120"></canvas><div class="who"><div class="nm"></div><div class="rk">${rankOf(lv)} · ${isAfr()?'🌍 Afrique':'🌐 Ouvert'}${NET.peersN?` · ${NET.peersN} en ligne`:''}</div><div class="xpb"><i style="width:${pc}%"></i></div></div><div style="text-align:right"><div class="lvB">NIV ${lv}</div><div class="crB">🪙 ${fmt(S.cr)}</div></div></div>
  <div class="pb2"><button id="pbM"><span class="i">📋</span>Missions</button><button id="pbO"><span class="i">📨</span>Offres${bc?`<span class="bdg">${bc}</span>`:''}</button><button id="pbS"><span class="i">🛒</span>Boutique</button><button id="pbR"><span class="i">🏆</span>Classement</button><button id="pbP"><span class="i">👤</span>Profil</button></div>`;
  $('#plazaBar .nm').textContent=S.name;drawPortrait($('#pbC'),S.look,'smile',['#cbb8ff','#4a2a9a']);
@@ -1715,7 +1715,7 @@ function panelVip(){
 }
 /* (ancienne fiche profil obsolète retirée : la version complète est plus bas) */
 function openPlayer(o){
- const P=o.bot?{nm:o.bot.nm,lv:o.bot.lv,mt:o.bot.mt,look:o.bot.look,id:o.bot.id,bot:true,ref:o.bot}:{nm:String(o.peer.presence.nm||'Joueur').slice(0,20),lv:clamp(+o.peer.presence.lv||1,1,50),mt:o.peer.presence.mt,look:sanLook(o.peer.presence.lk),id:o.peer.by||o.peer.presence.uid||null};
+ const P=o.bot?{nm:o.bot.nm,lv:o.bot.lv,mt:o.bot.mt,look:o.bot.look,id:o.bot.id,bot:true,ref:o.bot}:{nm:String(o.peer.presence.nm||'Joueur').slice(0,20),lv:clamp(+o.peer.presence.lv||1,1,999),mt:o.peer.presence.mt,look:sanLook(o.peer.presence.lk),id:o.peer.by||o.peer.presence.uid||null};
  const me=myLv(),canDel=me>=5&&me>P.lv;
  let h=`<div class="prof"><canvas id="opC" class="bust" width="240" height="240"></canvas><div class="l"><b></b>${P.bot?' 🤖':''}<br>Niveau ${P.lv} · ${rankOf(P.lv)}<br>${METIERS[P.mt]?METIERS[P.mt].e+' '+METIERS[P.mt].m:''}</div></div><div class="btnrow"><button class="btn ghost" id="opWave">👋 Saluer</button></div>`;
  h+=liCard(P);if(canDel&&P.id){const ms=MISSIONS.filter(m=>!m.hidden&&m.req<=me&&m.req>P.lv&&mAccess(m));
@@ -1849,7 +1849,7 @@ function emote(c,x,y,e){c.fillStyle='#fff';c.strokeStyle=OUT;c.lineWidth=3;c.beg
 function renderPlazaChars(c,time){
  const ents=[];const now=Date.now();
  G.bots.forEach(b=>ents.push({x:b.x,look:b.look,pose:b.moving?'walk':'idle',t:b.t,face:b.face,nm:b.nm,lv:b.lv,em:b.em&&now-b.em.t<2500?b.em.e:null}));
- netPeers().forEach(pp=>{const v=NET.view[pp.peer];if(!v)return;const pr=pp.presence;ents.push({x:v.x,look:sanLook(pr.lk),pose:v.moving?'walk':'idle',t:v.t,face:pr.f===-1?-1:1,nm:String(pr.nm).slice(0,16),lv:clamp(+pr.lv||1,1,50),em:typeof pr.em==='string'?pr.em.slice(0,4):null,real:true});});
+ netPeers().forEach(pp=>{const v=NET.view[pp.peer];if(!v)return;const pr=pp.presence;ents.push({x:v.x,look:sanLook(pr.lk),pose:v.moving?'walk':'idle',t:v.t,face:pr.f===-1?-1:1,nm:String(pr.nm).slice(0,16),lv:clamp(+pr.lv||1,1,999),em:typeof pr.em==='string'?pr.em.slice(0,4):null,real:true});});
  ents.push({x:G.p.x,look:S.look,pose:G.p.moving?'walk':'idle',t:G.p.t,face:G.p.face,nm:S.name,lv:myLv(),me:true,em:G.myEm&&now-G.myEm.t<2500?G.myEm.e:null});
  ents.forEach(e=>aura(c,e.x,e.lv,time));
  ents.forEach(e=>drawPerson(c,e.x,GY,CS,e.look,e.pose,e.t,e.face));
@@ -2189,7 +2189,7 @@ function socialUpdate(dt){
  const ps=netPeers().filter(pp=>pp.presence.rm===G.rid);const seen=new Set();
  ps.forEach(pp=>{seen.add(pp.peer);let e=G.ents.find(x=>x.peer&&x.peer.peer===pp.peer);const pr=pp.presence;
   if(!e){e=ent({peer:pp,real:true});e.ci=clamp(+pr.ci||2,0.5,R.w-0.5);e.cj=clamp(+pr.cj||2,0.5,R.h-0.5);G.ents.push(e);}
-  e.peer=pp;e.nm=String(pr.nm||'Joueur').slice(0,16);e.lv=clamp(+pr.lv||1,1,50);e.look=sanLook(pr.lk);e.aura=e.lv>=10?lvCol(e.lv):null;
+  e.peer=pp;e.nm=String(pr.nm||'Joueur').slice(0,16);e.lv=clamp(+pr.lv||1,1,999);e.look=sanLook(pr.lk);e.aura=e.lv>=10?lvCol(e.lv):null;
   const tx=clamp(+pr.ci||e.ci,0.5,R.w-0.5),ty=clamp(+pr.cj||e.cj,0.5,R.h-0.5);const dx=tx-e.ci,dy=ty-e.cj;const d=Math.hypot(dx,dy);e.moving=d>0.04;if(e.moving){e.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?0:3):(dy>0?1:2);const sp=Math.min(d,3.6*dt);e.ci+=dx/d*sp;e.cj+=dy/d*sp;}else if(pr.dir!=null)e.dir=clamp(+pr.dir||0,0,3);
   if(typeof pr.em==='string'&&pr.et&&pr.et!==e._et){e._et=pr.et;G.bubbles.push({e,name:'',text:pr.em.slice(0,4),t0:performance.now()});}});
  G.ents=G.ents.filter(e=>!e.peer||seen.has(e.peer.peer));
@@ -2229,7 +2229,7 @@ function visitOffice(P){let room=[];if(P.bot){const L=P.lv;room=[{t:'desk',i:3,j
 
 /* ---- Barre d'outils ---- */
 function renderPlazaBar(){
- const lv=myLv(),a=XPN(lv),b=XPN(lv+1),pc=lv>=50?100:Math.round((S.pts-a)/(b-a)*100),bc=badgeCount();const rn=G&&G.R?G.R.name:'';
+ const lv=myLv(),a=XPN(lv),b=XPN(lv+1),pc=Math.min(100,Math.round((S.pts-a)/(b-a)*100)),bc=badgeCount();const rn=G&&G.R?G.R.name:'';
  $('#plazaBar').innerHTML=`<div class="pb1"><canvas id="pbC" width="120" height="120"></canvas><div class="who"><div class="nm"></div><div class="rk">${rankOf(lv)} · ${esc(rn)}${NET.peersN?` · ${NET.peersN} en ligne`:''}</div><div class="xpb"><i style="width:${pc}%"></i></div></div><div style="text-align:right"><div class="lvB">NIV ${lv}</div><div class="crB">🪙 ${fmt(S.cr)}</div></div></div>
  <div class="pb2" style="grid-template-columns:repeat(6,1fr)"><button id="pbN"><span class="i">🗺️</span>Plan</button><button id="pbM"><span class="i">📋</span>Missions</button><button id="pbV"><span class="i">📚</span>Savoirs</button><button id="pbS"><span class="i">🛒</span>Boutique</button><button id="pbO"><span class="i">📨</span>Offres${bc?`<span class="bdg">${bc}</span>`:''}</button><button id="pbP"><span class="i">👤</span>Profil</button></div>`;
  $('#plazaBar .nm').textContent=S.name;drawPortrait($('#pbC'),S.look,'smile',['#cbb8ff','#4a2a9a']);
@@ -2341,7 +2341,7 @@ function panelShop(){
  document.querySelectorAll('#shB [data-rec]').forEach(b=>b.onclick=()=>{const v=TEAMDEF[b.dataset.rec];if(S.cr<v.cost)return;S.cr-=v.cost;S.team.push(b.dataset.rec);SFX.win();save();renderPlazaBar();panelShop();toast2(tName(b.dataset.rec)+' rejoint ton équipe');});
 }
 function openPlayer(o){
- const P=o.bot?{nm:o.bot.nm,lv:o.bot.lv,mt:o.bot.mt,look:o.bot.look,id:o.bot.id,bot:true}:{nm:String(o.peer.presence.nm||'Joueur').slice(0,20),lv:clamp(+o.peer.presence.lv||1,1,50),mt:o.peer.presence.mt,look:sanLook(o.peer.presence.lk),id:o.peer.by||o.peer.presence.uid||null};
+ const P=o.bot?{nm:o.bot.nm,lv:o.bot.lv,mt:o.bot.mt,look:o.bot.look,id:o.bot.id,bot:true}:{nm:String(o.peer.presence.nm||'Joueur').slice(0,20),lv:clamp(+o.peer.presence.lv||1,1,999),mt:o.peer.presence.mt,look:sanLook(o.peer.presence.lk),id:o.peer.by||o.peer.presence.uid||null};
  const me=myLv(),canDel=me>=5&&me>P.lv;
  let h=`<div class="prof"><canvas id="opC" class="bust" width="240" height="240"></canvas><div class="l"><b></b>${P.bot?' 🤖':''}<br>Niveau ${P.lv} · ${rankOf(P.lv)}<br>${METIERS[P.mt]?METIERS[P.mt].e+' '+METIERS[P.mt].m:''}</div></div><div class="btnrow"><button class="btn ghost" id="opWave">👋 Saluer</button><button class="btn ghost" id="opVisit">🏠 Son bureau</button></div>`;
  h+=liCard(P);if(canDel&&P.id){const ms=MISSIONS.filter(m=>!m.hidden&&m.req<=me&&m.req>P.lv&&mAccess(m));
@@ -3081,7 +3081,7 @@ function TENDERS(){const A=isAfr();const T=(q,a,x)=>({q,a,x});return[
 const KPT={s:10,w:4,c:0};
 function pickRival(t){const lv=myLv();
  const ghosts=(NET.players||[]).filter(p=>p.id!==NET.uid&&p.aob&&typeof p.aob[t.id]==='string'&&/^[swc]{3}$/.test(p.aob[t.id]));
- if(ghosts.length){const g=ghosts[Math.floor(Math.random()*ghosts.length)];return{nm:String(g.pseudo||'Joueur').slice(0,16),lv:clamp(+g.lv||1,1,50),look:sanLook(g.look),ghost:g.aob[t.id],real:true};}
+ if(ghosts.length){const g=ghosts[Math.floor(Math.random()*ghosts.length)];return{nm:String(g.pseudo||'Joueur').slice(0,16),lv:clamp(+g.lv||1,1,999),look:sanLook(g.look),ghost:g.aob[t.id],real:true};}
  const bs=BOTS().slice().sort((a,b)=>Math.abs(a.lv-lv)-Math.abs(b.lv-lv));const b=bs[Math.floor(Math.random()*Math.min(3,bs.length))];return{nm:b.nm,lv:b.lv,look:b.look,real:false};}
 function rivalKind(R,r){if(R.ghost)return R.ghost[r];const p=clamp(0.3+R.lv*0.018,0.3,0.82);const x=Math.random();return x<p?'s':x<p+(1-p)*0.7?'w':'c';}
 function panelTenders(){const lv=myLv();S.ao=S.ao||1000;
@@ -3198,7 +3198,7 @@ function panelProfile(){
  <div class="card"><h3>Mon parcours professionnel</h3><div class="mut">${S.hl?esc(S.hl)+'<br>':''}${S.cv?`CV renseigné (${S.cv.length} caractères)`:'Aucun CV renseigné : les conseils restent génériques.'}${S.li?`<br>LinkedIn ${S.liPub?'visible des autres joueurs':'privé'}`:''}</div>
   <div class="btnrow"><button class="btn ghost" id="prCV">${S.cv||S.hl?'Modifier':'Renseigner mon CV / LinkedIn'}</button><button class="btn" id="prAn" ${NET.sample?'':'disabled'}>${S.pa?'Relancer l’analyse':'Analyser mon profil'}</button></div></div>
  ${paCard()}
- <div class="card"><h3>Statistiques</h3><div class="mut">XP : ${fmt(S.pts)} · Prochain niveau : ${lv>=50?'max':fmt(XPN(lv+1))} XP<br>Crédits : 🪙 ${fmt(S.cr)} · Cote appels d’offres : ${S.ao||1000}${S.aoW?` (${S.aoW} gagné·s)`:''}<br>Missions réussies : ${nd}/${nm} · Conseils bonus : ${S.hb||0}<br>Équipe : ${S.team.map(tName).join(', ')}</div></div>
+ <div class="card"><h3>Statistiques</h3><div class="mut">XP : ${fmt(S.pts)} · Prochain niveau : ${fmt(XPN(lv+1))} XP<br>Crédits : 🪙 ${fmt(S.cr)} · Cote appels d’offres : ${S.ao||1000}${S.aoW?` (${S.aoW} gagné·s)`:''}<br>Missions réussies : ${nd}/${nm} · Conseils bonus : ${S.hb||0}<br>Équipe : ${S.team.map(tName).join(', ')}</div></div>
  <div class="card"><h3>Profil de compétences</h3>${Object.keys(CN).map(k=>`<div class="cbar"><span>${CN[k]}</span><div class="bar"><i style="width:${Math.min(100,(cc[k]||0)/30*100)}%"></i></div><span style="width:26px;text-align:right">${cc[k]||0}</span></div>`).join('')}</div>
  <div class="sec">Univers du jeu</div><div class="seg" id="prMode"><button data-v="open" class="${S.mode==='open'?'on':''}">🌐 Ouvert</button><button data-v="afr" class="${S.mode==='afr'?'on':''}">🌍 Afrique</button></div>
  <div class="mut" style="margin-top:6px">Le mode Afrique adapte les entreprises, régulateurs, villes, personnages et problématiques.</div>
@@ -3620,7 +3620,7 @@ function panelOnline(tab){tab=tab||'ligne';CUR_DM=null;const ps=netPeers();const
  if(tab==='ligne'){
   if(!ps.length)h+=`<div class="info">Personne d’autre n’est connecté pour l’instant. Partage le lien du jeu à tes amis : vous vous verrez dans les salles et pourrez vous parler.</div><div class="mut">Les joueurs IA du Hall restent là pour animer l’Office.</div>`;
   else h+=ps.map(pp=>{const pr=pp.presence,k=peerKey(pp),nm=String(pr.nm||'Joueur').slice(0,16),rm=String(pr.rm||'');const rn=rm.startsWith('visit:')?'en visite':(RN[rm]||'Le Hall');const here=rm===G.rid;
-   return `<div class="mc"><div style="flex:1"><div class="t">${isFriend(k)?'⭐ ':''}<span data-nm></span> <span class="mut">· Niv ${clamp(+pr.lv||1,1,50)}</span></div><div class="s">${here?'📍 Dans ta salle':'📍 '+esc(rn)}</div><div class="btnrow" style="margin-top:6px"><button class="btn ghost" data-dm="${esc(k)}" data-n="${esc(nm)}">💬</button><button class="btn ghost" data-fr="${esc(k)}" data-n="${esc(nm)}">${isFriend(k)?'★':'☆'}</button>${here?`<button class="btn ghost" data-iv="${esc(k)}" data-n="${esc(nm)}" disabled>Ici</button>`:`<button class="btn ghost" data-iv="${esc(k)}" data-n="${esc(nm)}">📨</button><button class="btn" data-join="${esc(rm.startsWith('visit:')?'hall':rm)}">Rejoindre</button>`}</div></div></div>`;}).join('');}
+   return `<div class="mc"><div style="flex:1"><div class="t">${isFriend(k)?'⭐ ':''}<span data-nm></span> <span class="mut">· Niv ${clamp(+pr.lv||1,1,999)} · ${rankOf(clamp(+pr.lv||1,1,999))}</span></div><div class="s">${here?'📍 Dans ta salle':'📍 '+esc(rn)}</div><div class="btnrow" style="margin-top:6px"><button class="btn ghost" data-dm="${esc(k)}" data-n="${esc(nm)}">💬</button><button class="btn ghost" data-fr="${esc(k)}" data-n="${esc(nm)}">${isFriend(k)?'★':'☆'}</button>${here?`<button class="btn ghost" data-iv="${esc(k)}" data-n="${esc(nm)}" disabled>Ici</button>`:`<button class="btn ghost" data-iv="${esc(k)}" data-n="${esc(nm)}">📨</button><button class="btn" data-join="${esc(rm.startsWith('visit:')?'hall':rm)}">Rejoindre</button>`}</div></div></div>`;}).join('');}
  else{const F=S.friends||[];const D=S.dms||{};const keys=[...new Set([...F.map(f=>f.k),...Object.keys(D)])];
   if(!keys.length)h+='<div class="info">Ajoute des amis depuis la liste « En ligne » ou en touchant un joueur dans une salle. Tes conversations privées apparaîtront ici.</div>';
   else h+=keys.map(k=>{const f=F.find(x=>x.k===k),th=D[k],nm=(f&&f.nm)||(th&&th.nm)||'Joueur';const on=ps.some(p=>peerKey(p)===k);const last=th&&th.l.length?th.l[th.l.length-1].t:'';
@@ -3638,7 +3638,7 @@ function socialBind(P,o){if(P.bot||!o.peer)return;const k=peerKey(o.peer);const 
 
 /* ---- Barre du bas : Afrique et Communauté ---- */
 function renderPlazaBar(){
- const lv=myLv(),a=XPN(lv),b=XPN(lv+1),pc=lv>=50?100:Math.round((S.pts-a)/(b-a)*100),bc=badgeCount(),un=unreadN();const rn=G&&G.R?G.R.name:'';
+ const lv=myLv(),a=XPN(lv),b=XPN(lv+1),pc=Math.min(100,Math.round((S.pts-a)/(b-a)*100)),bc=badgeCount(),un=unreadN();const rn=G&&G.R?G.R.name:'';
  $('#plazaBar').innerHTML=`<div class="pb1"><canvas id="pbC" width="120" height="120"></canvas><div class="who"><div class="nm"></div><div class="rk">${rankOf(lv)} · ${esc(rn)}${NET.peersN?` · <b style="color:#7FD48A">${NET.peersN} en ligne</b>`:''}</div><div class="xpb"><i style="width:${pc}%"></i></div></div><div style="text-align:right"><div class="lvB">NIV ${lv}</div><div class="crB">🪙 ${fmt(S.cr)}</div></div></div>
  <div class="pb2" style="grid-template-columns:repeat(4,1fr)"><button id="pbA"><span class="i">🌍</span>Afrique</button><button id="pbM"><span class="i">📋</span>Missions</button><button id="pbN"><span class="i">🗺️</span>Plan</button><button id="pbU"><span class="i">👥</span>Communauté${un?`<span class="bdg">${un}</span>`:''}</button><button id="pbV"><span class="i">📚</span>Savoirs</button><button id="pbS"><span class="i">🛒</span>Boutique</button><button id="pbO"><span class="i">📨</span>Offres${bc?`<span class="bdg">${bc}</span>`:''}</button><button id="pbP"><span class="i">👤</span>Profil</button></div>`;
  $('#plazaBar .nm').textContent=S.name;drawPortrait($('#pbC'),S.look,'smile',['#cbb8ff','#4a2a9a']);
@@ -3912,6 +3912,6 @@ if(load())$('#bContinue').style.display='block';
 fillCreate();syncToggles();
 $('#cbSend').onclick=sendChat;$('#chatIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')sendChat();});$('#cbWave').onclick=sendWave;$('#cbDecor').onclick=()=>panelDecor();
 window.EPICURIA_BRIDGE.then(()=>initNet()).then(()=>{hookChat();if(S.name)$('#bContinue').style.display='block';});
-</script><link rel="stylesheet" href="/habbo-ui.css"><script src="/pixarch.js"></script><script src="/pixroom.js"></script><script src="/pixfolk.js"></script><script src="/immersive.js"></script><div id="root"></div><script type="module" src="/src/main.jsx"></script>
+</script><script src="/epgen.js"></script><link rel="stylesheet" href="/habbo-ui.css"><script src="/pixarch.js"></script><script src="/pixroom.js"></script><script src="/pixfolk.js"></script><script src="/immersive.js"></script><div id="root"></div><script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

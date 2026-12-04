@@ -1,0 +1,72 @@
+{
+  "name": "EventVote",
+  "type": "object",
+  "title": "Position d'un joueur sur un \u00e9v\u00e9nement de tour",
+  "properties": {
+    "eventId": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "uid": {
+      "type": "string"
+    },
+    "employer": {
+      "type": "string"
+    },
+    "choice": {
+      "type": "string"
+    },
+    "weight": {
+      "type": "number",
+      "default": 1
+    }
+  },
+  "required": [
+    "eventId",
+    "uid",
+    "choice"
+  ],
+  "rls": {
+    "create": {
+      "data.uid": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

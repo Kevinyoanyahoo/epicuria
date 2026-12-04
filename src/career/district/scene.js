@@ -10,6 +10,8 @@ import { buildStreet } from './street.js';
 import { buildFountain } from './fountain.js';
 import { buildFurniture } from './furniture.js';
 import { buildCityRing } from './cityring.js';
+import { createRankBoard } from './rankboard.js';
+import { openTowerEvent, eventState } from '../events.js';
 import { createOverlay } from './overlay.js';
 import { createPostFX } from './postfx.js';
 import { createSunFlare } from './lensflare.js';
@@ -190,6 +192,7 @@ function createDistrict(handlers) {
   let street = null;
   let fountain = null;
   let postfx = null;
+  let rankBoard = null;
   const towerTicks = [];
   let moveTarget = null;
   let disposed = false;
@@ -215,6 +218,7 @@ function createDistrict(handlers) {
     else if (spot.action === 'trainings' && handlers.trainings) handlers.trainings();
     else if (spot.action === 'cafe' && handlers.cafe) handlers.cafe();
     else if (spot.action === 'map' && handlers.map) handlers.map();
+    else if (spot.action === 'event') openTowerEvent();
   }
 
   function nextObjective() {
@@ -322,6 +326,22 @@ function createDistrict(handlers) {
     // La ville autour de l'esplanade : boulevard circulaire, pâtés d'immeubles.
     const city = buildCityRing({ quality, assets });
     scene.add(city.group);
+
+    // Classement des employeurs de la ville et borne de l'événement du jour.
+    rankBoard = createRankBoard();
+    rankBoard.group.position.set(12.5, 0, -12);
+    rankBoard.group.rotation.y = Math.atan2(-12.5, 24);
+    scene.add(rankBoard.group);
+    colliders.push({ x: 12.5, z: -12, r: 2.4 });
+    const evMarker = buildMarker('#ff9a3c');
+    evMarker.group.position.set(12.5, 0, -8.6);
+    scene.add(evMarker.group);
+    spots.push({ id: 'event', label: 'Événement de la tour', kind: 'place', x: 12.5, z: -8.6, action: 'event', color: '#ff9a3c', marker: evMarker, armed: true });
+    eventState()
+      .then((st) => {
+        if (rankBoard) rankBoard.set(st, cityLabel());
+      })
+      .catch(() => {});
 
     // Reflet du soleil dans l'objectif.
     if (level3d !== 'low') {
@@ -503,6 +523,7 @@ function createDistrict(handlers) {
   let last = 0;
   let elapsed = 0;
   let mapTick = 0;
+  let boardTick = 0;
   let ducked = false;
 
   function resize() {
@@ -540,6 +561,14 @@ function createDistrict(handlers) {
     if (fountain) fountain.update(dt, elapsed);
     if (street) street.update(dt, elapsed);
     for (let i = 0; i < towerTicks.length; i++) towerTicks[i](dt, elapsed);
+    if (t - boardTick > 45000) {
+      boardTick = t;
+      eventState()
+        .then((st) => {
+          if (rankBoard) rankBoard.set(st, cityLabel());
+        })
+        .catch(() => {});
+    }
     if (t - mapTick > 110) {
       mapTick = t;
       overlay.draw({ px: player.x, pz: player.z, rot: player.rot, spots, next: nextObjective(), t });
@@ -591,6 +620,7 @@ function createDistrict(handlers) {
     controls.dispose();
     overlay.dispose();
     if (postfx) postfx.dispose();
+    if (rankBoard) rankBoard.dispose();
     stopCity();
     setMusicLevel(0.34);
     delete window.__epDistrict;
