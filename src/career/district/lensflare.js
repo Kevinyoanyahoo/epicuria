@@ -36,10 +36,10 @@ function ring() {
 
 export function createSunFlare(position) {
   const flare = new Lensflare();
-  flare.addElement(new LensflareElement(halo(), 620, 0, new THREE.Color(0xffe6b8)));
-  flare.addElement(new LensflareElement(ring(), 120, 0.3, new THREE.Color(0xffc98a)));
-  flare.addElement(new LensflareElement(ring(), 60, 0.55, new THREE.Color(0x9ec4ff)));
-  flare.addElement(new LensflareElement(ring(), 40, 0.8, new THREE.Color(0xffb066)));
+  flare.addElement(new LensflareElement(halo(), 320, 0, new THREE.Color(0xffe6b8)));
+  flare.addElement(new LensflareElement(ring(), 74, 0.3, new THREE.Color(0xffc98a)));
+  flare.addElement(new LensflareElement(ring(), 40, 0.55, new THREE.Color(0x9ec4ff)));
+  flare.addElement(new LensflareElement(ring(), 26, 0.8, new THREE.Color(0xffb066)));
   flare.position.copy(position);
   return flare;
 }

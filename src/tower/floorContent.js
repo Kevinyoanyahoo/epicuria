@@ -4,6 +4,7 @@ import { box, at, mat, floorTexture, chair, sofa, plant, fountain, counter, book
 import { waxRug, wallArt, waxCushion } from './decor.js';
 import { openPanel, toast } from './game.js';
 import { buildOffice } from './floorOffice.js';
+import { buildTowerFloor } from './floors/index.js';
 
 // Hall, cafétéria, bureaux aménagés et étages encore en chantier.
 export function buildContent(floor, quality) {
@@ -11,6 +12,9 @@ export function buildContent(floor, quality) {
   const colliders = [];
   const interactables = [];
   const kind = floor.kind;
+
+  // Étages 3 à 16 : un décor propre à chaque étage (src/tower/floors).
+  if (floor.id >= 3 && floor.id <= 16) return buildTowerFloor(floor, quality);
 
   // Étages de travail : bureau 3D aux couleurs de l'employeur du joueur.
   if (kind === 'office') return buildOffice(floor, quality);

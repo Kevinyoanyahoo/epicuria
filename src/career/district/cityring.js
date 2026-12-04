@@ -251,7 +251,7 @@ export function buildCityRing({ quality, assets, seed = 17 }) {
     tower.add(body);
     const glassBody = new THREE.Mesh(
       tiledBox(w * 0.82, h * 0.9, d * 0.82, 5),
-      new THREE.MeshStandardMaterial({ color: '#3d5a70', roughness: 0.08, metalness: 0.65, envMapIntensity: 1.9 })
+      new THREE.MeshStandardMaterial({ color: '#3d5a70', roughness: 0.08, metalness: 0.65, envMapIntensity: 1.2 })
     );
     glassBody.position.y = h * 0.52;
     tower.add(glassBody);

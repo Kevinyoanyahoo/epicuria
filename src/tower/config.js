@@ -1,3 +1,5 @@
+import { career } from '../career/state.js';
+
 // Plan de la tour : 22 boutons (RDC, étages 1 à 20, Toit) et paliers de déblocage.
 export const BOSS_LEVEL = 70; // le « Boss de la ville » : résidences, héliport et toit
 
@@ -14,20 +16,20 @@ export const FLOORS = [
   { id: 0, short: 'RDC', label: 'Hall d’accueil', tier: 'accueil', req: 1, kind: 'ground' },
   { id: 1, short: '1', label: 'Open space Juniors', tier: 'juniors', req: 1, kind: 'juniors' },
   { id: 2, short: '2', label: 'Cafétéria & Bibliothèque', tier: 'juniors', req: 2, kind: 'cafeteria' },
-  { id: 3, short: '3', label: 'Bureaux Juniors', tier: 'juniors', req: 4, kind: 'office' },
-  { id: 4, short: '4', label: 'Salle de formation', tier: 'juniors', req: 7, kind: 'office' },
-  { id: 5, short: '5', label: 'Consultants', tier: 'consultants', req: 10, kind: 'office' },
-  { id: 6, short: '6', label: 'Salle projets', tier: 'consultants', req: 12, kind: 'office' },
-  { id: 7, short: '7', label: 'Consultants senior', tier: 'consultants', req: 15, kind: 'office' },
-  { id: 8, short: '8', label: 'Studio données', tier: 'consultants', req: 18, kind: 'office' },
+  { id: 3, short: '3', label: 'Open space Analystes', tier: 'juniors', req: 5, kind: 'office' },
+  { id: 4, short: '4', label: 'Lab IA', tier: 'juniors', req: 7, kind: 'office' },
+  { id: 5, short: '5', label: 'Plateau Consultants', tier: 'consultants', req: 10, kind: 'office' },
+  { id: 6, short: '6', label: 'Salle des appels d’offres', tier: 'consultants', req: 12, kind: 'office' },
+  { id: 7, short: '7', label: 'Salons clients', tier: 'consultants', req: 15, kind: 'office' },
+  { id: 8, short: '8', label: 'Pôle Afrique', tier: 'consultants', req: 17, kind: 'office' },
   { id: 9, short: '9', label: 'Managers', tier: 'managers', req: 20, kind: 'office' },
-  { id: 10, short: '10', label: 'Salle de réunion', tier: 'managers', req: 23, kind: 'office' },
-  { id: 11, short: '11', label: 'Bureaux managers', tier: 'managers', req: 27, kind: 'office' },
-  { id: 12, short: '12', label: 'Observatoire', tier: 'managers', req: 31, kind: 'office' },
-  { id: 13, short: '13', label: 'Direction', tier: 'direction', req: 35, kind: 'office' },
-  { id: 14, short: '14', label: 'Salle du conseil', tier: 'direction', req: 38, kind: 'office' },
-  { id: 15, short: '15', label: 'Bureaux de direction', tier: 'direction', req: 42, kind: 'office' },
-  { id: 16, short: '16', label: 'Salon d’honneur', tier: 'direction', req: 46, kind: 'office' },
+  { id: 10, short: '10', label: 'Direction de projets', tier: 'managers', req: 24, kind: 'office' },
+  { id: 11, short: '11', label: 'Salle de crise', tier: 'managers', req: 28, kind: 'office' },
+  { id: 12, short: '12', label: 'Talents et RH', tier: 'managers', req: 31, kind: 'office' },
+  { id: 13, short: '13', label: 'Directeurs', tier: 'direction', req: 35, kind: 'office' },
+  { id: 14, short: '14', label: 'Finance et Investissements', tier: 'direction', req: 38, kind: 'office' },
+  { id: 15, short: '15', label: 'Partners', tier: 'direction', req: 42, kind: 'office' },
+  { id: 16, short: '16', label: 'Direction générale', tier: 'direction', req: 46, kind: 'office' },
   { id: 17, short: '17', label: 'COMEX', tier: 'sommet', req: 50, kind: 'office' },
   { id: 18, short: '18', label: 'Conseil d’administration', tier: 'sommet', req: 60, kind: 'office' },
   { id: 19, short: '19', label: 'Résidence privée', tier: 'residences', req: BOSS_LEVEL, boss: true, kind: 'construction' },
@@ -51,9 +53,47 @@ export function roomSlug(city, floorId) {
   return `${city}-${f.id === 21 ? 'toit' : f.id}`;
 }
 
+// Palier de l'employeur actuel : les étages ouverts suivent le parcours de carrière.
+export function floorTierIndex(id) {
+  return TIERS.findIndex((t) => t.floors.indexOf(id) >= 0);
+}
+
+export function employerTier() {
+  try {
+    const c = career();
+    if (c && c.employer) {
+      const f = Math.max(1, Math.round(c.floor || 1));
+      const i = floorTierIndex(f);
+      if (i >= 0) return i;
+      if (f > 18) return TIERS.length - 1;
+    }
+  } catch (e) {}
+  return 0;
+}
+
 export function floorUnlocked(floor, lv) {
   if (floor.id === 0) return true;
-  return lv >= floor.req;
+  if (lv < floor.req) return false;
+  const ti = floorTierIndex(floor.id);
+  if (ti < 0) return true;
+  return ti <= employerTier();
+}
+
+export function floorLockReason(floor, lv) {
+  if (lv < floor.req) return `Niveau ${floor.req} requis pour cet étage`;
+  const ti = floorTierIndex(floor.id);
+  if (ti >= 0 && ti > employerTier()) {
+    const t = TIERS[ti];
+    return `${t.label} (${t.range}) : ton employeur actuel n'ouvre pas ces étages`;
+  }
+  return 'Étage verrouillé';
+}
+
+export function floorLockHint(floor, lv) {
+  if (floor.boss) return `Boss niv. ${BOSS_LEVEL}`;
+  if (lv < floor.req) return `niv. ${floor.req}`;
+  const ti = floorTierIndex(floor.id);
+  return ti >= 0 ? TIERS[ti].label : 'verrouillé';
 }
 
 export function isBoss(lv) {

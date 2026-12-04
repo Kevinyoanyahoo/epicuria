@@ -46,7 +46,7 @@ export function windowMaterials() {
   if (!sharedMats) {
     sharedMats = {
       frame: new THREE.MeshStandardMaterial({ color: '#3a342c', roughness: 0.58, metalness: 0.34 }),
-      glass: new THREE.MeshStandardMaterial({ color: '#2c4453', roughness: 0.05, metalness: 0.6, envMapIntensity: 2.1 }),
+      glass: new THREE.MeshStandardMaterial({ color: '#2c4453', roughness: 0.05, metalness: 0.6, envMapIntensity: 1.25 }),
       lit: new THREE.MeshBasicMaterial({ color: '#ffd9a0' }),
     };
   }

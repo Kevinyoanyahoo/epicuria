@@ -99,7 +99,7 @@ function createDistrict(handlers) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.dpr));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.16;
+  renderer.toneMappingExposure = 1.04;
   renderer.shadowMap.enabled = shadows;
   renderer.shadowMap.type = level3d === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 
@@ -231,7 +231,7 @@ function createDistrict(handlers) {
       assets.env.mapping = THREE.EquirectangularReflectionMapping;
       scene.background = assets.env;
       scene.backgroundBlurriness = 0;
-      scene.backgroundIntensity = 1.06;
+      scene.backgroundIntensity = 0.88;
       try {
         const pmrem = new THREE.PMREMGenerator(renderer);
         pmrem.compileEquirectangularShader();
@@ -248,7 +248,7 @@ function createDistrict(handlers) {
       );
       scene.add(skyDome);
     }
-    const sunDisc = glowSprite('#fff0cc', 260, 0.95);
+    const sunDisc = glowSprite('#fff0cc', 130, 0.34);
     sunDisc.position.copy(sunPos);
     scene.add(sunDisc);
 

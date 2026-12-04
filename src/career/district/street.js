@@ -93,8 +93,8 @@ export function buildStreet({ quality, assets, models }) {
       bob: rnd() * 6.28,
     });
   }
-  const paintMat = new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.55, envMapIntensity: 1.5 });
-  const glassCarMat = new THREE.MeshStandardMaterial({ color: '#1b2531', roughness: 0.07, metalness: 0.55, envMapIntensity: 1.9 });
+  const paintMat = new THREE.MeshStandardMaterial({ roughness: 0.34, metalness: 0.5, envMapIntensity: 0.95 });
+  const glassCarMat = new THREE.MeshStandardMaterial({ color: '#1b2531', roughness: 0.09, metalness: 0.5, envMapIntensity: 1.15 });
   const tyreMat = new THREE.MeshStandardMaterial({ color: '#14151a', roughness: 0.95 });
   const rimMat = new THREE.MeshStandardMaterial({ color: '#b9bcc2', roughness: 0.35, metalness: 0.85 });
   const headMat = new THREE.MeshBasicMaterial({ color: '#fff3c4' });
@@ -331,7 +331,7 @@ export function buildStreet({ quality, assets, models }) {
 
   const shimmer = new THREE.Mesh(
     new THREE.PlaneGeometry(150, 280),
-    new THREE.MeshBasicMaterial({ map: glowTexture(), color: '#ffd9a0', transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false })
+    new THREE.MeshBasicMaterial({ map: glowTexture(), color: '#ffd9a0', transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false })
   );
   shimmer.rotation.x = -Math.PI / 2;
   shimmer.position.set(-40, 0.12, -215);
@@ -492,7 +492,7 @@ export function buildStreet({ quality, assets, models }) {
       crown.rotation.z = Math.sin(t * 1.1 + tree.userData.phase) * 0.06;
       crown.rotation.x = Math.cos(t * 0.9 + tree.userData.phase) * 0.04;
     });
-    shimmer.material.opacity = 0.13 + Math.sin(t * 1.7) * 0.05;
+    shimmer.material.opacity = 0.05 + Math.sin(t * 1.7) * 0.025;
   }
 
   return { group, update };

@@ -1,4 +1,4 @@
-import { TIERS, floorById, floorUnlocked, BOSS_LEVEL } from './config.js';
+import { TIERS, floorById, floorUnlocked, floorLockHint } from './config.js';
 import { click } from './sound.js';
 
 // Panneau de l'ascenseur : RDC, étages 1 à 20, Toit, groupés en paliers.
@@ -14,7 +14,7 @@ export function createElevator({ onGo }) {
   function button(floor, lv, current) {
     const unlocked = floorUnlocked(floor, lv);
     const here = floor.id === current;
-    const hint = unlocked ? (here ? 'ici' : floor.label) : floor.boss ? `Boss niv. ${BOSS_LEVEL}` : `niv. ${floor.req}`;
+    const hint = unlocked ? (here ? 'ici' : floor.label) : floorLockHint(floor, lv);
     return `<button class="lift${unlocked ? '' : ' lock'}${here ? ' here' : ''}" data-f="${floor.id}" ${unlocked ? '' : 'aria-disabled="true"'}>
       <b>${floor.short}</b><small>${hint}</small></button>`;
   }

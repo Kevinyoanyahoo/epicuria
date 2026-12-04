@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createAvatar } from './avatar.js';
+import { floorCast } from './floors/plans.js';
 
 // Vie des étages : hôtesse, collègues qui marchent ou travaillent, coach, barista.
 // Ils saluent le joueur quand il s'approche et répondent quand on leur parle.
@@ -65,7 +66,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 
 export function buildNpcs(floor, { shadows = false } = {}) {
   const group = new THREE.Group();
-  const cast = CAST[floor.kind] || CAST.construction;
+  const cast = floorCast(floor.id) || CAST[floor.kind] || CAST.construction;
   const npcs = [];
 
   cast.forEach((def) => {

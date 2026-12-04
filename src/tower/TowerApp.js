@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { detectQuality } from './quality.js';
-import { ROOM, floorById, roomSlug, floorUnlocked } from './config.js';
+import { ROOM, floorById, roomSlug, floorUnlocked, floorLockReason } from './config.js';
 import { createEnvironment, FOG_DAY, FOG_NIGHT } from './environment.js';
 import { buildShell } from './floorShell.js';
 import { buildContent } from './floorContent.js';
@@ -142,6 +142,34 @@ export async function mountTower() {
   hud.root.appendChild(controls.joyEl);
   canvas.tabIndex = 0;
 
+  // Déplacement au clic ou au toucher : un appui bref sur le sol pose une cible.
+  const GROUND = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const pickRay = new THREE.Raycaster();
+  const pickNdc = new THREE.Vector2();
+  const pickHit = new THREE.Vector3();
+  let moveTarget = null;
+  let tap = null;
+  const onTapDown = (e) => {
+    tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
+  };
+  const onTapUp = (e) => {
+    if (!tap || tap.id !== e.pointerId) return;
+    const moved = Math.hypot(e.clientX - tap.x, e.clientY - tap.y);
+    const quick = performance.now() - tap.t < 380;
+    tap = null;
+    if (moved > 8 || !quick || stage.active || sheetOpen()) return;
+    const r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    pickNdc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+    pickNdc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    pickRay.setFromCamera(pickNdc, camera);
+    if (pickRay.ray.intersectPlane(GROUND, pickHit)) {
+      moveTarget = { x: pickHit.x, z: pickHit.z, until: performance.now() + 9000 };
+    }
+  };
+  canvas.addEventListener('pointerdown', onTapDown);
+  canvas.addEventListener('pointerup', onTapUp);
+
   const me = createAvatar({ name: playerName(), level: level(), look: look(), isSelf: true });
   scene.add(me.group);
   if (shadows) me.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -248,7 +276,7 @@ export async function mountTower() {
     if (moving || id === current) return;
     const floor = floorById(id);
     if (!force && !floorUnlocked(floor, level())) {
-      toast(`Niveau ${floor.req} requis pour cet étage`);
+      toast(floorLockReason(floor, level()));
       return;
     }
     moving = true;
@@ -477,6 +505,7 @@ export async function mountTower() {
   function updatePlayer(dt) {
     const m = controls.move;
     if (m.active && !sheetOpen()) {
+      moveTarget = null;
       const st = controls.state;
       const fwdX = -Math.sin(st.yaw);
       const fwdZ = -Math.cos(st.yaw);
@@ -492,6 +521,20 @@ export async function mountTower() {
       player.z += dz * speed * dt;
       player.rot = lerpAngle(player.rot, Math.atan2(dx, dz), 1 - Math.exp(-dt * 12));
       me.update(dt, true, m.run ? 1.5 : 1);
+    } else if (moveTarget && !sheetOpen() && performance.now() < moveTarget.until) {
+      const tx = moveTarget.x - player.x;
+      const tz = moveTarget.z - player.z;
+      const dist = Math.hypot(tx, tz);
+      if (dist < 0.3) {
+        moveTarget = null;
+        me.update(dt, false, 1);
+      } else {
+        const step = Math.min(dist, 4.1 * dt);
+        player.x += (tx / dist) * step;
+        player.z += (tz / dist) * step;
+        player.rot = lerpAngle(player.rot, Math.atan2(tx, tz), 1 - Math.exp(-dt * 12));
+        me.update(dt, true, 1);
+      }
     } else {
       me.update(dt, false, 1);
     }
@@ -632,6 +675,8 @@ export async function mountTower() {
     disposed = true;
     cancelAnimationFrame(raf);
     window.removeEventListener('resize', resize);
+    canvas.removeEventListener('pointerdown', onTapDown);
+    canvas.removeEventListener('pointerup', onTapUp);
     if (document.fullscreenElement) {
       try {
         document.exitFullscreen();
