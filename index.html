@@ -1503,7 +1503,7 @@ function startElite(mid){
  const boss=Object.assign({},E.boss,{x:DOORX+110,face:-1,pose:'idle',t:0});
  G=baseG({mode:'elite',kind:'elite',mid,E,st,npcs,boss,lock:true});G.p.x=260;
  enterGameUI('ÉLITE');$('#obj').textContent=E.title;updateHUD();const ai=!!NET.sample;
- go(()=>{show('#sGame');introCard({k:'Mission élite · boss de fin',title:E.title,ctx:E.ctx,list:['4 décisions stratégiques enchaînées, 5 options chacune, chrono serré',ai?'Boss final : tu réponds avec tes propres mots, Claude juge la qualité de tes arguments':'Boss final : 5 répliques possibles, une seule vraiment solide',`Le boss a ${E.boss.hp} points de conviction`],btn:'Entrer dans l’arène',onGo:()=>{G.started=true;eliteFlow();}});});
+ go(()=>{show('#sGame');introCard({k:'Mission élite · comité de direction',title:E.title,ctx:E.ctx,list:['4 décisions stratégiques enchaînées, 5 options chacune, chrono serré',ai?'Comité final : tu réponds avec tes propres mots, l’IA juge la qualité de tes arguments':'Comité final : 5 répliques possibles, une seule vraiment solide',`Le comité a ${E.boss.hp} points de conviction`],btn:'Entrer en séance',onGo:()=>{G.started=true;eliteFlow();}});});
  initAudio();playMusic(2);
 }
 async function eliteFlow(){
@@ -1625,7 +1625,7 @@ function endLevel0(failed){
  const inf=mInfo(m);let next=null;
  if(!failed&&!offer&&m.kind==='story'&&m.lv<5){const nm=MI('s'+(m.lv+1));if(mAccess(nm))next=nm;}
  const why=G.over?`Ta jauge « ${GLABEL[G.over]} » est tombée à zéro.`:dr==='lost'?`${G.boss.name} n’a pas été convaincu.`:`Jauges : ${avg}/100 · Comité : ${dr==='ko'?'adhésion totale (+12)':dr==='points'?'validé avec réserves (+5)':'—'}`;
- const mid=G.mid;
+ const mid=G.mid;try{if(typeof window.__epAfterMission==='function')window.__epAfterMission({mid,grade:gr.g,score:avg+bonus,failed:!!failed,comp:Object.assign({},G.c)});}catch(e){}
  $('#sEnd').innerHTML=`
   <div class="h2" style="justify-content:center;margin-top:6px">Résultats · ${esc(inf.t)}</div>
   <div class="grade" style="color:${gr.c}">${gr.g}</div><div class="gtitle">${gr.t}</div>

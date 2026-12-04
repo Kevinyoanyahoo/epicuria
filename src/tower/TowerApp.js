@@ -182,6 +182,7 @@ export async function mountTower() {
   const myTag = () => {
     const s = window.S || null;
     if (s && s.visit && (!s.visit.until || s.visit.until > Date.now())) return '🌍';
+    if (window.__epClubTag) return window.__epClubTag;
     return window.__epMeAmb ? '🏅' : '';
   };
   const myLook = () => Object.assign({}, look(), { tag: myTag() });

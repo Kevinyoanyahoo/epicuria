@@ -1,0 +1,77 @@
+{
+  "name": "CabinetMember",
+  "type": "object",
+  "title": "Membre d'un cabinet",
+  "properties": {
+    "cabinetId": {
+      "type": "string"
+    },
+    "cabinetName": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "uid": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "Analyste",
+        "N\u00e9gociateur",
+        "Porte-parole"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple"
+      ],
+      "default": "Analyste"
+    },
+    "score": {
+      "type": "number",
+      "default": 0
+    },
+    "week": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "cabinetId",
+    "uid"
+  ],
+  "rls": {
+    "create": {
+      "data.uid": "{{user.id}}"
+    },
+    "read": {},
+    "update": {
+      "$or": [
+        {
+          "data.uid": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.uid": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

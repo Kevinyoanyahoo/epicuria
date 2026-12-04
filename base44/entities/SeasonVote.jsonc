@@ -1,0 +1,60 @@
+{
+  "name": "SeasonVote",
+  "type": "object",
+  "title": "Vote d'un joueur sur un \u00e9pisode de saison",
+  "properties": {
+    "key": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "employer": {
+      "type": "string"
+    },
+    "uid": {
+      "type": "string"
+    },
+    "choice": {
+      "type": "string"
+    },
+    "week": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "key",
+    "uid",
+    "choice"
+  ],
+  "rls": {
+    "create": {
+      "data.uid": "{{user.id}}"
+    },
+    "read": {},
+    "update": {
+      "$or": [
+        {
+          "data.uid": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.uid": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

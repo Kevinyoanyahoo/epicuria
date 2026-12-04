@@ -1,0 +1,68 @@
+{
+  "name": "Cabinet",
+  "type": "object",
+  "title": "Cabinet entre amis",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "ownerUid": {
+      "type": "string"
+    },
+    "ownerName": {
+      "type": "string"
+    },
+    "tagline": {
+      "type": "string"
+    },
+    "objective": {
+      "type": "number",
+      "default": 1200
+    },
+    "week": {
+      "type": "string"
+    },
+    "open": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "name",
+    "city",
+    "ownerUid"
+  ],
+  "rls": {
+    "create": {
+      "data.ownerUid": "{{user.id}}"
+    },
+    "read": {},
+    "update": {
+      "$or": [
+        {
+          "data.ownerUid": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.ownerUid": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

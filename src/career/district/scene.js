@@ -99,7 +99,8 @@ function lerpAngle(a, b, t) {
 
 function createDistrict(handlers) {
   const quality = detectQuality();
-  const shadows = true;
+  // Ombres coupées sur les profils bas : c'est le premier poste de coût sur téléphone.
+  const shadows = quality.level !== 'low';
   const level3d = quality.level;
   const cityId = city().id;
 
@@ -115,7 +116,7 @@ function createDistrict(handlers) {
     canvas.remove();
     throw e;
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.dpr));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.dpr, 1.6));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;

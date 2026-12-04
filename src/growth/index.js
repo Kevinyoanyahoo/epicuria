@@ -4,6 +4,7 @@ import { installThread } from './thread.js';
 import { shareChallenge, readChallenge, openIncoming } from './challenge.js';
 import { openShare, claim, claimPending, sync, myCode, isAmbassador } from './referral.js';
 import { afterHire } from './guest.js';
+import { installRetention } from './retention.js';
 import { setTrack, setCity, S } from '../career/state.js';
 
 // Adoption d'EpicurIA : invité, défi entre amis, parrainage, confort, accessibilité, fil rouge.
@@ -13,6 +14,7 @@ export function installGrowth() {
   installLight();
   installA11y();
   installThread();
+  installRetention();
 
   function joinTower(trackId) {
     const s = S();
