@@ -54,7 +54,18 @@
       "data.authorUid": "{{user.id}}"
     },
     "read": null,
-    "update": null,
+    "update": {
+      "$or": [
+        {
+          "data.authorUid": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
     "delete": {
       "user_condition": {
         "role": "admin"
