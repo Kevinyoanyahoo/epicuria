@@ -21,13 +21,23 @@ function shade(hex, p) {
   return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
 }
 
+const isHex = (v) => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
+
 export function lookFrom(l) {
   const hx = window.HXLOOK || {};
   const src = l && typeof l === 'object' ? l : {};
   const female = src.gender === 'f';
-  const outfit = pick(hx.OUTFITS, src.outfit, '#2a5bd7');
+  // Les couleurs sont soit un indice de la palette classique, soit une teinte
+  // imposée par un style de tenue (création de personnage).
+  const color = (v, fb) => (isHex(v) ? v : pick(hx.OUTFITS, v, fb));
+  const outfit = color(src.outfit, '#2a5bd7');
   const light = (Array.isArray(hx.OUTFITS) && hx.OUTFITS[7]) || '#e8e2d4';
-  const outfit2 = src.c2 == null ? light : pick(hx.OUTFITS, src.c2, light);
+  const outfit2 = src.c2 == null ? (isHex(src.outfit2) ? src.outfit2 : light) : color(src.c2, light);
+  // Le modèle est un identifiant du pack, ou un ancien indice numérique.
+  const modelId =
+    typeof src.model === 'string' && MODEL_IDS.indexOf(src.model) >= 0
+      ? src.model
+      : MODEL_IDS[Math.max(0, Math.min(MODEL_IDS.length - 1, Math.round(Number(src.model) || 0)))] || MODEL_IDS[0];
   const style = STYLE_KEYS[Math.max(0, Math.min(STYLE_KEYS.length - 1, Math.round(Number(src.hs) || 0)))] || 'short';
   const top = TOP_KEYS[Math.max(0, Math.min(TOP_KEYS.length - 1, Math.round(Number(src.garm) || 0)))] || 'suit';
   const skirt = src.bottom === 'skirt' || DRESSES.indexOf(top) >= 0;
@@ -42,7 +52,7 @@ export function lookFrom(l) {
     pants: skirt ? skin : shade(outfit2, -0.28),
     skirt,
     female,
-    model: MODEL_IDS[Math.max(0, Math.min(MODEL_IDS.length - 1, Math.round(Number(src.model) || 0)))],
+    model: modelId,
     style,
     hairShape: String(src.lh || 'auto'),
     faceSrc: String(src.faceSrc || 'auto'),

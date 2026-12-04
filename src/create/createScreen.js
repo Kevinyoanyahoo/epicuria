@@ -1,5 +1,5 @@
 import { createPreview } from './create3d.js';
-import { preloadCharacters, MODELS, HAIRS, modelsFor } from '../tower/characters/gltf.js';
+import { preloadCharacters, MODELS, HAIRS, modelsFor, stylesFor } from '../tower/characters/gltf.js';
 
 // Écran « Sélection du personnage » : aperçu 3D + options rangées en onglets.
 // Les contrôles du jeu classique sont réutilisés tels quels (mêmes données S.look).
@@ -124,15 +124,12 @@ export function installCreateScreen() {
     return box;
   };
 
-  // Tenue 3D : chaque option est un modèle du pack, filtré par le genre choisi
-  // dans Identité (homme / femme). La section vit dans l'onglet Tenue.
-  const modelSec = sec(
-    'Tenue',
-    picker(
-      'model',
-      MODELS.map((m) => [m.name, m.id])
-    )
-  );
+  // Tenue : chaque style associe un modèle du pack à sa palette. La liste est
+  // propre au genre choisi dans Identité (voir renderStyles).
+  const styleBox = document.createElement('div');
+  styleBox.className = 'chips';
+  styleBox.dataset.key = 'style';
+  const modelSec = sec('Tenue', styleBox);
 
   // Visage : chaque tête du pack a son visage (yeux, sourcils, barbe), choisi
   // indépendamment de la tenue portée par le corps.
@@ -252,6 +249,50 @@ export function installCreateScreen() {
     if (preview) preview.refresh(s.look);
   }
 
+  let lastGender = null;
+
+  function currentStyle(lk, list) {
+    return list.find((st) => st.id === lk.style) || list.find((st) => st.model === lk.model) || list[0];
+  }
+
+  // Liste des tenues du genre courant : modèles et palettes propres à chaque sexe.
+  function renderStyles() {
+    const s = readS();
+    const lk = (s && s.look) || {};
+    const list = stylesFor(lk.gender === 'f');
+    styleBox.innerHTML = '';
+    list.forEach((st) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'crOpt';
+      b.dataset.v = st.id;
+      b.textContent = st.name;
+      b.onclick = () => applyStyle(st);
+      styleBox.appendChild(b);
+    });
+    const cur = currentStyle(lk, list);
+    if (cur) {
+      styleBox.querySelectorAll('[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === cur.id));
+    }
+  }
+
+  function applyStyle(st) {
+    const s = readS();
+    if (!s || !s.look) return;
+    s.look.style = st.id;
+    s.look.model = st.model;
+    s.look.outfit = st.outfit;
+    s.look.outfit2 = st.outfit2;
+    s.look.c2 = null;
+    try {
+      if (typeof window.save === 'function') window.save();
+      if (window.SFX && window.SFX.blip) window.SFX.blip(620);
+    } catch (e) {}
+    if (typeof window.refreshPrev === 'function') window.refreshPrev();
+    sync();
+    if (preview) preview.refresh(s.look);
+  }
+
   function sync() {
     const s = readS();
     if (!s || !s.look) return;
@@ -271,6 +312,11 @@ export function installCreateScreen() {
       const legacy = MODELS[Math.round(Number(lk.model) || 0)];
       lk.model = (legacy && own.indexOf(legacy) >= 0 ? legacy : own[0]).id;
     }
+    // La liste des tenues suit le genre : on la reconstruit quand il change.
+    if (lastGender !== lk.gender || !styleBox.children.length) {
+      lastGender = lk.gender;
+      renderStyles();
+    }
     pages.forEach((p) => {
       p.querySelectorAll('[data-key]').forEach((box) => {
         const key = box.dataset.key;
@@ -278,14 +324,6 @@ export function installCreateScreen() {
           const list = Array.isArray(lk.accs) ? lk.accs : lk.acc && lk.acc !== 'none' ? [lk.acc] : [];
           box.querySelectorAll('[data-acc]').forEach((b) => b.classList.toggle('on', list.indexOf(b.dataset.acc) >= 0));
           return;
-        }
-        // Les modèles affichés suivent le genre choisi.
-        if (key === 'model') {
-          const pool = modelsFor(!man);
-          box.querySelectorAll('[data-v]').forEach((b) => {
-            const m = MODELS.find((x) => x.id === b.dataset.v);
-            b.style.display = m && pool.indexOf(m) >= 0 ? '' : 'none';
-          });
         }
         // Les coupes proposées viennent du pack du genre choisi.
         if (key === 'lh') {

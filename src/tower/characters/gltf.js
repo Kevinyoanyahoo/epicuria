@@ -24,6 +24,33 @@ export const MODELS = [
 
 export const MODEL_IDS = MODELS.map((m) => m.id);
 
+// Styles de tenue proposés à la création : un modèle du pack + sa palette.
+// Chaque genre a ses propres styles, pour des silhouettes vraiment différentes.
+export const STYLES = [
+  // Hommes
+  { id: 'costume-nuit', name: 'Costume nuit', model: 'suit', outfit: '#1f2a44', outfit2: '#efe7d6', male: true },
+  { id: 'costume-cintre', name: 'Costume cintré', model: 'suit1', outfit: '#22232b', outfit2: '#f2efe6', male: true },
+  { id: 'smoking', name: 'Smoking de gala', model: 'formal', outfit: '#15131f', outfit2: '#e9c37a', male: true },
+  { id: 'chemise', name: 'Chemise d’affaires', model: 'casual2', outfit: '#dfe4ee', outfit2: '#2a5bd7', male: true },
+  { id: 'sweat', name: 'Sweat créatif', model: 'hoodie', outfit: '#4a3d7a', outfit2: '#e9c37a', male: true },
+  { id: 'decontracte', name: 'Décontracté', model: 'casual', outfit: '#f2efe6', outfit2: '#c96a3c', male: true },
+  { id: 'terrain', name: 'Combinaison terrain', model: 'worker', outfit: '#d8a63a', outfit2: '#3a4152', male: true },
+  { id: 'chantier', name: 'Tenue de chantier', model: 'worker1', outfit: '#e0901f', outfit2: '#2f6f5e', male: true },
+  // Femmes
+  { id: 'robe-soiree', name: 'Robe de soirée', model: 'fdress', outfit: '#5a2a4a', outfit2: '#e9c37a', female: true },
+  { id: 'robe-claire', name: 'Robe claire', model: 'fdress', outfit: '#efe7d6', outfit2: '#b85c7a', female: true },
+  { id: 'debardeur-pro', name: 'Débardeur pro', model: 'ftank', outfit: '#2a5bd7', outfit2: '#2a3046', female: true },
+  { id: 'debardeur-sable', name: 'Débardeur sable', model: 'ftank', outfit: '#d8c3a5', outfit2: '#4a3f35', female: true },
+  { id: 'casual-ville', name: 'Casual ville', model: 'fcasual', outfit: '#8fa06a', outfit2: '#2f3b45', female: true },
+  { id: 'casual-urbain', name: 'Casual urbain', model: 'fcasual', outfit: '#3a3a4a', outfit2: '#d95f7a', female: true },
+  { id: 'blazer', name: 'Blazer structuré', model: 'falt', outfit: '#262233', outfit2: '#efe7d6', female: true },
+  { id: 'veste-coloree', name: 'Veste colorée', model: 'falt', outfit: '#a8452f', outfit2: '#f0d9a8', female: true },
+];
+
+export function stylesFor(female) {
+  return STYLES.filter((s) => (female ? s.female : s.male));
+}
+
 // Modèles disponibles pour un genre. Tant que le pack féminin n'est pas fourni,
 // les modèles du pack servent aussi aux femmes ; dès qu'un modèle porte
 // `female: true`, il prend le relais pour elles.

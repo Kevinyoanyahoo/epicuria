@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createAvatar } from '../../tower/avatar.js';
+import { lookFrom } from '../../tower/stage/look.js';
 import { createControls } from '../../tower/controls.js';
 import { detectQuality } from '../../tower/quality.js';
 import { loadAssets, surface, loadModel } from '../../tower/assets.js';
@@ -154,7 +155,7 @@ function createDistrict(handlers) {
   /* ---------- joueur et commandes ---------- */
   const player = { x: 0, z: 12, rot: Math.PI };
   const glbAtStart = charactersReady();
-  let me = createAvatar({ name: playerName(), level: level(), look: look(), isSelf: true });
+  let me = createAvatar({ name: playerName(), level: level(), look: lookFrom(look()), isSelf: true });
   me.group.position.set(player.x, 0, player.z);
   me.group.rotation.y = player.rot;
   scene.add(me.group);
@@ -168,6 +169,7 @@ function createDistrict(handlers) {
   const controls = createControls(canvas, {
     minDist: 2.4,
     maxDist: 8,
+    joyBottom: 148,
     onInteract: () => {
       const near = nearestSpot();
       if (near) fire(near);
@@ -647,7 +649,7 @@ function createDistrict(handlers) {
         const rot = me.group.rotation.y;
         scene.remove(me.group);
         me.dispose();
-        me = createAvatar({ name: playerName(), level: level(), look: look(), isSelf: true });
+        me = createAvatar({ name: playerName(), level: level(), look: lookFrom(look()), isSelf: true });
         me.group.position.set(px, 0, pz);
         me.group.rotation.y = rot;
         me.group.traverse((o) => {

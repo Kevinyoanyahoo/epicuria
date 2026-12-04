@@ -32,8 +32,6 @@ const CSS = `
 #twDoors i{flex:1;background:linear-gradient(180deg,#241a35,#120c1c 55%,#241a35);box-shadow:inset 0 0 80px #000;transform:translateX(-101%);transition:transform .42s cubic-bezier(.4,0,.2,1)}
 #twDoors i:last-child{transform:translateX(101%)}
 #twDoors.closed i{transform:none}
-#twJoy{position:fixed;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;border:1px solid rgba(233,195,122,.45);background:rgba(20,15,31,.3);display:none;z-index:18;pointer-events:none}
-#twJoyKnob{position:absolute;left:50%;top:50%;width:42px;height:42px;border-radius:50%;background:rgba(233,195,122,.8);transform:translate(-50%,-50%)}
 #twLift{position:fixed;inset:0;z-index:17;display:none;align-items:center;justify-content:center;background:rgba(8,5,15,.6);padding:16px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-family:var(--ep-font,'Outfit',sans-serif)}
 #twLift.on{display:flex}
 .liftbox{width:min(600px,96vw);max-height:88vh;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(31,24,45,.97),rgba(17,12,27,.99));border:1px solid rgba(233,195,122,.22);border-radius:20px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:twFade2 .2s ease}

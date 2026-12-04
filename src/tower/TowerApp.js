@@ -19,6 +19,7 @@ import { createStage } from './stage/stage.js';
 import { preloadCharacters, MODEL_IDS, modelsFor } from './characters/gltf.js';
 import { createRenderer, guardContext, showFatal } from './gpu.js';
 import { openCity } from '../career/cityFeed.js';
+import { lookFrom } from './stage/look.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const hexColor = (v, d) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d);
@@ -205,7 +206,7 @@ export async function mountTower() {
 
   // Seuls les modèles utiles au premier écran sont attendus, le reste du pack
   // arrive en arrière-plan : moins de mémoire au lancement sur téléphone.
-  const startLook = safeLook(look());
+  const startLook = safeLook(lookFrom(look()));
   const ownPool = modelsFor(!!startLook.female);
   const otherPool = modelsFor(!startLook.female);
   await preloadCharacters([startLook.model, ownPool[0] && ownPool[0].id, otherPool[0] && otherPool[0].id].filter(Boolean));
@@ -216,7 +217,7 @@ export async function mountTower() {
     if (window.__epClubTag) return window.__epClubTag;
     return window.__epMeAmb ? '🏅' : '';
   };
-  const myLook = () => Object.assign({}, look(), { tag: myTag() });
+  const myLook = () => Object.assign({}, lookFrom(look()), { tag: myTag() });
   let me = createAvatar({ name: playerName(), level: level(), look: myLook(), isSelf: true });
   scene.add(me.group);
   if (shadows) me.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -395,7 +396,7 @@ export async function mountTower() {
       if (pr.rm !== currentRoom || !pr.nm || typeof pr.tx !== 'number' || typeof pr.tz !== 'number') return;
       let e = peers.get(p.peer);
       if (!e) {
-        const peerLook = safeLook(pr.lk);
+        const peerLook = safeLook(lookFrom(pr.lk));
         peerLook.tag = String(pr.tag || '').slice(0, 2);
         const av = createAvatar({ name: String(pr.nm).slice(0, 14), level: Math.max(1, Math.round(pr.lv || 1)), look: peerLook, isSelf: false });
         av.group.position.set(pr.tx, 0, pr.tz);
@@ -444,7 +445,7 @@ export async function mountTower() {
       rm: currentRoom,
       nm: playerName(),
       lv: level(),
-      lk: look(),
+      lk: lookFrom(look()),
       uid,
       tag: myTag(),
       x: player.x,

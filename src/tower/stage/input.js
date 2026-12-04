@@ -29,6 +29,8 @@ export function createStageInput({ onInteract } = {}) {
   joy.innerHTML = '<i></i>';
   document.body.appendChild(joy);
   const knob = joy.firstElementChild;
+  // Sur téléphone la base reste affichée au même endroit, elle ne suit pas le doigt.
+  if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) joy.classList.add('on');
 
   // Cadrage large : on voit le personnage, ses interlocuteurs et la salle entière.
   const state = { yaw: 0, pitch: 0.2, dist: 9.4, joy: { x: 0, y: 0 }, run: false };
@@ -77,11 +79,10 @@ export function createStageInput({ onInteract } = {}) {
       const left = e.clientX < window.innerWidth * 0.44;
       if (left) {
         joyId = e.pointerId;
-        joyOrigin = { x: e.clientX, y: e.clientY };
-        joy.style.left = e.clientX - 62 + 'px';
-        joy.style.top = e.clientY - 62 + 'px';
-        joy.style.bottom = 'auto';
         joy.classList.add('on');
+        // Origine = centre de la base fixe, jamais le point de contact.
+        const r = joy.getBoundingClientRect();
+        joyOrigin = r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: e.clientX, y: e.clientY };
         return;
       }
     }
@@ -127,10 +128,6 @@ export function createStageInput({ onInteract } = {}) {
       joyOrigin = null;
       state.joy.x = 0;
       state.joy.y = 0;
-      joy.classList.remove('on');
-      joy.style.left = '18px';
-      joy.style.top = 'auto';
-      joy.style.bottom = 'calc(22px + env(safe-area-inset-bottom))';
       knob.style.transform = 'translate(-50%,-50%)';
     }
     look.delete(e.pointerId);

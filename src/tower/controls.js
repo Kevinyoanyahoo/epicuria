@@ -6,7 +6,17 @@ const KEY_MAP = {
   KeyD: 'r', ArrowRight: 'r',
 };
 
-export function createControls(canvas, { onInteract, onElevator, minDist = 4.5, maxDist = 15 } = {}) {
+// Joystick virtuel : base fixe en bas à gauche, sur téléphone.
+const CSS = `
+#twJoy{position:fixed;left:16px;bottom:calc(116px + env(safe-area-inset-bottom));width:112px;height:112px;margin:0;
+  border-radius:50%;background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.10),rgba(12,8,20,.42));
+  border:1px solid rgba(233,195,122,.34);z-index:26;display:none;touch-action:none;pointer-events:none;backdrop-filter:blur(4px)}
+#twJoy.on{display:block}
+#twJoyKnob{position:absolute;left:50%;top:50%;width:50px;height:50px;border-radius:50%;transform:translate(-50%,-50%);
+  background:linear-gradient(180deg,#f9e6ba,#d8ab63);box-shadow:0 4px 14px rgba(0,0,0,.45);border:1px solid rgba(0,0,0,.25)}
+`;
+
+export function createControls(canvas, { onInteract, onElevator, minDist = 4.5, maxDist = 15, joyBottom = 116 } = {}) {
   const keys = new Set();
   const state = { yaw: 0, pitch: 0.24, dist: 8.8, topdown: false, run: false, joy: { x: 0, y: 0 } };
   const pointers = new Map();
@@ -15,11 +25,21 @@ export function createControls(canvas, { onInteract, onElevator, minDist = 4.5, 
   let joyEl = null;
   let joyKnob = null;
 
+  if (!document.getElementById('twJoyCss')) {
+    const st = document.createElement('style');
+    st.id = 'twJoyCss';
+    st.textContent = CSS;
+    document.head.appendChild(st);
+  }
   const joy = document.createElement('div');
   joy.id = 'twJoy';
   joy.innerHTML = '<div id="twJoyKnob"></div>';
   joyEl = joy;
   joyKnob = joy.firstElementChild;
+  joy.style.bottom = `calc(${joyBottom}px + env(safe-area-inset-bottom))`;
+  let joyOrigin = null;
+  // Sur téléphone la base reste affichée au même endroit, elle ne suit pas le doigt.
+  if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) joy.classList.add('on');
 
   const isTyping = (el) => el && ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName);
 
@@ -55,9 +75,9 @@ export function createControls(canvas, { onInteract, onElevator, minDist = 4.5, 
     pointers.set(mode === 'joy' ? 'joy' : e.pointerId, { id: e.pointerId, x: e.clientX, y: e.clientY, mode });
     if (e.pointerType === 'touch') touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (mode === 'joy') {
-      joy.style.display = 'block';
-      joy.style.left = e.clientX + 'px';
-      joy.style.top = e.clientY + 'px';
+      joy.classList.add('on');
+      const r = joy.getBoundingClientRect();
+      joyOrigin = r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: e.clientX, y: e.clientY };
       joyKnob.style.transform = 'translate(-50%,-50%)';
     }
     try {
@@ -79,9 +99,9 @@ export function createControls(canvas, { onInteract, onElevator, minDist = 4.5, 
     }
     const p = pointers.get(e.pointerId) || pointers.get('joy');
     if (!p) return;
-    if (p.mode === 'joy' && p.id === e.pointerId) {
-      const dx = e.clientX - p.x;
-      const dy = e.clientY - p.y;
+    if (p.mode === 'joy' && p.id === e.pointerId && joyOrigin) {
+      const dx = e.clientX - joyOrigin.x;
+      const dy = e.clientY - joyOrigin.y;
       const len = Math.hypot(dx, dy) || 1;
       const cap = Math.min(len, 52);
       state.joy.x = (dx / len) * (cap / 52);
@@ -107,7 +127,8 @@ export function createControls(canvas, { onInteract, onElevator, minDist = 4.5, 
     if (p.mode === 'joy') {
       state.joy.x = 0;
       state.joy.y = 0;
-      joy.style.display = 'none';
+      joyKnob.style.transform = 'translate(-50%,-50%)';
+      joyOrigin = null;
       pointers.delete('joy');
     }
     pointers.delete(e.pointerId);
