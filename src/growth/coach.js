@@ -47,12 +47,47 @@ function localText(payload) {
   };
 }
 
+// Le débrief ne s'ouvre jamais par-dessus l'écran de résultats : il attend le
+// retour au bureau, sinon il recouvre le bouton « Retour à l'Office ».
+let pending = null;
+
+function resultsOpen() {
+  const el = document.getElementById('sEnd');
+  return !!(el && el.classList.contains('on'));
+}
+
+export function flushDebrief() {
+  const st = pending;
+  pending = null;
+  if (st) openDebrief(st);
+}
+
+export function installCoachHook() {
+  if (window.__epCoachHook) return;
+  window.__epCoachHook = true;
+  // L'écran de résultats passe au-dessus des panneaux : ses boutons restent cliquables.
+  const style = document.createElement('style');
+  style.id = 'epCoachCss';
+  style.textContent = '#sEnd{position:relative;z-index:34}';
+  document.head.appendChild(style);
+  const fn = window.startPlaza;
+  if (typeof fn !== 'function' || fn.__epCoach) return;
+  const wrapped = function (...args) {
+    const out = fn.apply(this, args);
+    setTimeout(flushDebrief, 900);
+    return out;
+  };
+  wrapped.__epCoach = true;
+  window.startPlaza = wrapped;
+}
+
 export function debrief(payload) {
   if (!payload) return;
   const d = localText(payload);
   const st = { mid: payload.mid, grade: payload.grade, score: payload.score, best: d.best, worst: d.worst, text: d.text, train: d.train, at: Date.now() };
   setG({ debrief: st });
-  openDebrief(st);
+  if (resultsOpen()) pending = st;
+  else openDebrief(st);
   // Le texte est ensuite enrichi par l'IA, sans bloquer le joueur.
   const b = api();
   if (b && b.functions && b.functions.invoke) {
