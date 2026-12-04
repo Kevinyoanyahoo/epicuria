@@ -15,6 +15,11 @@ export const MODELS = [
   { id: 'formal', name: 'Gala', url: '/assets/characters/Formal.gltf', hair: 'Red' },
   { id: 'casual', name: 'Décontracté', url: '/assets/characters/Casual.gltf', hair: 'Hair_Blond' },
   { id: 'worker1', name: 'Chantier', url: '/assets/characters/Worker1.gltf', hair: 'DarkBrown' },
+  // Pack « Ultimate Modular Women » (FBX convertis en GLB), mêmes animations.
+  { id: 'fdress', name: 'Robe', url: '/assets/characters/Female_Dress.glb', female: true },
+  { id: 'ftank', name: 'Débardeur', url: '/assets/characters/Female_TankTop.glb', female: true },
+  { id: 'fcasual', name: 'Décontractée', url: '/assets/characters/Female_Casual.glb', female: true },
+  { id: 'falt', name: 'Veste', url: '/assets/characters/Female_Alternative.glb', female: true },
 ];
 
 export const MODEL_IDS = MODELS.map((m) => m.id);
@@ -44,6 +49,10 @@ const HAIR_MATS = {
   formal: ['Red'],
   casual: ['Hair_Brown', 'Hair_Blond'],
   worker1: ['DarkBrown', 'Worker_Yellow'],
+  fdress: ['Hair', 'HairBase'],
+  ftank: ['Hair', 'HairBase'],
+  fcasual: ['Hair', 'HairBase'],
+  falt: ['Hair', 'HairBase'],
 };
 
 // Coupes : chacune emprunte les cheveux d'une tête du pack.
@@ -58,6 +67,10 @@ export const HAIRS = [
   { id: 'court2', name: 'Coupe courte', from: 'worker1', mats: ['DarkBrown'] },
   { id: 'casque', name: 'Casque de chantier', from: 'worker' },
   { id: 'casquette', name: 'Casquette', from: 'worker1', mats: ['Worker_Yellow'] },
+  { id: 'fa', name: 'Coupe A', from: 'fdress' },
+  { id: 'fb', name: 'Coupe B', from: 'ftank' },
+  { id: 'fc', name: 'Coupe C', from: 'fcasual' },
+  { id: 'fd', name: 'Coupe D', from: 'falt' },
   { id: 'ras', name: 'Rasé' },
 ];
 const HEIGHT = 1.78;
@@ -72,18 +85,22 @@ const ROLES = {
   formal: { skin: ['Skin'], hair: ['Brown'], main: ['LimeGreen'], accent: ['Gold'], light: ['Gold'] },
   casual: { skin: ['Skin'], hair: ['Hair_Blond', 'Hair_Brown', 'Brown'], main: ['White'], accent: ['Orange'], light: ['Grey'] },
   worker1: { skin: ['Skin'], hair: ['DarkBrown', 'Brown', 'Brown_02', 'Brown2'], main: ['Worker_Yellow'], accent: ['Worker_Vest'], light: ['White'] },
+  fdress: { skin: ['Skin'], hair: ['Hair', 'HairBase'], main: ['Dress'], accent: ['Shoes'], light: [] },
+  ftank: { skin: ['Skin'], hair: ['Hair', 'HairBase'], main: ['Shirt'], accent: ['Pants'], light: ['Socks'] },
+  fcasual: { skin: ['Skin'], hair: ['Hair', 'HairBase'], main: ['Shirt'], accent: ['Pants'], light: ['Socks'] },
+  falt: { skin: ['Skin'], hair: ['Hair', 'HairBase', 'Eyebrows'], main: ['Shirt', 'Jacket'], accent: ['Pants'], light: ['LightJacket', 'Socks'] },
 };
 
 // Animations du pack, renommées comme les attend l'avatar.
 const CLIPS = {
-  idle: ['Idle_Neutral', 'Idle'],
-  walk: ['Walk'],
-  run: ['Run'],
-  talk: ['Interact'],
-  wave: ['Wave'],
-  nod: ['Interact'],
-  disagree: ['Interact'],
-  watch: ['Interact'],
+  idle: ['Idle_Neutral', 'Idle', /_idle$/i, /_standing$/i],
+  walk: ['Walk', /_walk$/i],
+  run: ['Run', /_run$/i],
+  talk: ['Interact', /_clapping$/i, /_idle$/i],
+  wave: ['Wave', /_clapping$/i],
+  nod: ['Interact', /_idle$/i],
+  disagree: ['Interact', /_standing$/i],
+  watch: ['Interact', /_idle$/i],
 };
 
 // Accessoires modulaires posés sur les os du modèle (repère du modèle : +Z devant).
@@ -92,12 +109,12 @@ const CLIPS = {
 const ACC = {
   glasses: { bone: 'Head', at: [0, 1.695, 0.175], mat: 'dark', boxes: [[0.05, 0.028, 0.008, -0.037, 0, 0], [0.05, 0.028, 0.008, 0.037, 0, 0], [0.03, 0.006, 0.006, 0, 0.004, 0]] },
   earrings: { bone: 'Head', at: [0, 1.66, 0], mat: 'gold', boxes: [[0.012, 0.022, 0.012, -0.088, 0, 0], [0.012, 0.022, 0.012, 0.088, 0, 0]] },
-  tie: { bone: 'Chest', at: [0, 1.44, 0.18], mat: 'dark', boxes: [[0.042, 0.18, 0.012, 0, -0.09, 0], [0.03, 0.03, 0.016, 0, 0.015, 0]] },
-  bowtie: { bone: 'Chest', at: [0, 1.47, 0.18], mat: 'dark', boxes: [[0.05, 0.03, 0.014, -0.028, 0, 0], [0.05, 0.03, 0.014, 0.028, 0, 0], [0.016, 0.016, 0.018, 0, 0, 0]] },
+  tie: { bone: ['Chest', 'Torso'], at: [0, 1.44, 0.18], mat: 'dark', boxes: [[0.042, 0.18, 0.012, 0, -0.09, 0], [0.03, 0.03, 0.016, 0, 0.015, 0]] },
+  bowtie: { bone: ['Chest', 'Torso'], at: [0, 1.47, 0.18], mat: 'dark', boxes: [[0.05, 0.03, 0.014, -0.028, 0, 0], [0.05, 0.03, 0.014, 0.028, 0, 0], [0.016, 0.016, 0.018, 0, 0, 0]] },
   scarf: { bone: 'Neck', at: [0, 1.47, 0], mat: 'cloth', boxes: [[0.15, 0.055, 0.15, 0, 0, 0]] },
-  watch: { bone: 'WristL', at: null, mat: 'gold', boxes: [[0.055, 0.022, 0.055, 0, 0, 0]] },
+  watch: { bone: ['WristL', 'PalmL'], at: null, mat: 'gold', boxes: [[0.055, 0.022, 0.055, 0, 0, 0]] },
   necklace: { bone: 'Neck', at: [0, 1.45, 0.17], mat: 'gold', boxes: [[0.09, 0.006, 0.006, 0, 0, 0], [0.022, 0.022, 0.012, 0, -0.02, 0]] },
-  jewel: { bone: 'Chest', at: [0, 1.43, 0.18], mat: 'gold', boxes: [[0.07, 0.008, 0.008, 0, 0, 0], [0.026, 0.026, 0.014, 0, -0.022, 0]] },
+  jewel: { bone: ['Chest', 'Torso'], at: [0, 1.43, 0.18], mat: 'gold', boxes: [[0.07, 0.008, 0.008, 0, 0, 0], [0.026, 0.026, 0.014, 0, -0.022, 0]] },
   bag: { bone: 'Hips', at: [0.19, 0.8, 0.02], mat: 'dark', boxes: [[0.13, 0.16, 0.06, 0, -0.06, 0]] },
 };
 
@@ -113,28 +130,42 @@ function prepare(id, gltf) {
   const s = size.y > 0.2 ? HEIGHT / size.y : 1;
   root.scale.setScalar(s);
   root.position.y = -box.min.y * s;
-  // Tête du modèle : source des visages et des coupes de cheveux.
+  // Tête (modèles masculins) et chevelure séparée (modèles féminins).
   let head = null;
+  let hairMesh = null;
   root.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = true;
     o.receiveShadow = true;
     o.frustumCulled = false;
     if (!head && /head/i.test(o.name || '')) head = o;
+    if (!hairMesh && /^hair$/i.test(o.name || '')) hairMesh = o;
   });
   const byName = {};
   (gltf.animations || []).forEach((a) => {
     byName[a.name] = a;
   });
+  const pickClip = (wanted) => {
+    for (let i = 0; i < wanted.length; i++) {
+      const w = wanted[i];
+      if (typeof w === 'string') {
+        if (byName[w]) return byName[w];
+      } else {
+        const key = Object.keys(byName).find((n) => w.test(n));
+        if (key) return byName[key];
+      }
+    }
+    return null;
+  };
   const clips = [];
   Object.keys(CLIPS).forEach((name) => {
-    const src = CLIPS[name].map((n) => byName[n]).find(Boolean);
+    const src = pickClip(CLIPS[name]);
     if (!src) return;
     const c = src.clone();
     c.name = name;
     clips.push(c);
   });
-  bases.set(id, { id, root, clips, head, hairMats: HAIR_MATS[id] || [] });
+  bases.set(id, { id, root, clips, head, hairMesh, scale: s, hairMats: HAIR_MATS[id] || [] });
 }
 
 export function preloadCharacters() {
@@ -246,10 +277,12 @@ export function instantiateGltf(look) {
   const extraMats = [];
 
   // --- tête : le visage et la coupe se choisissent séparément du corps ---
-  const faceId = look.faceSrc && bases.get(look.faceSrc) ? look.faceSrc : base.id;
+  const poolIds = pool.map((m) => m.id);
+  const faceId = look.faceSrc && poolIds.indexOf(look.faceSrc) >= 0 ? look.faceSrc : base.id;
   const cut = HAIRS.find((h) => h.id === look.hairShape) || HAIRS[0];
-  const cutBase = cut.from ? bases.get(cut.from) : null;
+  const cutBase = cut.from && poolIds.indexOf(cut.from) >= 0 ? bases.get(cut.from) : null;
   const ownHead = meshes.find((m) => /head/i.test(m.name || '')) || null;
+  const ownHair = meshes.find((m) => /^hair$/i.test(m.name || '')) || null;
 
   // Clone d'une tête du pack : soit le visage (cheveux masqués), soit la coupe
   // seule (tout le reste masqué). Le squelette est commun à tous les modèles.
@@ -286,7 +319,28 @@ export function instantiateGltf(look) {
     return mesh;
   }
 
-  const customHair = !!cut.from;
+  // Chevelure d'un modèle féminin greffée sur un autre (maillage à part).
+  function hairClone(src, dst) {
+    if (!src || !dst) return null;
+    const list = Array.isArray(src.material) ? src.material : [src.material];
+    const cloned = list.map((m) => {
+      const c = m.clone();
+      if (c.color) c.color.copy(hair);
+      c.roughness = Math.min(1, (c.roughness == null ? 0.75 : c.roughness) + 0.1);
+      extraMats.push(c);
+      return c;
+    });
+    const mesh = new THREE.SkinnedMesh(src.geometry, cloned);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    mesh.userData.sharedGeo = true;
+    mesh.bind(dst.skeleton, src.bindMatrix.clone());
+    dst.parent.add(mesh);
+    return mesh;
+  }
+
+  const customHair = !!cutBase;
   if (ownHead && (faceId !== base.id || customHair)) {
     ownHead.visible = false;
     const face = headClone(bases.get(faceId) || base, false);
@@ -294,6 +348,16 @@ export function instantiateGltf(look) {
     if (look.hairShape !== 'ras') {
       const h = headClone(customHair ? cutBase : base, true, customHair && cut.mats ? cut.mats : null);
       if (h) extra.push(h);
+    }
+  } else if (ownHair) {
+    // Modèles féminins : la chevelure est un maillage séparé.
+    if (look.hairShape === 'ras') ownHair.visible = false;
+    else if (customHair && cutBase.hairMesh) {
+      const h = hairClone(cutBase.hairMesh, ownHair);
+      if (h) {
+        ownHair.visible = false;
+        extra.push(h);
+      }
     }
   }
 
@@ -315,10 +379,12 @@ export function instantiateGltf(look) {
   });
 
   const tmp = new THREE.Vector3();
+  // Points d'ancrage exprimés en mètres : ramenés dans l'unité locale du modèle.
+  const unit = 1 / (base.scale || 1);
   function updateAccessories() {
     for (let i = 0; i < tracked.length; i++) {
       const it = tracked[i];
-      const b = bones[it.bone] || bones[String(it.bone).replace(/[.:/[\]\s]/g, '')];
+      const b = [].concat(it.bone).map((n) => bones[n] || bones[String(n).replace(/[.:/[\]\s]/g, '')]).find(Boolean);
       if (!b) {
         it.obj.visible = false;
         continue;
@@ -327,7 +393,9 @@ export function instantiateGltf(look) {
       b.getWorldPosition(tmp);
       model.worldToLocal(tmp);
       // Décalage calculé une fois : l'accessoire vise le point mesuré puis suit l'os.
-      if (!it.delta) it.delta = it.at ? [it.at[0] - tmp.x, it.at[1] - tmp.y, it.at[2] - tmp.z] : [0, 0, 0];
+      if (!it.delta) {
+        it.delta = it.at ? [it.at[0] * unit - tmp.x, it.at[1] * unit - tmp.y, it.at[2] * unit - tmp.z] : [0, 0, 0];
+      }
       it.obj.position.set(tmp.x + it.delta[0], tmp.y + it.delta[1], tmp.z + it.delta[2]);
     }
   }

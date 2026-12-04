@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { instantiate } from './characters/model.js';
 import { ONESHOT } from './characters/anim.js';
-import { MODEL_IDS } from './characters/gltf.js';
+import { MODEL_IDS, modelsFor } from './characters/gltf.js';
 import { canvas2d, toTexture, bubbleTexture } from './textures.js';
 import { S } from '../career/state.js';
 
@@ -20,8 +20,11 @@ function withDefaults(name, look) {
   h = Math.abs(h);
   if (!out.style) out.style = STYLES[h % STYLES.length];
   if (!out.top) out.top = out.female ? 'blouse' : 'suit';
-  // Modèle GLB : celui du joueur, sinon stable pour chaque PNJ.
-  if (!out.model) out.model = MODEL_IDS[h % MODEL_IDS.length];
+  // Modèle GLB : celui du joueur, sinon stable pour chaque PNJ, dans son pack.
+  if (!out.model) {
+    const pool = modelsFor(!!out.female);
+    out.model = pool.length ? pool[h % pool.length].id : MODEL_IDS[0];
+  }
   return out;
 }
 

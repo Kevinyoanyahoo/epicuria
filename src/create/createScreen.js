@@ -254,7 +254,8 @@ export function installCreateScreen() {
     const man = lk.gender !== 'f';
     modelSec.style.display = modelsFor(!man).length ? 'flex' : 'none';
     hairSec.style.display = modelsFor(!man).length ? 'flex' : 'none';
-    faceSec.style.display = modelsFor(!man).length ? 'flex' : 'none';
+    // Les visages greffés n'existent que sur les modèles masculins.
+    faceSec.style.display = man && modelsFor(!man).length ? 'flex' : 'none';
     if (hsSec) hsSec.style.display = 'none';
     if (!lk.lh) lk.lh = 'auto';
     if (!lk.faceSrc) lk.faceSrc = 'auto';
@@ -272,6 +273,14 @@ export function installCreateScreen() {
           box.querySelectorAll('[data-v]').forEach((b) => {
             const m = MODELS[+b.dataset.v];
             b.style.display = m && pool.indexOf(m) >= 0 ? '' : 'none';
+          });
+        }
+        // Les coupes proposées viennent du pack du genre choisi.
+        if (key === 'lh') {
+          const ids = modelsFor(!man).map((m) => m.id);
+          box.querySelectorAll('[data-v]').forEach((b) => {
+            const h = HAIRS.find((x) => x.id === b.dataset.v);
+            b.style.display = !h || !h.from || ids.indexOf(h.from) >= 0 ? '' : 'none';
           });
         }
         // Les visages affichés suivent aussi le genre choisi.
