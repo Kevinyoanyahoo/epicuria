@@ -200,20 +200,34 @@ function prepare(id, gltf) {
   bases.set(id, { id, root, clips, head, hairMesh, scale: s, hairMats: HAIR_MATS[id] || [] });
 }
 
+// Un fichier qui ne répond pas ne doit jamais bloquer le démarrage : on abandonne
+// après 12 s et le personnage garde le modèle généré par le code.
+const failed = new Set();
+
 function loadOne(m) {
   if (bases.has(m.id)) return Promise.resolve(true);
+  if (failed.has(m.id)) return Promise.resolve(false);
   if (pending.has(m.id)) return pending.get(m.id);
   const p = new Promise((resolve) => {
+    let done = false;
+    const finish = (ok) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      if (!ok) failed.add(m.id);
+      resolve(ok);
+    };
+    const timer = setTimeout(() => finish(false), 12000);
     loader.load(
       m.url,
       (g) => {
         try {
           prepare(m.id, g);
         } catch (e) {}
-        resolve(true);
+        finish(true);
       },
       undefined,
-      () => resolve(false)
+      () => finish(false)
     );
   }).then((ok) => {
     pending.delete(m.id);
@@ -223,6 +237,20 @@ function loadOne(m) {
   return p;
 }
 
+// Le reste du pack arrive en arrière-plan, un modèle à la fois : le réseau et le
+// processeur restent disponibles pour la scène que le joueur regarde.
+let restQueued = false;
+function queueRest() {
+  if (restQueued) return;
+  restQueued = true;
+  const step = () => {
+    const next = MODELS.find((m) => !bases.has(m.id) && !pending.has(m.id) && !failed.has(m.id));
+    if (!next) return;
+    loadOne(next).then(() => setTimeout(step, 800));
+  };
+  setTimeout(step, 1800);
+}
+
 // Sans argument : tout le pack. Avec une liste d'identifiants : seuls ceux-là
 // sont attendus au démarrage, le reste du pack arrive ensuite en arrière-plan
 // (mémoire graphique limitée sur téléphone).
@@ -230,7 +258,7 @@ export function preloadCharacters(ids) {
   if (ids && ids.length) {
     const first = MODELS.filter((m) => ids.indexOf(m.id) >= 0);
     const ready = Promise.all(first.map(loadOne));
-    ready.then(() => preloadCharacters());
+    ready.then(() => queueRest());
     return ready.then(() => bases.size > 0);
   }
   if (loading) return loading;

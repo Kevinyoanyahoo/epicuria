@@ -23,6 +23,7 @@ import { cityInfo, cityEmployers } from '../cities.js';
 import { openCity } from '../cityFeed.js';
 import { startCity, stopCity, setMusicLevel, uiClick } from '../../tower/audio.js';
 import { showLoading } from '../../landing/loading.js';
+import { guardContext, showFatal } from '../../tower/gpu.js';
 import { preloadCharacters, charactersReady, characterReady } from '../../tower/characters/gltf.js';
 import { selectionAssets } from '@/tower/characters/options.js';
 import { companyTower, openCompanyHall } from '../startup/index.js';
@@ -119,6 +120,18 @@ function createDistrict(handlers) {
     throw e;
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.dpr, 1.6));
+  // Mémoire graphique libérée par le navigateur : message clair plutôt qu'un écran noir.
+  const unguard = guardContext(canvas, () => {
+    try {
+      localStorage.setItem('epicuria.quality', 'low');
+    } catch (e) {}
+    showFatal({
+      title: 'Affichage 3D interrompu',
+      text: 'Le navigateur a libéré la mémoire graphique. Recharge le jeu : la qualité basse sera appliquée pour cette partie.',
+      action: 'Recharger le jeu',
+      onAction: () => window.location.reload(),
+    });
+  });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
@@ -591,6 +604,7 @@ function createDistrict(handlers) {
   let mapTick = 0;
   let boardTick = 0;
   let ducked = false;
+  let drawn = false;
 
   function resize() {
     const w = window.innerWidth;
@@ -641,6 +655,13 @@ function createDistrict(handlers) {
     }
     if (postfx) postfx.render();
     else renderer.render(scene, camera);
+    // L'écran de chargement se retire sur la première image du quartier.
+    if (!drawn) {
+      drawn = true;
+      loader.set(100);
+      loader.finish();
+      toast('Esplanade du quartier · marche jusqu’aux tours');
+    }
   }
 
   /* ---------- chargement des ressources ---------- */
@@ -657,11 +678,13 @@ function createDistrict(handlers) {
         if (mango && mango.scene) models.mango = mango.scene;
       } catch (e) {}
       if (disposed) return;
-      // Personnages GLB du pack : chargés une fois, avant la construction du monde.
-      await preloadCharacters();
+      // Seuls les modèles du joueur sont attendus : le reste du pack arrive en
+      // arrière-plan, pour ne pas retarder l'ouverture du quartier.
+      await preloadCharacters(selectionAssets(look()));
       if (disposed) return;
-      // Le joueur a été créé avant l'arrivée des modèles : on le reconstruit.
-      if (!glbAtStart) {
+      // Le joueur a été créé avant l'arrivée des modèles : on le reconstruit
+      // pour que son apparence soit identique à celle de la tour.
+      if (!glbAtStart || !selectionAssets(look()).every(characterReady)) {
         const px = me.group.position.x;
         const pz = me.group.position.z;
         const rot = me.group.rotation.y;
@@ -678,15 +701,13 @@ function createDistrict(handlers) {
         });
         scene.add(me.group);
       }
+      loader.note('Construction du quartier…');
       buildWorld(assets, models);
       resize();
       camera.position.set(0, 1.9, 15.6);
       updateCamera(1);
       overlay.draw({ px: player.x, pz: player.z, rot: player.rot, spots, next: nextObjective(), t: 0 });
-      loader.set(100);
-      loader.finish();
       raf = requestAnimationFrame(frame);
-      toast('Esplanade du quartier · marche jusqu’aux tours');
     })
     .catch((e) => {
       console.error('[quartier 3D] ressources', e);
@@ -704,6 +725,7 @@ function createDistrict(handlers) {
     window.removeEventListener('resize', resize);
     canvas.removeEventListener('pointerdown', onDown, true);
     canvas.removeEventListener('pointerup', onUp, true);
+    unguard();
     controls.dispose();
     overlay.dispose();
     if (postfx) postfx.dispose();

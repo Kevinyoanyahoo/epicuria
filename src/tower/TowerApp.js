@@ -135,6 +135,8 @@ export async function mountTower() {
   // Scènes de mission, de comité, d'appel d'offres et de bureau : rendues dans la même toile.
   const stage = createStage({ quality: quality.level });
   window.__twTower = true;
+  // L'écran de chargement attend cette première image (voir entry.js).
+  window.__epFirstFrame = false;
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(FOG_DAY.clone(), 75, quality.fogFar);
@@ -764,6 +766,7 @@ export async function mountTower() {
         }
       }
       renderer.render(scene, camera);
+      if (!window.__epFirstFrame) window.__epFirstFrame = true;
     }
   }
 
@@ -829,6 +832,7 @@ export async function mountTower() {
     }
     stage.dispose();
     delete window.__twTower;
+    window.__epFirstFrame = false;
     renderer.dispose();
     menu.dispose();
     hud.dispose();

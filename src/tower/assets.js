@@ -40,8 +40,18 @@ export async function loadAssets(quality, onProgress) {
     done += 1;
     if (onProgress) onProgress(Math.min(1, done / total));
   };
+  // Délai maximal par fichier : une texture lente ne fige plus le chargement.
   const load = (url, srgb) =>
     new Promise((resolve) => {
+      let done = false;
+      const finish = (value) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        tick();
+        resolve(value);
+      };
+      const timer = setTimeout(() => finish(null), 9000);
       loader.load(
         url,
         (t) => {
@@ -49,14 +59,10 @@ export async function loadAssets(quality, onProgress) {
           t.wrapS = THREE.RepeatWrapping;
           t.wrapT = THREE.RepeatWrapping;
           t.anisotropy = aniso;
-          tick();
-          resolve(t);
+          finish(t);
         },
         undefined,
-        () => {
-          tick();
-          resolve(null);
-        }
+        () => finish(null)
       );
     });
 
@@ -70,18 +76,23 @@ export async function loadAssets(quality, onProgress) {
   }
 
   const env = await new Promise((resolve) => {
+    let done = false;
+    const finish = (value) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      tick();
+      resolve(value);
+    };
+    const timer = setTimeout(() => finish(null), 15000);
     new RGBELoader().load(
       `${BASE}/hdri/sunset_1k.hdr`,
       (t) => {
         t.mapping = THREE.EquirectangularReflectionMapping;
-        tick();
-        resolve(t);
+        finish(t);
       },
       undefined,
-      () => {
-        tick();
-        resolve(null);
-      }
+      () => finish(null)
     );
   });
 
@@ -116,11 +127,19 @@ export function glazing(assets, { color = '#8fa8b8', roughness = 0.08, metalness
 // Modèle GLB optionnel : renvoie null si le fichier n'est pas présent.
 export function loadModel(name) {
   return new Promise((resolve) => {
+    let done = false;
+    const finish = (value) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve(value);
+    };
+    const timer = setTimeout(() => finish(null), 15000);
     new GLTFLoader().load(
       `${BASE}/models/${name}.glb`,
-      (gltf) => resolve(gltf),
+      (gltf) => finish(gltf),
       undefined,
-      () => resolve(null)
+      () => finish(null)
     );
   });
 }
