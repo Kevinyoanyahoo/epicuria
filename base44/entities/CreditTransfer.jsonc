@@ -39,7 +39,9 @@
   ],
   "rls": {
     "create": {
-      "data.fromUid": "{{user.id}}"
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "read": {
       "$or": [
@@ -57,16 +59,9 @@
       ]
     },
     "update": {
-      "$or": [
-        {
-          "data.toUid": "{{user.id}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "delete": {
       "user_condition": {

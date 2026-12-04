@@ -134,22 +134,20 @@ export async function payEntry(apt) {
   const fee = Math.max(0, Math.round(apt.entryFee || 0));
   if (fee <= 0) return { ok: true, free: true };
   if (!spend(fee)) return { ok: false, reason: 'credits' };
-  const s = S() || {};
   try {
-    await b.entities.CreditTransfer.create({
-      fromUid: u.id,
-      fromName: String(s.name || u.full_name || 'Joueur').slice(0, 20),
-      toUid: apt.ownerUid,
-      apartmentId: String(apt.id),
-      amount: fee,
-      status: 'pending',
-    });
+    // Le transfert est créé par le serveur, qui relit le prix de l'entrée :
+    // le montant envoyé par le joueur n'est jamais utilisé.
+    const res = await b.functions.invoke('apartmentVisit', { apartmentId: String(apt.id) });
+    const data = (res && res.data) || {};
+    if (!data.ok) {
+      earn(fee);
+      return { ok: false, reason: data.reason || 'failed' };
+    }
+    return { ok: true, paid: Math.round(Number(data.paid) || fee) };
   } catch (e) {
     earn(fee);
     return { ok: false, reason: 'failed' };
   }
-  countVisit(apt);
-  return { ok: true, paid: fee };
 }
 
 // Versements dus au propriétaire : 90 % du prix d'entrée, crédités à sa connexion.
@@ -158,13 +156,8 @@ export async function claimPayouts() {
   const u = await me();
   if (!b || !u) return 0;
   try {
-    const list = rows(await b.entities.CreditTransfer.filter({ toUid: u.id, status: 'pending' }, { limit: 50 }));
-    let total = 0;
-    for (const t of list) {
-      const part = Math.round(Math.max(0, t.amount || 0) * SHARE);
-      total += part;
-      await b.entities.CreditTransfer.update(t.id, { status: 'paid' });
-    }
+    const res = await b.functions.invoke('apartmentPayout', {});
+    const total = Math.round(Number((res && res.data && res.data.total) || 0));
     if (total > 0) {
       earn(total);
       toast(`+${fmt(total)} crédits de visites`);
