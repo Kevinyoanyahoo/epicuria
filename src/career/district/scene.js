@@ -14,7 +14,6 @@ import { createRankBoard } from './rankboard.js';
 import { openTowerEvent, eventState } from '../events.js';
 import { createOverlay } from './overlay.js';
 import { createPostFX } from './postfx.js';
-import { createSunFlare } from './lensflare.js';
 import { playerName, level, look, toast } from '../../tower/game.js';
 import { career } from '../state.js';
 import { EMPLOYERS } from '../data.js';
@@ -254,7 +253,7 @@ function createDistrict(handlers) {
       );
       scene.add(skyDome);
     }
-    const sunDisc = glowSprite('#fff0cc', 130, 0.34);
+    const sunDisc = glowSprite('#fff0cc', 130, 0.16);
     sunDisc.position.copy(sunPos);
     scene.add(sunDisc);
 
@@ -344,12 +343,6 @@ function createDistrict(handlers) {
         if (rankBoard) rankBoard.set(st, cityLabel());
       })
       .catch(() => {});
-
-    // Reflet du soleil dans l'objectif.
-    if (level3d !== 'low') {
-      const flare = createSunFlare(sunPos.clone());
-      scene.add(flare);
-    }
 
     postfx = createPostFX({ renderer, scene, camera, quality });
     worldBuilt = true;

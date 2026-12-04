@@ -156,6 +156,21 @@ export function instantiateGltf(look) {
       bones[o.name.replace(/[.:/[\]\s]/g, '')] = o;
     }
     if (!o.isMesh) return;
+    // Cadre professionnel : aucune arme. Le pistolet du pack est un groupe
+    // nommé « Pistol » dont les maillages portent un autre nom : on remonte la chaîne.
+    let up = o;
+    let armed = false;
+    while (up && up !== model) {
+      if (/pistol|gun|weapon|rifle|knife/i.test(up.name || '')) {
+        armed = true;
+        break;
+      }
+      up = up.parent;
+    }
+    if (armed) {
+      o.visible = false;
+      return;
+    }
     meshes.push(o);
     o.castShadow = true;
     o.receiveShadow = true;
@@ -164,7 +179,6 @@ export function instantiateGltf(look) {
     else o.material = cloneMat(o.material);
     const nm = Array.isArray(o.material) ? (o.material[0] && o.material[0].name) : o.material && o.material.name;
     if (nm === 'Moustache') moustaches.push(o);
-    if (o.name === 'Pistol') o.visible = false;
   });
 
   // Barbe ou moustache : la partie du modèle s'affiche ou se masque.

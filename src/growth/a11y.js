@@ -13,17 +13,75 @@ const CSS = `
 `;
 
 let speaking = null;
+let voiceCache = null;
+
+// Voix la plus naturelle installée sur l'appareil : on écarte les voix de
+// synthèse basiques (eSpeak, compact) au profit des voix neurales du système.
+const GOOD = /(natural|neural|premium|enhanced|google|siri|denise|henri|amelie|amélie|audrey|thomas|marie|julie|paul|alex|chantal|eloquence)/i;
+const BAD = /(espeak|compact|pico|festival|robot|zira|david|hazel)/i;
+
+function voices() {
+  if (!('speechSynthesis' in window)) return [];
+  const list = window.speechSynthesis.getVoices() || [];
+  if (list.length) voiceCache = list;
+  return voiceCache || [];
+}
+
+function pickVoice() {
+  const list = voices();
+  if (!list.length) return null;
+  const want = lang() === 'en' ? 'en' : 'fr';
+  const exact = want === 'fr' ? 'fr-fr' : 'en-gb';
+  let best = null;
+  let score = 0;
+  list.forEach((v) => {
+    const vl = String(v.lang || '').toLowerCase().replace('_', '-');
+    if (vl.indexOf(want) !== 0) return;
+    let s = 10;
+    if (vl === exact) s += 3;
+    if (GOOD.test(v.name)) s += 7;
+    if (BAD.test(v.name)) s -= 9;
+    if (s > score) {
+      score = s;
+      best = v;
+    }
+  });
+  return best;
+}
+
+// Découpe en phrases : la prosodie du navigateur est bien plus naturelle
+// phrase par phrase qu'en un seul bloc lu d'une traite.
+function chunks(clean) {
+  const parts = clean.match(/[^.!?…]+[.!?…]*/g) || [clean];
+  const out = [];
+  let buf = '';
+  parts.forEach((p) => {
+    if (buf && buf.length + p.length > 170) {
+      out.push(buf);
+      buf = p;
+    } else buf += p;
+  });
+  if (buf.trim()) out.push(buf);
+  return out;
+}
 
 export function speak(text) {
   const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 600);
   if (!clean || !('speechSynthesis' in window)) return;
   try {
     window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(clean);
-    u.lang = lang() === 'en' ? 'en-GB' : 'fr-FR';
-    u.rate = 1.02;
-    speaking = u;
-    window.speechSynthesis.speak(u);
+    const voice = pickVoice();
+    const code = lang() === 'en' ? 'en-GB' : 'fr-FR';
+    chunks(clean).forEach((part, i) => {
+      const u = new SpeechSynthesisUtterance(part.trim());
+      u.lang = code;
+      if (voice) u.voice = voice;
+      u.rate = 0.97;
+      u.pitch = 1;
+      u.volume = 1;
+      if (i === 0) speaking = u;
+      window.speechSynthesis.speak(u);
+    });
   } catch (e) {}
 }
 
@@ -151,6 +209,13 @@ export function installA11y() {
   window.__epA11y = true;
   installStyles('epA11yStyles', CSS);
   document.documentElement.lang = lang();
+  // Les voix arrivent après le premier rendu : on recharge la liste.
+  if ('speechSynthesis' in window) {
+    voices();
+    window.speechSynthesis.addEventListener('voiceschanged', () => {
+      voiceCache = window.speechSynthesis.getVoices();
+    });
+  }
 
   let pending = 0;
   const scan = () => {
