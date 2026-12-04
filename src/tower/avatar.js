@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { instantiate } from './characters/model.js';
 import { ONESHOT } from './characters/anim.js';
+import { MODEL_IDS } from './characters/gltf.js';
 import { canvas2d, toTexture, bubbleTexture } from './textures.js';
 import { S } from '../career/state.js';
 
@@ -11,7 +12,6 @@ import { S } from '../career/state.js';
 // Coiffure et tenue déduites du nom quand la création ne les précise pas
 // (personnages non joueurs) : chaque PNJ garde toujours la même allure.
 const STYLES = ['short', 'fade', 'afro', 'locks', 'braids', 'bun', 'bob', 'long', 'wrap'];
-const MODEL_IDS = ['suit', 'worker', 'casual2', 'hoodie'];
 function withDefaults(name, look) {
   const out = { ...look };
   let h = 0;

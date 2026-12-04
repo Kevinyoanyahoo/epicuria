@@ -1,5 +1,5 @@
 import { createPreview } from './create3d.js';
-import { preloadCharacters } from '../tower/characters/gltf.js';
+import { preloadCharacters, MODELS, HAIRS, modelsFor } from '../tower/characters/gltf.js';
 
 // Écran « Sélection du personnage » : aperçu 3D + options rangées en onglets.
 // Les contrôles du jeu classique sont réutilisés tels quels (mêmes données S.look).
@@ -127,12 +127,10 @@ export function installCreateScreen() {
   // Modèle 3D : les personnages masculins utilisent les modèles GLB du pack.
   const modelSec = sec(
     'Modèle 3D',
-    picker('model', [
-      ['Costume', 0],
-      ['Combinaison', 1],
-      ['Décontracté', 2],
-      ['Sweat', 3],
-    ])
+    picker(
+      'model',
+      MODELS.map((m, i) => [m.name, i])
+    )
   );
   pages[0].appendChild(modelSec);
 
@@ -157,8 +155,20 @@ export function installCreateScreen() {
   freckBox.appendChild(freckBtn);
   pages[1].appendChild(sec('Peau', freckBox));
 
-  // Cheveux
-  if (grab('segHs')) pages[2].appendChild(sec('Coiffure', grab('segHs')));
+  // Cheveux : coupes du pack pour les hommes, coiffures dessinées pour les femmes.
+  let hsSec = null;
+  if (grab('segHs')) {
+    hsSec = sec('Coiffure', grab('segHs'));
+    pages[2].appendChild(hsSec);
+  }
+  const hairSec = sec(
+    'Coupe de cheveux',
+    picker(
+      'lh',
+      HAIRS.map((h) => [h.name, h.id])
+    )
+  );
+  pages[2].appendChild(hairSec);
   if (grab('swHair')) pages[2].appendChild(sec('Couleur', grab('swHair')));
 
   // Tenue
@@ -258,7 +268,10 @@ export function installCreateScreen() {
     const lk = s.look;
     const man = lk.gender !== 'f';
     facialSec.style.display = man ? 'flex' : 'none';
-    modelSec.style.display = man ? 'flex' : 'none';
+    modelSec.style.display = modelsFor(!man).length ? 'flex' : 'none';
+    hairSec.style.display = man ? 'flex' : 'none';
+    if (hsSec) hsSec.style.display = man ? 'none' : 'flex';
+    if (!lk.lh) lk.lh = 'auto';
     pages.forEach((p) => {
       p.querySelectorAll('[data-key]').forEach((box) => {
         const key = box.dataset.key;
@@ -266,6 +279,13 @@ export function installCreateScreen() {
           const list = Array.isArray(lk.accs) ? lk.accs : lk.acc && lk.acc !== 'none' ? [lk.acc] : [];
           box.querySelectorAll('[data-acc]').forEach((b) => b.classList.toggle('on', list.indexOf(b.dataset.acc) >= 0));
           return;
+        }
+        // Les modèles affichés suivent le genre choisi.
+        if (key === 'model') {
+          box.querySelectorAll('[data-v]').forEach((b) => {
+            const m = MODELS[+b.dataset.v];
+            b.style.display = m && !!m.female === !man ? '' : 'none';
+          });
         }
         const cur = lk[key];
         box.querySelectorAll('[data-v]').forEach((b) => {

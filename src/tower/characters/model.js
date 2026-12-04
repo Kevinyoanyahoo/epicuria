@@ -53,9 +53,9 @@ function morph(look) {
 }
 
 export function instantiate(look) {
-  // Personnages masculins : modèles GLB du pack (Quaternius). Les personnages
-  // féminins gardent le modèle actuel en attendant le pack féminin.
-  if (!look.female && charactersReady()) {
+  // Modèles GLB du pack (Quaternius) pour le genre demandé. Tant que le pack
+  // féminin n'est pas fourni, les personnages féminins gardent le modèle actuel.
+  if (charactersReady()) {
     const glb = instantiateGltf(look);
     if (glb) return glb;
   }

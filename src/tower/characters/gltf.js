@@ -7,13 +7,37 @@ import { clone as cloneRig } from 'three/examples/jsm/utils/SkeletonUtils.js';
 // joueur, les autres joueurs et les PNJ.
 
 export const MODELS = [
-  { id: 'suit', name: 'Costume', url: '/assets/characters/Suit.gltf' },
-  { id: 'worker', name: 'Combinaison', url: '/assets/characters/Worker.gltf' },
-  { id: 'casual2', name: 'Décontracté', url: '/assets/characters/Casual_2.gltf' },
-  { id: 'hoodie', name: 'Sweat', url: '/assets/characters/Casual_Hoodie.gltf' },
+  { id: 'suit', name: 'Costume', url: '/assets/characters/Suit.gltf', hair: 'Hair' },
+  { id: 'worker', name: 'Combinaison', url: '/assets/characters/Worker.gltf', hair: 'Worker_Yellow' },
+  { id: 'casual2', name: 'Chemise', url: '/assets/characters/Casual_2.gltf', hair: 'Hair' },
+  { id: 'hoodie', name: 'Sweat', url: '/assets/characters/Casual_Hoodie.gltf', hair: 'Hair' },
+  { id: 'suit1', name: 'Costume cintré', url: '/assets/characters/Suit1.gltf', hair: 'Hair_Blond' },
+  { id: 'formal', name: 'Gala', url: '/assets/characters/Formal.gltf', hair: 'Red' },
+  { id: 'casual', name: 'Décontracté', url: '/assets/characters/Casual.gltf', hair: 'Hair_Blond' },
+  { id: 'worker1', name: 'Chantier', url: '/assets/characters/Worker1.gltf', hair: 'DarkBrown' },
 ];
 
 export const MODEL_IDS = MODELS.map((m) => m.id);
+
+// Modèles disponibles pour un genre. Le pack féminin se branche ici dès que ses
+// fichiers sont ajoutés avec `female: true` : même logique, aucune autre modif.
+export function modelsFor(female) {
+  return MODELS.filter((m) => !!m.female === !!female);
+}
+
+// Coiffures : chaque coupe est empruntée à un modèle du pack, puis greffée sur
+// le crâne du personnage choisi (même squelette de 62 os dans tout le pack).
+export const HAIRS = [
+  { id: 'auto', name: 'D’origine' },
+  { id: 'court', name: 'Court', from: 'suit' },
+  { id: 'volume', name: 'Volume', from: 'casual2' },
+  { id: 'degrade', name: 'Dégradé', from: 'hoodie' },
+  { id: 'long', name: 'Mi-long', from: 'casual' },
+  { id: 'boucle', name: 'Bouclé', from: 'formal' },
+  { id: 'court2', name: 'Coupe courte', from: 'worker1' },
+  { id: 'casque', name: 'Casque de chantier', from: 'worker' },
+  { id: 'ras', name: 'Rasé' },
+];
 const HEIGHT = 1.78;
 
 // Rôle de chaque matériau du modèle : teint, cheveux, tenue, secondaire.
@@ -22,6 +46,10 @@ const ROLES = {
   worker: { skin: ['Skin'], hair: ['Eyebrows', 'Moustache', 'Brown', 'Brown2'], main: ['Worker_Yellow'], accent: ['Worker_Vest'], light: ['LightBrown'] },
   casual2: { skin: ['Skin', 'Skin_Darker'], hair: ['Hair', 'Eyebrows'], main: ['Red_Dark'], accent: ['LightBlue'], light: ['White'] },
   hoodie: { skin: ['Skin'], hair: ['Hair', 'Eyebrows'], main: ['Purple'], accent: ['LightBlue'], light: ['White'] },
+  suit1: { skin: ['Skin'], hair: ['Hair_Brown', 'Brown', 'Hair_Blond'], main: ['Black'], accent: ['White'], light: ['White'] },
+  formal: { skin: ['Skin'], hair: ['Brown'], main: ['LimeGreen'], accent: ['Gold'], light: ['Gold'] },
+  casual: { skin: ['Skin'], hair: ['Hair_Blond', 'Hair_Brown', 'Brown'], main: ['White'], accent: ['Orange'], light: ['Grey'] },
+  worker1: { skin: ['Skin'], hair: ['DarkBrown', 'Brown', 'Brown_02', 'Brown2'], main: ['Worker_Yellow'], accent: ['Worker_Vest'], light: ['White'] },
 };
 
 // Animations du pack, renommées comme les attend l'avatar.
@@ -63,11 +91,16 @@ function prepare(id, gltf) {
   const s = size.y > 0.2 ? HEIGHT / size.y : 1;
   root.scale.setScalar(s);
   root.position.y = -box.min.y * s;
+  // Maillage de cheveux du modèle : sert de source pour les autres coiffures.
+  const conf = MODELS.find((m) => m.id === id);
+  let hair = null;
   root.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = true;
     o.receiveShadow = true;
     o.frustumCulled = false;
+    const nm = Array.isArray(o.material) ? o.material[0] && o.material[0].name : o.material && o.material.name;
+    if (!hair && conf && nm === conf.hair && /head/i.test((o.parent && o.parent.name) || '')) hair = o;
   });
   const byName = {};
   (gltf.animations || []).forEach((a) => {
@@ -81,7 +114,7 @@ function prepare(id, gltf) {
     c.name = name;
     clips.push(c);
   });
-  bases.set(id, { id, root, clips });
+  bases.set(id, { id, root, clips, hair });
 }
 
 export function preloadCharacters() {
@@ -112,13 +145,46 @@ export function charactersReady() {
   return bases.size > 0;
 }
 
+// Greffe d'une coupe sur un personnage : la géométrie vient d'un autre modèle
+// du pack, les indices d'os sont réécrits pour le squelette d'accueil.
+function graftHair(srcMesh, dstMesh, color) {
+  if (!srcMesh || !dstMesh || !srcMesh.isSkinnedMesh || !srcMesh.geometry) return null;
+  const geo = srcMesh.geometry.clone();
+  const idx = geo.attributes.skinIndex;
+  if (idx) {
+    const src = srcMesh.skeleton.bones;
+    const dst = dstMesh.skeleton.bones;
+    const map = src.map((b) => dst.findIndex((d) => d.name === b.name));
+    const arr = idx.array;
+    for (let i = 0; i < arr.length; i++) {
+      const k = map[arr[i]];
+      arr[i] = k < 0 ? 0 : k;
+    }
+    idx.needsUpdate = true;
+  }
+  const mat = new THREE.MeshStandardMaterial({ color: color.clone(), roughness: 0.82, metalness: 0.02 });
+  const mesh = new THREE.SkinnedMesh(geo, mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+  mesh.bind(dstMesh.skeleton, srcMesh.bindMatrix.clone());
+  return mesh;
+}
+
 // Un personnage : clone du modèle, matériaux recolorés, accessoires posés sur les os.
 export function instantiateGltf(look) {
-  const id = ROLES[look.model] ? look.model : 'suit';
-  const base = bases.get(id) || bases.get('suit') || bases.values().next().value;
+  const pool = modelsFor(look.female);
+  if (!pool.length) return null;
+  const id = pool.some((m) => m.id === look.model) ? look.model : pool[0].id;
+  const base = bases.get(id) || bases.get(pool[0].id);
   if (!base) return null;
   const roles = ROLES[base.id] || ROLES.suit;
   const model = cloneRig(base.root);
+  const hairName = base.hair
+    ? Array.isArray(base.hair.material)
+      ? base.hair.material[0] && base.hair.material[0].name
+      : base.hair.material && base.hair.material.name
+    : null;
 
   const skin = new THREE.Color(look.skin || '#c98c5c');
   const hair = new THREE.Color(look.hair || '#1c1410');
@@ -129,6 +195,7 @@ export function instantiateGltf(look) {
   const bones = {};
   const meshes = [];
   const moustaches = [];
+  let ownHair = null;
 
   const cloneMat = (src) => {
     if (!src) return src;
@@ -179,6 +246,7 @@ export function instantiateGltf(look) {
     else o.material = cloneMat(o.material);
     const nm = Array.isArray(o.material) ? (o.material[0] && o.material[0].name) : o.material && o.material.name;
     if (nm === 'Moustache') moustaches.push(o);
+    if (!ownHair && hairName && nm === hairName && /head/i.test((o.parent && o.parent.name) || '')) ownHair = o;
   });
 
   // Barbe ou moustache : la partie du modèle s'affiche ou se masque.
@@ -193,6 +261,38 @@ export function instantiateGltf(look) {
   const goldMat = new THREE.MeshStandardMaterial({ color: '#e9c37a', roughness: 0.3, metalness: 0.8 });
   const darkMat = new THREE.MeshStandardMaterial({ color: '#221d2c', roughness: 0.5, metalness: 0.25 });
   const extra = [];
+  const graftMats = [];
+
+  // Coupe de cheveux : matériau propre au maillage de cheveux, puis greffe de
+  // la coupe choisie si elle vient d'un autre modèle du pack.
+  if (ownHair) {
+    const srcMat = Array.isArray(ownHair.material) ? ownHair.material[0] : ownHair.material;
+    if (srcMat) {
+      const hm = srcMat.clone();
+      if (hm.color) hm.color.copy(hair);
+      hm.roughness = 0.82;
+      ownHair.material = hm;
+      graftMats.push(hm);
+    }
+  }
+  const shape = look.hairShape || 'auto';
+  if (shape === 'ras') {
+    if (ownHair) ownHair.visible = false;
+  } else if (shape !== 'auto') {
+    const cut = HAIRS.find((h) => h.id === shape && h.from);
+    const from = cut ? bases.get(cut.from) : null;
+    const skinned = meshes.find((m) => m.isSkinnedMesh);
+    if (from && from.hair && skinned && ownHair) {
+      const grafted = graftHair(from.hair, skinned, hair);
+      if (grafted) {
+        ownHair.visible = false;
+        ownHair.parent.add(grafted);
+        extra.push(grafted);
+        graftMats.push(grafted.material);
+      }
+    }
+  }
+
   const tracked = [];
   (look.accs || []).forEach((accId) => {
     const conf = ACC[accId];
@@ -232,6 +332,7 @@ export function instantiateGltf(look) {
 
   function dispose() {
     mats.forEach((m) => m.dispose());
+    graftMats.forEach((m) => m.dispose());
     clothMat.dispose();
     goldMat.dispose();
     darkMat.dispose();
