@@ -14,10 +14,11 @@ export const MODELS = [
   { id: 'worker', name: 'Combinaison', url: '/assets/characters/Worker.gltf', hair: 'Worker_Yellow' },
   { id: 'casual2', name: 'Chemise', url: '/assets/characters/Casual_2.gltf', hair: 'Hair' },
   { id: 'hoodie', name: 'Sweat', url: '/assets/characters/Casual_Hoodie.gltf', hair: 'Hair' },
-  { id: 'suit1', name: 'Costume cintré', url: '/assets/characters/Suit1.gltf', hair: 'Hair_Blond' },
-  { id: 'formal', name: 'Gala', url: '/assets/characters/Formal.gltf', hair: 'Red' },
-  { id: 'casual', name: 'Décontracté', url: '/assets/characters/Casual.gltf', hair: 'Hair_Blond' },
-  { id: 'worker1', name: 'Chantier', url: '/assets/characters/Worker1.gltf', hair: 'DarkBrown' },
+  // Silhouettes féminines du même pack : elles vont au catalogue des femmes.
+  { id: 'suit1', name: 'Tailleur', url: '/assets/characters/Suit1.gltf', hair: 'Hair_Blond', female: true },
+  { id: 'formal', name: 'Gala', url: '/assets/characters/Formal.gltf', hair: 'Red', female: true },
+  { id: 'casual', name: 'Décontracté', url: '/assets/characters/Casual.gltf', hair: 'Hair_Blond', female: true },
+  { id: 'worker1', name: 'Chantier', url: '/assets/characters/Worker1.gltf', hair: 'DarkBrown', female: true },
   // Pack « Ultimate Modular Women » (FBX convertis en GLB), mêmes animations.
   { id: 'fdress', name: 'Robe', url: '/assets/characters/Female_Dress.glb', female: true },
   { id: 'ftank', name: 'Débardeur', url: '/assets/characters/Female_TankTop.glb', female: true },
@@ -32,14 +33,14 @@ export const MODEL_IDS = MODELS.map((m) => m.id);
 export const STYLES = [
   // Hommes
   { id: 'costume-nuit', name: 'Costume nuit', model: 'suit', outfit: '#1f2a44', outfit2: '#efe7d6', male: true },
-  { id: 'costume-cintre', name: 'Costume cintré', model: 'suit1', outfit: '#22232b', outfit2: '#f2efe6', male: true },
-  { id: 'smoking', name: 'Smoking de gala', model: 'formal', outfit: '#15131f', outfit2: '#e9c37a', male: true },
   { id: 'chemise', name: 'Chemise d’affaires', model: 'casual2', outfit: '#dfe4ee', outfit2: '#2a5bd7', male: true },
   { id: 'sweat', name: 'Sweat créatif', model: 'hoodie', outfit: '#4a3d7a', outfit2: '#e9c37a', male: true },
-  { id: 'decontracte', name: 'Décontracté', model: 'casual', outfit: '#f2efe6', outfit2: '#c96a3c', male: true },
   { id: 'terrain', name: 'Combinaison terrain', model: 'worker', outfit: '#d8a63a', outfit2: '#3a4152', male: true },
-  { id: 'chantier', name: 'Tenue de chantier', model: 'worker1', outfit: '#e0901f', outfit2: '#2f6f5e', male: true },
   // Femmes
+  { id: 'costume-cintre', name: 'Tailleur', model: 'suit1', outfit: '#22232b', outfit2: '#f2efe6', female: true },
+  { id: 'smoking', name: 'Smoking de gala', model: 'formal', outfit: '#15131f', outfit2: '#e9c37a', female: true },
+  { id: 'decontracte', name: 'Décontracté', model: 'casual', outfit: '#f2efe6', outfit2: '#c96a3c', female: true },
+  { id: 'chantier', name: 'Tenue de chantier', model: 'worker1', outfit: '#e0901f', outfit2: '#2f6f5e', female: true },
   { id: 'robe-soiree', name: 'Robe de soirée', model: 'fdress', outfit: '#5a2a4a', outfit2: '#e9c37a', female: true },
   { id: 'robe-claire', name: 'Robe claire', model: 'fdress', outfit: '#efe7d6', outfit2: '#b85c7a', female: true },
   { id: 'debardeur-pro', name: 'Débardeur pro', model: 'ftank', outfit: '#2a5bd7', outfit2: '#2a3046', female: true },
@@ -72,13 +73,13 @@ export function modelsFor(female) {
 // et une coupe peuvent être greffés sur n'importe quel corps.
 const HAIR_MATS = {
   suit: ['Hair'],
-  worker: ['Worker_Yellow'],
+  worker: ['Brown', 'Brown2', 'Moustache'],
   casual2: ['Hair'],
   hoodie: ['Hair'],
   suit1: ['Hair_Brown', 'Hair_Blond'],
   formal: ['Red'],
   casual: ['Hair_Brown', 'Hair_Blond'],
-  worker1: ['DarkBrown', 'Worker_Yellow'],
+  worker1: ['DarkBrown', 'Brown', 'Brown_02', 'Brown2'],
   fdress: ['Hair', 'HairBase'],
   ftank: ['Hair', 'HairBase'],
   fcasual: ['Hair', 'HairBase'],
@@ -107,8 +108,6 @@ export const BEARDS = [
   { id: 'none', name: 'Sans barbe' },
   { id: 'moustache', name: 'Moustache' },
   { id: 'bouc', name: 'Bouc' },
-  { id: 'barbe', name: 'Barbe courte' },
-  { id: 'longue', name: 'Barbe longue' },
 ];
 const HEIGHT = 1.78;
 
@@ -144,8 +143,9 @@ const CLIPS = {
 // `at` : point visé dans le repère du modèle (avant mise à l'échelle), mesuré sur
 // la géométrie. L'accessoire suit ensuite l'os qui le porte.
 const ACC = {
-  glasses: { bone: 'Head', at: [0, 1.695, 0.175], mat: 'dark', boxes: [[0.05, 0.028, 0.008, -0.037, 0, 0], [0.05, 0.028, 0.008, 0.037, 0, 0], [0.03, 0.006, 0.006, 0, 0.004, 0]] },
-  earrings: { bone: 'Head', at: [0, 1.66, 0], mat: 'gold', boxes: [[0.012, 0.022, 0.012, -0.088, 0, 0], [0.012, 0.022, 0.012, 0.088, 0, 0]] },
+  // `rel` : posé sur le crâne, donc toujours sur les yeux et aux oreilles.
+  glasses: { rel: [0, -0.032, 0.078], mat: 'dark', boxes: [[0.048, 0.026, 0.008, -0.036, 0, 0], [0.048, 0.026, 0.008, 0.036, 0, 0], [0.028, 0.006, 0.006, 0, 0.003, 0]] },
+  earrings: { rel: [0, -0.048, 0], mat: 'gold', boxes: [[0.014, 0.026, 0.014, -0.084, 0, 0], [0.014, 0.026, 0.014, 0.084, 0, 0]] },
   tie: { bone: ['Chest', 'Torso'], at: [0, 1.44, 0.18], mat: 'dark', boxes: [[0.042, 0.18, 0.012, 0, -0.09, 0], [0.03, 0.03, 0.016, 0, 0.015, 0]] },
   bowtie: { bone: ['Chest', 'Torso'], at: [0, 1.47, 0.18], mat: 'dark', boxes: [[0.05, 0.03, 0.014, -0.028, 0, 0], [0.05, 0.03, 0.014, 0.028, 0, 0], [0.016, 0.016, 0.018, 0, 0, 0]] },
   scarf: { bone: 'Neck', at: [0, 1.47, 0], mat: 'cloth', boxes: [[0.15, 0.055, 0.15, 0, 0, 0]] },
@@ -167,6 +167,18 @@ function prepare(id, gltf) {
   const size = new THREE.Vector3();
   box.getSize(size);
   const s = size.y > 0.2 ? HEIGHT / size.y : 1;
+  // Certains packs (modèles féminins) portent un squelette dans un autre repère :
+  // l'os de la tête n'est alors pas au-dessus du corps. On le vérifie une fois.
+  let headBone = null;
+  root.traverse((o) => {
+    if (!headBone && o.isBone && /^head$/i.test(o.name || '')) headBone = o;
+  });
+  let boneSpaceOk = false;
+  if (headBone) {
+    const hp = new THREE.Vector3();
+    headBone.getWorldPosition(hp);
+    boneSpaceOk = hp.y > box.min.y - 0.05 && hp.y < box.max.y + 0.05 && Math.abs(hp.x) < 1.2 && Math.abs(hp.z) < 1.2;
+  }
   root.scale.setScalar(s);
   root.position.y = -box.min.y * s;
   // Tête (modèles masculins) et chevelure séparée (modèles féminins).
@@ -205,7 +217,7 @@ function prepare(id, gltf) {
     c.name = name;
     clips.push(c);
   });
-  bases.set(id, { id, root, clips, head, hairMesh, scale: s, hairMats: HAIR_MATS[id] || [] });
+  bases.set(id, { id, root, clips, head, hairMesh, headBone, boneSpaceOk, scale: s, hairMats: HAIR_MATS[id] || [] });
 }
 
 // Un fichier qui ne répond pas ne doit jamais bloquer le démarrage : on abandonne
@@ -363,25 +375,8 @@ export function instantiateGltf(look) {
   const extra = [];
   const extraMats = [];
 
-  // --- tête : le visage vient du pack, la coiffure est dessinée ---
+  // --- tête : la coiffure est dessinée autour du centre du crâne ---
   const unitScale = 1 / (base.scale || 1);
-  const poolIds = pool.map((m) => m.id);
-  const faceId = look.faceSrc && poolIds.indexOf(look.faceSrc) >= 0 ? look.faceSrc : base.id;
-  const ownHead = base.head ? model.getObjectByName(base.head.name) : null;
-
-  function headClone(srcBase, onlyHair) {
-    return transplant(srcBase?.head, srcBase?.root, model, bones, srcBase?.hairMats || [], onlyHair, skin, hair, extraMats);
-  }
-
-  // Visage : une autre tête du même pack (même squelette) greffée sur le corps.
-  if (ownHead && faceId !== base.id) {
-    const face = headClone(bases.get(faceId) || base, false);
-    if (face) {
-      ownHead.visible = false;
-      extra.push(face);
-    }
-  }
-
   const hairStyle = look.hairShape || 'auto';
   const capId = (look.accs || []).find((a) => a === 'casque' || a === 'casquette');
   // Coiffure dessinée : la chevelure du pack est masquée pour éviter le doublon.
@@ -394,33 +389,42 @@ export function instantiateGltf(look) {
     });
   }
 
-  const headBone = bones.Head || bones['Head'];
+  // Repère de la tête : l'os quand il est fiable, sinon le haut de la silhouette.
+  model.updateMatrixWorld(true);
+  const localBox = new THREE.Box3().setFromObject(model);
+  localBox.applyMatrix4(new THREE.Matrix4().copy(model.matrixWorld).invert());
+  const headBone = base.boneSpaceOk ? bones.Head || bones['Head'] : null;
+  let headAnchor;
   if (headBone) {
-    model.updateMatrixWorld(true);
-    const headPos = new THREE.Vector3();
-    headBone.getWorldPosition(headPos);
-    model.worldToLocal(headPos);
-    const holder = new THREE.Group();
-    holder.position.copy(headPos);
-    holder.scale.setScalar(unitScale);
-    model.add(holder);
-    model.updateMatrixWorld(true);
-    headBone.attach(holder);
-    if (hairStyle !== 'auto' && hairStyle !== 'ras') {
-      const built = buildHair(hairStyle, hair, accent);
-      holder.add(built.group);
-      extraMats.push(...built.materials);
-    }
-    if (capId) {
-      const built = buildHeadCap(capId);
-      holder.add(built.group);
-      extraMats.push(...built.materials);
-    }
-    if (!look.female && look.facial && look.facial !== 'none') {
-      const built = buildBeard(look.facial, hair);
-      holder.add(built.group);
-      extraMats.push(...built.materials);
-    }
+    const hp = new THREE.Vector3();
+    headBone.getWorldPosition(hp);
+    model.worldToLocal(hp);
+    // L'os est à la mâchoire : le centre du crâne est plus haut.
+    headAnchor = hp.setY(hp.y + 0.17 * unitScale);
+  } else {
+    headAnchor = new THREE.Vector3(0, localBox.max.y - 0.12 * unitScale, 0);
+  }
+  const holder = new THREE.Group();
+  holder.position.copy(headAnchor);
+  holder.scale.setScalar(unitScale);
+  model.add(holder);
+  model.updateMatrixWorld(true);
+  if (headBone) headBone.attach(holder);
+
+  if (hairStyle !== 'auto' && hairStyle !== 'ras') {
+    const built = buildHair(hairStyle, hair, accent);
+    holder.add(built.group);
+    extraMats.push(...built.materials);
+  }
+  if (capId) {
+    const built = buildHeadCap(capId);
+    holder.add(built.group);
+    extraMats.push(...built.materials);
+  }
+  if (!look.female && look.facial && look.facial !== 'none') {
+    const built = buildBeard(look.facial, hair);
+    holder.add(built.group);
+    extraMats.push(...built.materials);
   }
 
   const tracked = [];
@@ -436,6 +440,12 @@ export function instantiateGltf(look) {
       g.add(m);
       extra.push(m);
     });
+    if (conf.rel) {
+      // Posé sur le crâne (lunettes, boucles d'oreilles) : suit la tête.
+      g.position.set(conf.rel[0], conf.rel[1], conf.rel[2]);
+      holder.add(g);
+      return;
+    }
     accGroup.add(g);
     tracked.push({ obj: g, bone: conf.bone, at: conf.at || null, delta: null });
   });
@@ -464,7 +474,8 @@ export function instantiateGltf(look) {
   }
   model.updateMatrixWorld(true);
   updateAccessories();
-  const disposeShoes = createFootwear(model, bones, look.shoes, base.scale || 1);
+  // Sans repère osseux fiable (pack féminin), on garde les chaussures du modèle.
+  const disposeShoes = base.boneSpaceOk ? createFootwear(model, bones, look.shoes, base.scale || 1) : () => {};
 
   /* ---------- poses dessinées : assis, téléphone, café ---------- */
   // Pose de repos de chaque os : les poses sont appliquées par-dessus, sans
