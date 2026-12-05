@@ -33,7 +33,7 @@ export const MODEL_IDS = MODELS.map((m) => m.id);
 export const STYLES = [
   // Hommes
   { id: 'costume-nuit', name: 'Costume nuit', model: 'suit', outfit: '#1f2a44', outfit2: '#efe7d6', male: true },
-  { id: 'chemise', name: 'Chemise de bureau', model: 'casual2', outfit: '#dfe4ee', outfit2: '#2a5bd7', male: true },
+  { id: 'chemise', name: 'Style relâché', model: 'casual2', outfit: '#dfe4ee', outfit2: '#2a5bd7', male: true },
   { id: 'sweat', name: 'Sweat créatif', model: 'hoodie', outfit: '#4a3d7a', outfit2: '#e9c37a', male: true },
   { id: 'terrain', name: 'Combinaison terrain', model: 'worker', outfit: '#d8a63a', outfit2: '#3a4152', male: true },
   // Femmes
@@ -393,6 +393,10 @@ export function instantiateGltf(look) {
   model.updateMatrixWorld(true);
   const localBox = new THREE.Box3().setFromObject(model);
   localBox.applyMatrix4(new THREE.Matrix4().copy(model.matrixWorld).invert());
+  // Proportions du crâne déduites de la taille du personnage : les coiffures
+  // épousent la tête réelle au lieu de poser une boule sur le crâne.
+  const bodyH = Math.max(1.5, (localBox.max.y - localBox.min.y) * (base.scale || 1));
+  const head = { rx: bodyH * 0.04, ry: bodyH * 0.059, rz: bodyH * 0.053 };
   const headBone = base.boneSpaceOk ? bones.Head || bones['Head'] : null;
   let headAnchor;
   if (headBone) {
@@ -412,17 +416,17 @@ export function instantiateGltf(look) {
   if (headBone) headBone.attach(holder);
 
   if (hairStyle !== 'auto' && hairStyle !== 'ras') {
-    const built = buildHair(hairStyle, hair, accent);
+    const built = buildHair(hairStyle, hair, accent, head);
     holder.add(built.group);
     extraMats.push(...built.materials);
   }
   if (capId) {
-    const built = buildHeadCap(capId);
+    const built = buildHeadCap(capId, head);
     holder.add(built.group);
     extraMats.push(...built.materials);
   }
   if (!look.female && look.facial && look.facial !== 'none') {
-    const built = buildBeard(look.facial, hair);
+    const built = buildBeard(look.facial, hair, head);
     holder.add(built.group);
     extraMats.push(...built.materials);
   }
