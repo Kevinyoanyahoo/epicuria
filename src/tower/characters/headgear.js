@@ -26,7 +26,7 @@ const tubeGeo = (r, h) => memo(`tube:${r}:${h}`, () => new THREE.CylinderGeometr
 
 const boxGeo = (w, h, d) => memo(`box:${w}:${h}:${d}`, () => new THREE.BoxGeometry(w, h, d));
 
-function builder(materials) {
+function builder(materials = []) {
   const group = new THREE.Group();
   const add = (geometry, material, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => {
     const mesh = new THREE.Mesh(geometry, material);
@@ -56,6 +56,7 @@ export function buildHair(style, color, accent) {
   const hairMat = new THREE.MeshStandardMaterial({ color, roughness: 0.86, metalness: 0.02 });
   const clothMat = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.92, metalness: 0.02 });
   const { group, add, materials } = builder();
+  materials.push(hairMat, clothMat);
 
   switch (style) {
     case 'court':
@@ -111,6 +112,7 @@ export function buildHair(style, color, accent) {
 export function buildBeard(kind, color) {
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0.0 });
   const { group, add, materials } = builder();
+  materials.push(mat);
   const moustache = () => add(boxGeo(0.062, 0.014, 0.022), mat, 0, 0.04, 0.088, -0.08, 0, 0);
   if (kind === 'moustache') moustache();
   if (kind === 'bouc') {
