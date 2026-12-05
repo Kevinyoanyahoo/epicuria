@@ -1,7 +1,15 @@
 import { createPreview } from './create3d.js';
 import commitAppearance from '@/create/commitAppearance.js';
-import { preloadCharacters, MODELS, modelsFor, stylesFor } from '../tower/characters/gltf.js';
-import { hairsFor, shoesFor, accessoriesFor, normalizeSelection } from '@/tower/characters/options.js';
+import { preloadCharacters, stylesFor } from '../tower/characters/gltf.js';
+import {
+  hairsFor,
+  facesFor,
+  beardsFor,
+  hairColorsFor,
+  shoesFor,
+  accessoriesFor,
+  normalizeSelection,
+} from '@/tower/characters/options.js';
 
 // Écran « Sélection du personnage » : aperçu 3D + options rangées en onglets.
 // Les contrôles du jeu classique sont réutilisés tels quels (mêmes données S.look).
@@ -65,7 +73,8 @@ export function installCreateScreen() {
   const canvas = document.getElementById('prevCanvas');
   const host = document.createElement('div');
   host.id = 'prev3d';
-  host.innerHTML = '<div class="crFrame"><button type="button" data-fr="full" class="on">Corps entier</button><button type="button" data-fr="face">Visage</button></div>';
+  host.innerHTML =
+    '<div class="crFrame"><button type="button" data-fr="full" class="on">Corps entier</button><button type="button" data-fr="face">Visage</button></div>';
   if (canvas && canvas.parentNode) canvas.parentNode.insertBefore(host, canvas);
   else screen.insertBefore(host, screen.firstChild);
 
@@ -108,62 +117,45 @@ export function installCreateScreen() {
     pages[0].appendChild(xpNote);
   }
 
-  // Visage
-  if (grab('swSkin')) pages[1].appendChild(sec('Teint', grab('swSkin')));
-
-  const picker = (key, options) => {
+  // Conteneurs reconstruits à chaque changement de genre.
+  const chips = (key) => {
     const box = document.createElement('div');
-    options.forEach(([label, value]) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'crOpt';
-      b.dataset.v = String(value);
-      b.textContent = label;
-      b.onclick = () => setLook(key, value);
-      box.appendChild(b);
-    });
+    box.className = 'chips';
     box.dataset.key = key;
     return box;
   };
+  const faceBox = chips('faceSrc');
+  const hairBox = chips('lh');
+  const beardBox = chips('facial');
+  const shoesBox = chips('shoes');
+  const accBox = document.createElement('div');
+  accBox.dataset.key = 'accs';
 
-  // Tenue : chaque style associe un modèle du pack à sa palette. La liste est
-  // propre au genre choisi dans Identité (voir renderStyles).
-  const styleBox = document.createElement('div');
-  styleBox.className = 'chips';
-  styleBox.dataset.key = 'style';
-  const modelSec = sec('Tenue', styleBox);
+  const hairColorBox = document.createElement('div');
+  hairColorBox.className = 'sw';
+  hairColorBox.dataset.key = 'hair';
 
-  // Visage : chaque tête du pack a son visage (yeux, sourcils, barbe), choisi
-  // indépendamment de la tenue portée par le corps.
-  const faceSec = sec(
-    'Visage',
-    picker('faceSrc', [['D’origine', 'auto'], ...MODELS.map((m, i) => [`Visage ${i + 1}`, m.id])])
-  );
+  const faceSec = sec('Visage', faceBox);
+  const beardSec = sec('Barbe', beardBox);
+  const hairSec = sec('Coiffure', hairBox);
+  const hairColorSec = sec('Couleur des cheveux', hairColorBox);
+  const shoesSec = sec('Chaussures', shoesBox);
+  const accSec = sec('Accessoires', accBox);
+
   pages[1].appendChild(faceSec);
+  pages[1].appendChild(beardSec);
+  if (grab('swSkin')) pages[1].appendChild(sec('Teint', grab('swSkin')));
 
-  // Cheveux : coupes du pack pour les hommes, coiffures dessinées pour les femmes.
-  let hsSec = null;
-  if (grab('segHs')) {
-    hsSec = sec('Coiffure', grab('segHs'));
-    pages[2].appendChild(hsSec);
-  }
-  const hairSec = sec(
-    'Coupe de cheveux',
-    picker(
-      'lh',
-      hairsFor(readS()?.look?.gender === 'f').map((h) => [h.name, h.id])
-    )
-  );
   pages[2].appendChild(hairSec);
-  if (grab('swHair')) pages[2].appendChild(sec('Couleur', grab('swHair')));
+  pages[2].appendChild(hairColorSec);
 
-  // Tenue : les tenues sont portées par les modèles 3D, les couleurs restent réglables.
-  pages[3].appendChild(modelSec);
+  // Tenue : chaque style associe un modèle du pack à sa palette, par genre.
+  const styleBox = chips('style');
   const tenueNote = document.createElement('div');
   tenueNote.className = 'crNote';
   tenueNote.textContent = 'Les tenues proposées suivent le genre choisi dans Identité.';
+  pages[3].appendChild(sec('Tenue', styleBox));
   pages[3].appendChild(tenueNote);
-  const shoesSec = sec('Chaussures', picker('shoes', shoesFor(readS()?.look?.gender === 'f')));
   pages[3].appendChild(shoesSec);
   if (grab('swOut')) pages[3].appendChild(sec('Couleur principale', grab('swOut')));
 
@@ -181,22 +173,7 @@ export function installCreateScreen() {
   });
   pages[3].appendChild(sec('Couleur secondaire', c2Box));
 
-  // Accessoires cumulables
-  const accBox = document.createElement('div');
-  accBox.dataset.key = 'accs';
-  const renderAccessories = (female) => {
-    accBox.replaceChildren();
-    accessoriesFor(female).forEach(([id, label]) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'crOpt';
-      b.dataset.acc = id;
-      b.textContent = label;
-      b.onclick = () => toggleAcc(id);
-      accBox.appendChild(b);
-    });
-  };
-  pages[4].appendChild(sec('Accessoires', accBox));
+  pages[4].appendChild(accSec);
   const accNote = document.createElement('div');
   accNote.className = 'crNote';
   accNote.textContent = 'Tu peux en porter plusieurs à la fois.';
@@ -217,13 +194,7 @@ export function installCreateScreen() {
     console.error('[création] aperçu 3D', e);
   }
 
-  function setLook(key, value) {
-    const s = readS();
-    if (!s || !s.look) return;
-    s.look[key] = value;
-    if (key === 'facial' || key === 'shoes' || key === 'face' || key === 'eyes' || key === 'brows' || key === 'c2' || key === 'freckles') {
-      s.look[key] = value;
-    }
+  function touch() {
     try {
       if (typeof window.save === 'function') window.save();
       if (window.SFX && window.SFX.blip) window.SFX.blip(620);
@@ -231,7 +202,15 @@ export function installCreateScreen() {
     if (typeof window.refreshPrev === 'function') window.refreshPrev();
     sync();
     if (typeof window.__epDress === 'function') window.__epDress();
-    if (preview) preview.refresh(s.look);
+    const s = readS();
+    if (preview && s && s.look) preview.refresh(s.look);
+  }
+
+  function setLook(key, value) {
+    const s = readS();
+    if (!s || !s.look) return;
+    s.look[key] = value;
+    touch();
   }
 
   function toggleAcc(id) {
@@ -243,40 +222,20 @@ export function installCreateScreen() {
     else list.push(id);
     s.look.accs = list;
     s.look.acc = list[0] || 'none';
-    try {
-      if (typeof window.save === 'function') window.save();
-      if (window.SFX && window.SFX.blip) window.SFX.blip(620);
-    } catch (e) {}
-    sync();
-    if (typeof window.__epDress === 'function') window.__epDress();
-    if (preview) preview.refresh(s.look);
+    touch();
   }
 
-  let lastGender = null;
-
-  function currentStyle(lk, list) {
-    return list.find((st) => st.id === lk.style) || list.find((st) => st.model === lk.model) || list[0];
-  }
-
-  // Liste des tenues du genre courant : modèles et palettes propres à chaque sexe.
-  function renderStyles() {
-    const s = readS();
-    const lk = (s && s.look) || {};
-    const list = stylesFor(lk.gender === 'f');
-    styleBox.innerHTML = '';
-    list.forEach((st) => {
+  function fill(box, options, key) {
+    box.replaceChildren();
+    options.forEach(([label, value]) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'crOpt';
-      b.dataset.v = st.id;
-      b.textContent = st.name;
-      b.onclick = () => applyStyle(st);
-      styleBox.appendChild(b);
+      b.dataset.v = String(value);
+      b.textContent = label;
+      b.onclick = () => setLook(key, value);
+      box.appendChild(b);
     });
-    const cur = currentStyle(lk, list);
-    if (cur) {
-      styleBox.querySelectorAll('[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === cur.id));
-    }
   }
 
   function applyStyle(st) {
@@ -287,68 +246,90 @@ export function installCreateScreen() {
     s.look.outfit = st.outfit;
     s.look.outfit2 = st.outfit2;
     s.look.c2 = null;
-    try {
-      if (typeof window.save === 'function') window.save();
-      if (window.SFX && window.SFX.blip) window.SFX.blip(620);
-    } catch (e) {}
-    if (typeof window.refreshPrev === 'function') window.refreshPrev();
-    sync();
-    if (typeof window.__epDress === 'function') window.__epDress();
-    if (preview) preview.refresh(s.look);
+    touch();
   }
+
+  function renderStyles(list, current) {
+    styleBox.replaceChildren();
+    list.forEach((st) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'crOpt';
+      b.dataset.v = st.id;
+      b.textContent = st.name;
+      b.onclick = () => applyStyle(st);
+      styleBox.appendChild(b);
+    });
+    styleBox.querySelectorAll('[data-v]').forEach((b) => b.classList.toggle('on', current && b.dataset.v === current.id));
+  }
+
+  function renderHairColors(current) {
+    hairColorBox.replaceChildren();
+    hairColorsFor().forEach(([hex, label]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.title = label;
+      b.setAttribute('aria-label', label);
+      b.style.background = hex;
+      b.dataset.v = hex;
+      b.onclick = () => setLook('hair', hex);
+      hairColorBox.appendChild(b);
+    });
+    hairColorBox.querySelectorAll('[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === current));
+  }
+
+  function renderAccessories(female, list) {
+    accBox.replaceChildren();
+    accessoriesFor(female).forEach(([id, label]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'crOpt';
+      b.dataset.acc = id;
+      b.textContent = label;
+      b.onclick = () => toggleAcc(id);
+      b.classList.toggle('on', list.indexOf(id) >= 0);
+      accBox.appendChild(b);
+    });
+  }
+
+  let lastGender = null;
 
   function sync() {
     const s = readS();
     if (!s || !s.look) return;
     Object.assign(s.look, normalizeSelection(s.look));
     const lk = s.look;
-    const man = lk.gender !== 'f';
-    modelSec.style.display = modelsFor(!man).length ? 'flex' : 'none';
-    hairSec.style.display = modelsFor(!man).length ? 'flex' : 'none';
-    // Les visages greffés n'existent que sur les modèles masculins.
-    faceSec.style.display = man && modelsFor(!man).length ? 'flex' : 'none';
-    if (hsSec) hsSec.style.display = 'none';
-    if (!lk.lh) lk.lh = 'auto';
-    if (!lk.faceSrc) lk.faceSrc = 'auto';
-    // Le modèle courant doit appartenir au pack du genre choisi. La tenue est
-    // enregistrée par identifiant ; les anciennes parties gardaient un index.
-    const own = modelsFor(!man);
-    if (own.length && !own.some((m) => m.id === lk.model)) {
-      const legacy = MODELS[Math.round(Number(lk.model) || 0)];
-      lk.model = (legacy && own.indexOf(legacy) >= 0 ? legacy : own[0]).id;
-    }
-    // La liste des tenues suit le genre : on la reconstruit quand il change.
-    if (lastGender !== lk.gender || !styleBox.children.length) {
+    const man = !lk.female;
+    const hairList = hairsFor(!man);
+    const styles = stylesFor(!man);
+    const current = styles.find((st) => st.id === lk.style) || styles.find((st) => st.model === lk.model) || styles[0];
+    const accList = Array.isArray(lk.accs) ? lk.accs : lk.acc && lk.acc !== 'none' ? [lk.acc] : [];
+
+    // Le genre change la totalité des catalogues : on les reconstruit.
+    if (lastGender !== lk.gender) {
       lastGender = lk.gender;
-      renderStyles();
-      hairSec.querySelector('.crCtl').replaceChildren(picker('lh', hairsFor(!man).map((h) => [h.name, h.id])));
-      shoesSec.querySelector('.crCtl').replaceChildren(picker('shoes', shoesFor(!man)));
-      renderAccessories(!man);
-      if (typeof window.save === 'function') window.save();
+      fill(faceBox, facesFor(!man), 'faceSrc');
+      fill(hairBox, hairList.map((h) => [h.name, h.id]), 'lh');
+      fill(beardBox, beardsFor().map((b) => [b.name, b.id]), 'facial');
+      fill(shoesBox, shoesFor(!man), 'shoes');
+      renderStyles(styles, current);
+      renderAccessories(!man, accList);
+      renderHairColors(lk.hair);
     }
-    pages.forEach((p) => {
-      p.querySelectorAll('[data-key]').forEach((box) => {
-        const key = box.dataset.key;
-        if (key === 'accs') {
-          const list = Array.isArray(lk.accs) ? lk.accs : lk.acc && lk.acc !== 'none' ? [lk.acc] : [];
-          box.querySelectorAll('[data-acc]').forEach((b) => b.classList.toggle('on', list.indexOf(b.dataset.acc) >= 0));
-          return;
-        }
-        // Les visages affichés suivent aussi le genre choisi.
-        if (key === 'faceSrc') {
-          const pool = modelsFor(!man);
-          box.querySelectorAll('[data-v]').forEach((b) => {
-            const m = MODELS.find((x) => x.id === b.dataset.v);
-            b.style.display = !m || pool.indexOf(m) >= 0 ? '' : 'none';
-          });
-        }
-        const cur = lk[key];
-        box.querySelectorAll('[data-v]').forEach((b) => {
-          const v = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v;
-          b.classList.toggle('on', v === cur || (key === 'freckles' && !!cur && b.dataset.v === 'true'));
-        });
-      });
-    });
+
+    beardSec.style.display = man ? 'flex' : 'none';
+
+    const mark = (box, value) => {
+      box.querySelectorAll('[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === String(value)));
+    };
+    mark(faceBox, lk.faceSrc);
+    mark(hairBox, lk.lh);
+    mark(beardBox, lk.facial);
+    mark(shoesBox, lk.shoes);
+    mark(hairColorBox, lk.hair);
+    mark(styleBox, current && current.id);
+    if (c2Box) c2Box.querySelectorAll('[data-v]').forEach((b) => b.classList.toggle('on', Number(b.dataset.v) === lk.c2));
+    accBox.querySelectorAll('[data-acc]').forEach((b) => b.classList.toggle('on', accList.indexOf(b.dataset.acc) >= 0));
   }
 
   panel.querySelectorAll('[data-tab]').forEach((b) => {

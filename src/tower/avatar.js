@@ -96,6 +96,10 @@ export function createAvatar({ name, level, look = {}, isSelf }) {
   let oneShotUntil = 0;
   let idleTimer = 5 + Math.random() * 7;
   let expressionUntil = 0;
+  let seated = null;
+  let gestureKind = '';
+  let gestureUntil = 0;
+  let clock = 0;
 
   // Cycles de locomotion : on garde la phase d'un cycle à l'autre.
   const LOCO = { walk: true, run: true };
@@ -171,7 +175,35 @@ export function createAvatar({ name, level, look = {}, isSelf }) {
       inst.setExpression('smile');
       expressionUntil = performance.now() + 1800;
     },
+    // Assis : la pose est dessinée sur le squelette (le pack n'a pas d'assise).
+    sit(kind) {
+      seated = kind || 'desk';
+      Object.keys(actions).forEach((k) => actions[k].stop());
+      current = '';
+      oneShotUntil = 0;
+      if (inst.seat) inst.seat(seated);
+    },
+    stand() {
+      if (!seated) return;
+      seated = null;
+      if (inst.unseat) inst.unseat();
+      current = '';
+      play('idle', 0.2);
+    },
+    // Geste bref debout : téléphone, café.
+    gesture(kind) {
+      if (seated) return;
+      gestureKind = kind;
+      gestureUntil = performance.now() + 2600;
+    },
     update(dt, moving, speed = 1) {
+      clock += dt;
+      const now = performance.now();
+      if (seated) {
+        if (inst.poseSeat) inst.poseSeat(seated, clock);
+        if (bubble && now > bubbleUntil) clearBubble();
+        return;
+      }
       mixer.update(dt);
       // Un fondu terminé ne laisse jamais deux animations actives : les pieds
       // gardent leur forme au lieu de mélanger deux poses.
@@ -180,7 +212,11 @@ export function createAvatar({ name, level, look = {}, isSelf }) {
         if (k !== current && a.isRunning() && a.getEffectiveWeight() < 0.002) a.stop();
       });
       if (inst.updateAccessories) inst.updateAccessories();
-      const now = performance.now();
+      if (gestureKind && now < gestureUntil && inst.overlay) {
+        const left = gestureUntil - now;
+        const k = Math.min(1, (2600 - left) / 320, left / 420);
+        inst.overlay(gestureKind, Math.max(0, k));
+      }
       if (moving) {
         oneShotUntil = 0;
         play(speed > 1.2 ? 'run' : 'walk', 0.14);

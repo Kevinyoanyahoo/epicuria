@@ -52,7 +52,8 @@ export function createPreview(host) {
   camera.lookAt(focus);
 
   function framingGoal() {
-    if (framing === 'face') return { pos: new THREE.Vector3(0, 1.7, 1.15), look: new THREE.Vector3(0, 1.66, 0) };
+    // Tête et épaules : marge au-dessus du crâne, sinon la coiffure sort du cadre.
+    if (framing === 'face') return { pos: new THREE.Vector3(0, 1.56, 1.75), look: new THREE.Vector3(0, 1.52, 0) };
     return { pos: new THREE.Vector3(0, 1.15, 4.4), look: new THREE.Vector3(0, 1.02, 0) };
   }
 

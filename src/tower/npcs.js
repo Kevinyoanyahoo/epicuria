@@ -2,18 +2,18 @@ import * as THREE from 'three';
 import { createAvatar } from './avatar.js';
 import { floorCast } from './floors/plans.js';
 
-// Vie des étages : hôtesse, collègues qui marchent ou travaillent, coach, barista.
-// Ils saluent le joueur quand il s'approche et répondent quand on leur parle.
+// Vie des étages : hôtesse, collègues qui marchent, travaillent assis, boivent
+// un café ou discutent. Ils saluent le joueur quand il s'approche.
 const LOOKS = {
-  nadia: { skin: '#8d5a34', hair: '#241a14', outfit: '#b8446a', pants: '#2a3046', female: true },
-  ama: { skin: '#6f4426', hair: '#1c1410', outfit: '#2f7a4a', pants: '#2a3046', female: true },
-  sam: { skin: '#c98c5c', hair: '#3a2416', outfit: '#2a5bd7', pants: '#232838', female: false },
-  ines: { skin: '#e0b088', hair: '#6b3a1e', outfit: '#c96a2e', pants: '#2a3046', female: true, skirt: true },
-  leo: { skin: '#a86b42', hair: '#241a14', outfit: '#3f7fa8', pants: '#2a3046', female: false },
-  fatou: { skin: '#7a4a28', hair: '#1c1410', outfit: '#6a4bb8', pants: '#2a3046', female: true },
-  jo: { skin: '#8d5a34', hair: '#241a14', outfit: '#c9a24a', pants: '#2a3046', female: false },
-  koffi: { skin: '#6f4426', hair: '#1c1410', outfit: '#d98a3a', pants: '#2a3046', female: false },
-  mireille: { skin: '#a86b42', hair: '#2a1a12', outfit: '#8a3a5a', pants: '#2a3046', female: true },
+  nadia: { skin: '#8d5a34', hair: '#241a14', outfit: '#b8446a', pants: '#2a3046', female: true, lh: 'chignon' },
+  ama: { skin: '#6f4426', hair: '#1c1410', outfit: '#2f7a4a', pants: '#2a3046', female: true, lh: 'tresses' },
+  sam: { skin: '#c98c5c', hair: '#3a2416', outfit: '#2a5bd7', pants: '#232838', female: false, lh: 'court' },
+  ines: { skin: '#e0b088', hair: '#6b3a1e', outfit: '#c96a2e', pants: '#2a3046', female: true, lh: 'long' },
+  leo: { skin: '#a86b42', hair: '#241a14', outfit: '#3f7fa8', pants: '#2a3046', female: false, lh: 'fade' },
+  fatou: { skin: '#7a4a28', hair: '#1c1410', outfit: '#6a4bb8', pants: '#2a3046', female: true, lh: 'carre' },
+  jo: { skin: '#8d5a34', hair: '#241a14', outfit: '#c9a24a', pants: '#2a3046', female: false, lh: 'afro' },
+  koffi: { skin: '#6f4426', hair: '#1c1410', outfit: '#d98a3a', pants: '#2a3046', female: false, lh: 'locks' },
+  mireille: { skin: '#a86b42', hair: '#2a1a12', outfit: '#8a3a5a', pants: '#2a3046', female: true, lh: 'queue' },
 };
 
 const CAST = {
@@ -31,7 +31,7 @@ const CAST = {
       lines: ['Je monte au 5, on s’y retrouve ?', 'La vue est meilleure en haut, mais le café est ici.'],
     },
     {
-      name: 'Mireille', look: LOOKS.mireille, at: [-12, 0], route: [[-12, 0], [-12, -8], [-6, -8]], speed: 1.3, role: 'Directrice de programme',
+      name: 'Mireille', look: LOOKS.mireille, at: [-12, 0], seat: 'desk', role: 'Directrice de programme',
       lines: ['Un bon dossier tient en une page.', 'Les appels d’offres se jouent sur la preuve, pas sur l’adjectif.'],
     },
   ],
@@ -44,38 +44,70 @@ const CAST = {
         'Avant un comité, relis le contexte deux fois.',
       ],
     },
-    { name: 'Sam', look: LOOKS.sam, at: [-4, 4], route: [[-4, 4], [4, 4], [4, -4], [-4, -4]], speed: 1.6, role: 'Consultant data', lines: ['Je finis ce tableau et je suis à toi.', 'Les données racontent toujours quelque chose.'] },
-    { name: 'Inès', look: LOOKS.ines, at: [8, 2], route: [[8, 2], [8, 8], [1, 8]], speed: 1.4, role: 'Cheffe de projet', lines: ['Le client veut une réponse avant vendredi.', 'On cadre le périmètre, sinon on ne livre jamais.'] },
-    { name: 'Fatou', look: LOOKS.fatou, at: [-9.5, -7], face: 0, role: 'Analyste', lines: ['Je compare trois scénarios, celui du milieu tient la route.', 'Un chiffre sans source ne vaut rien.'] },
+    { name: 'Sam', look: LOOKS.sam, at: [-4, 4], seat: 'desk', role: 'Consultant data', lines: ['Je finis ce tableau et je suis à toi.', 'Les données racontent toujours quelque chose.'] },
+    { name: 'Inès', look: LOOKS.ines, at: [8, 2], route: [[8, 2], [8, 8], [1, 8]], desk: 0, seat: 'read', speed: 1.4, role: 'Cheffe de projet', lines: ['Le client veut une réponse avant vendredi.', 'On cadre le périmètre, sinon on ne livre jamais.'] },
+    { name: 'Fatou', look: LOOKS.fatou, at: [-9.5, -7], seat: 'read', role: 'Analyste', lines: ['Je compare trois scénarios, celui du milieu tient la route.', 'Un chiffre sans source ne vaut rien.'] },
     { name: 'Léo', look: LOOKS.leo, at: [-12, 6], route: [[-12, 6], [-6, 6], [-6, 0]], speed: 1.7, role: 'Stagiaire', lines: ['On m’a dit de tout noter. Je note tout.', 'Tu sais où sont les salles de réunion ?'] },
   ],
   cafeteria: [
     { name: 'Jo', look: LOOKS.jo, at: [14, 0], face: -Math.PI / 2, role: 'Barista', lines: ['Café serré ou allongé ?', 'La maison offre le deuxième avant un comité.', 'Les meilleures idées arrivent après la pause.'] },
-    { name: 'Fatou', look: LOOKS.fatou, at: [-7, 6.4], face: Math.PI, role: 'Analyste', lines: ['Je relis mes notes ici, c’est plus calme qu’en open space.', 'Tu veux qu’on prépare le comité ensemble ?'] },
-    { name: 'Sam', look: LOOKS.sam, at: [4, -8.4], face: 0, role: 'Consultant data', lines: ['Je décompresse cinq minutes.', 'Le réseau est bon ici, je pousse mes commits.'] },
+    { name: 'Fatou', look: LOOKS.fatou, at: [-7, 6.4], face: Math.PI, seat: 'chat', role: 'Analyste', lines: ['Je relis mes notes ici, c’est plus calme qu’en open space.', 'Tu veux qu’on prépare le comité ensemble ?'] },
+    { name: 'Sam', look: LOOKS.sam, at: [4, -8.4], face: 0, seat: 'chat', role: 'Consultant data', lines: ['Je décompresse cinq minutes.', 'Le réseau est bon ici, je pousse mes commits.'] },
     { name: 'Mireille', look: LOOKS.mireille, at: [8, 6.5], route: [[8, 6.5], [10, 6.5], [10, 2]], speed: 1.2, role: 'Directrice de programme', lines: ['On débriefe du comité à 15 h.', 'La bibliothèque vaut le détour.'] },
   ],
   construction: [
     { name: 'Koffi', look: LOOKS.koffi, at: [-4, 0], route: [[-4, 0], [4, 0], [4, 3], [-4, 3]], speed: 1.3, role: 'Chef de chantier', lines: ['Cet étage ouvre bientôt, les livraisons arrivent.', 'Attention aux caisses, elles ne bougent pas toutes seules.'] },
     { name: 'Léo', look: LOOKS.leo, at: [-9, -2], face: 0.6, role: 'Stagiaire', lines: ['Je compte les cartons. Il y en a beaucoup.', 'On monte au 2 pour la pause ?'] },
-    { name: 'Inès', look: LOOKS.ines, at: [9, -2], face: -0.6, role: 'Cheffe de projet', lines: ['Le planning est serré mais tenable.', 'Reviens quand l’étage sera livré.'] },
+    { name: 'Inès', look: LOOKS.ines, at: [9, -2], face: -0.6, seat: 'read', role: 'Cheffe de projet', lines: ['Le planning est serré mais tenable.', 'Reviens quand l’étage sera livré.'] },
   ],
 };
 
 const rand = (a, b) => a + Math.random() * (b - a);
 
+// Chaise de bureau ou tabouret de café : l'assise est à 0,44 m, exactement la
+// hauteur à laquelle la pose assise place les hanches.
+function buildChair(kind) {
+  const group = new THREE.Group();
+  const seatMat = new THREE.MeshStandardMaterial({ color: kind === 'cafe' ? '#7a5a3a' : '#2b2b38', roughness: 0.72 });
+  const frameMat = new THREE.MeshStandardMaterial({ color: '#4a4a58', roughness: 0.42, metalness: 0.45 });
+  const add = (geo, mat, y, z) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(0, y, z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    group.add(m);
+  };
+  add(new THREE.BoxGeometry(0.46, 0.06, 0.44), seatMat, 0.44, 0);
+  if (kind !== 'stool') add(new THREE.BoxGeometry(0.44, 0.5, 0.06), seatMat, 0.7, -0.2);
+  add(new THREE.CylinderGeometry(0.035, 0.045, 0.42, 8), frameMat, 0.22, 0);
+  add(new THREE.CylinderGeometry(0.24, 0.24, 0.03, 14), frameMat, 0.02, 0);
+  return { group, materials: [seatMat, frameMat] };
+}
+
 export function buildNpcs(floor, { shadows = false } = {}) {
   const group = new THREE.Group();
   const cast = floorCast(floor.id) || CAST[floor.kind] || CAST.construction;
   const npcs = [];
+  const chairs = [];
+  const seatKind = floor.kind === 'cafeteria' ? 'cafe' : 'desk';
 
-  cast.forEach((def) => {
+  cast.forEach((def, index) => {
     const av = createAvatar({ name: def.name, level: 0, look: def.look, isSelf: false });
     const [x, z] = def.at;
     av.group.position.set(x, 0, z);
     av.group.rotation.y = def.face || 0;
     if (shadows) av.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     group.add(av.group);
+    // Un collègue par étage travaille assis même quand l'étage n'a pas de plan.
+    const seat = def.seat || (index === 0 && !def.route ? 'desk' : null);
+    if (seat) {
+      const chair = buildChair(seatKind);
+      chair.group.position.set(x, 0, z);
+      chair.group.rotation.y = (def.face || 0) + Math.PI;
+      group.add(chair.group);
+      chairs.push(chair);
+      av.sit(seat);
+    }
     npcs.push({
       def,
       av,
@@ -83,9 +115,12 @@ export function buildNpcs(floor, { shadows = false } = {}) {
       z,
       rot: def.face || 0,
       route: def.route || null,
+      seat,
+      seated: !!seat,
       leg: 0,
       wait: rand(0.5, 2.5),
       greetAt: 0,
+      gestureAt: rand(6, 18),
       say(lines) {
         av.setBubble(lines[Math.floor(Math.random() * lines.length)], def.name);
       },
@@ -148,6 +183,13 @@ export function buildNpcs(floor, { shadows = false } = {}) {
             }
           }
         }
+        // Debout, en marche ou assis : un collègue s'assoit à son poste.
+        const wantSeat = !!n.seat && !moving && n.wait > 0.3;
+        if (wantSeat !== n.seated) {
+          n.seated = wantSeat;
+          if (wantSeat) n.av.sit(n.seat);
+          else n.av.stand();
+        }
         const d = Math.hypot(n.x - px, n.z - pz);
         if (d < 2.7 && time - n.greetAt > 14) {
           n.greetAt = time;
@@ -155,6 +197,10 @@ export function buildNpcs(floor, { shadows = false } = {}) {
           n.av.setBubble(n.def.lines[Math.floor(Math.random() * n.def.lines.length)], n.def.name);
           n.rot = Math.atan2(px - n.x, pz - n.z);
           n.wait = Math.max(n.wait, 1.6);
+        } else if (!n.seated && !moving && time > n.gestureAt) {
+          // Gestes de la vie de bureau : téléphone, café.
+          n.gestureAt = time + rand(10, 24);
+          n.av.gesture(Math.random() < 0.5 ? 'phone' : 'coffee');
         }
         const k = 1 - Math.exp(-dt * 7);
         const cur = n.av.group.rotation.y;
@@ -171,6 +217,7 @@ export function buildNpcs(floor, { shadows = false } = {}) {
     },
     dispose() {
       npcs.forEach((n) => n.av.dispose());
+      chairs.forEach((c) => c.materials.forEach((m) => m.dispose()));
     },
   };
 }

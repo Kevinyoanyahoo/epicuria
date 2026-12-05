@@ -5,14 +5,14 @@ import { installStyles } from './ui.js';
 // Fil rouge : un bandeau discret indique toujours la prochaine action utile,
 // et une flèche dorée la désigne dans la tour 3D (window.__epArrow).
 const CSS = `
-#epThread{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:15;display:none;align-items:center;gap:8px;
+#epThread{position:fixed;left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top));z-index:15;display:none;align-items:center;gap:8px;
   padding:8px 14px;border-radius:999px;border:1px solid rgba(233,195,122,.42);background:linear-gradient(180deg,rgba(41,31,58,.95),rgba(20,14,31,.95));
   color:#f4efe4;font-family:var(--ep-font,'Outfit',sans-serif);font-size:12.5px;font-weight:600;backdrop-filter:blur(8px);cursor:pointer;
   box-shadow:0 12px 30px rgba(0,0,0,.45);max-width:92vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #epThread.on{display:flex}
 #epThread b{color:#f9e6ba;font-weight:800;overflow:hidden;text-overflow:ellipsis}
 #epThread em{font-style:normal;color:#e9c37a;font-size:15px;line-height:1}
-@media (max-width:760px){#epThread{bottom:calc(172px + env(safe-area-inset-bottom));font-size:12px;padding:7px 12px}}
+@media (max-width:760px){#epThread{font-size:12px;padding:7px 12px;max-width:88vw}}
 `;
 
 let el = null;
@@ -23,6 +23,9 @@ function openPanel(id) {
 }
 
 function blocked() {
+  // Jamais de bandeau par-dessus l'écran de création de personnage.
+  const create = document.getElementById('sCreate');
+  if (create && create.classList.contains('on')) return true;
   const sh = document.getElementById('sheet');
   const dlg = document.getElementById('dialog');
   const tuto = document.getElementById('twStageTuto');

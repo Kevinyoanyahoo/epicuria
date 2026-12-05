@@ -21,6 +21,8 @@ import { createRenderer, guardContext, showFatal } from './gpu.js';
 import { openCity } from '../career/cityFeed.js';
 import { lookFrom } from './stage/look.js';
 import { selectionAssets } from '@/tower/characters/options.js';
+import { installFloorChat } from './floorChat.js';
+import { career, track } from '../career/state.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const hexColor = (v, d) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d);
@@ -431,6 +433,8 @@ export async function mountTower() {
     }
     const e = peers.get(m.peer);
     if (e) e.av.setBubble(m.text, '');
+    // Les messages des autres joueurs arrivent aussi dans le chat d'étage.
+    team.pushPlayer(e && e.nm ? e.nm : 'Joueur', m.text);
   }
 
   try {
@@ -462,6 +466,32 @@ export async function mountTower() {
     onChat,
   });
 
+  /* ---------- chat d'étage : les collègues répondent, les joueurs écrivent ---------- */
+  function teamContext() {
+    const c = career() || {};
+    const floor = floorById(current);
+    return {
+      city: cityName.name,
+      track: (track() && track().name) || '',
+      level: level(),
+      employer: c.employer || '',
+      poste: c.poste || '',
+      floor: `${floor.id === 0 ? 'RDC' : `Étage ${floor.short}`} · ${floor.label}`,
+      rel: c.rel || {},
+      faults: Number(c.faults) || 0,
+      trainings: (c.trainings || []).length,
+      mission: stage.active ? window.__epMissionTitle || 'mission en cours' : '',
+    };
+  }
+
+  // Installé avant le réseau : il ne parle au salon qu'au moment de l'envoi.
+  let team = installFloorChat({
+    getContext: teamContext,
+    getUid: () => uid,
+    inMission: () => stage.active,
+    onSend: (text) => net.sendChat(text),
+  });
+
   /* ---------- chat : on réutilise la barre de chat du jeu ---------- */
   const bar = document.getElementById('chatbar');
   const barParent = bar ? bar.parentNode : null;
@@ -479,6 +509,7 @@ export async function mountTower() {
     chatInput.value = '';
     me.setBubble(text, playerName());
     net.sendChat(text);
+    if (team) team.pushPlayer('Toi', text);
   }
 
   if (bar) {
@@ -714,6 +745,7 @@ export async function mountTower() {
   let last = 0;
   let lastStats = 0;
   let lastLevel = level();
+  let wasStaging = false;
 
   function frame(t) {
     if (disposed) return;
@@ -722,6 +754,9 @@ export async function mountTower() {
     last = t;
     // Le quartier des affaires occupe l'écran : la tour se met en veille.
     const staging = !window.__epDistrict && stage.sync();
+    // Entrée en mission : un collègue peut intervenir de lui-même, une seule fois.
+    if (staging && !wasStaging && team) team.notifyMission();
+    wasStaging = staging;
     controls.setEnabled(!window.__epDistrict && !staging);
     if (window.__epDistrict) return;
     if (staging) {
@@ -817,6 +852,7 @@ export async function mountTower() {
     stopMusic();
     controls.dispose();
     net.dispose();
+    if (team) team.dispose();
     lift.dispose();
     peers.forEach((e) => {
       scene.remove(e.av.group);

@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import transplant from '@/tower/characters/transplant.js';
 import createFootwear from '@/tower/characters/footwear.js';
+import { buildHair, buildBeard, buildHeadCap } from '@/tower/characters/headgear.js';
 
 // Personnages GLB du pack « Ultimate Modular Men » (Quaternius, CC0).
 // Chaque modèle est chargé une seule fois puis cloné (SkeletonUtils) pour le
@@ -84,23 +85,30 @@ const HAIR_MATS = {
   falt: ['Hair', 'HairBase'],
 };
 
-// Coupes : chacune emprunte les cheveux d'une tête du pack.
+// Coiffures dessinées (voir headgear.js) : chaque genre a les siennes.
+// Les couvre-chefs (casque, casquette) sont des accessoires, la couleur est un réglage.
 export const HAIRS = [
-  { id: 'auto', name: 'D’origine' },
-  { id: 'court', name: 'Court', from: 'suit' },
-  { id: 'volume', name: 'Volume', from: 'casual2' },
-  { id: 'degrade', name: 'Dégradé', from: 'hoodie' },
-  { id: 'long', name: 'Mi-long', from: 'casual' },
-  { id: 'boucle', name: 'Bouclé', from: 'formal' },
-  { id: 'blond', name: 'Blond', from: 'suit1' },
-  { id: 'court2', name: 'Coupe courte', from: 'worker1', mats: ['DarkBrown'] },
-  { id: 'casque', name: 'Casque de chantier', from: 'worker' },
-  { id: 'casquette', name: 'Casquette', from: 'worker1', mats: ['Worker_Yellow'] },
-  { id: 'fa', name: 'Coiffure de soirée', from: 'fdress' },
-  { id: 'fb', name: 'Coupe décontractée', from: 'ftank' },
-  { id: 'fc', name: 'Coupe de ville', from: 'fcasual' },
-  { id: 'fd', name: 'Coupe structurée', from: 'falt' },
-  { id: 'ras', name: 'Rasé' },
+  { id: 'auto', name: 'D’origine', gender: 'u' },
+  { id: 'court', name: 'Coupe courte', gender: 'h' },
+  { id: 'fade', name: 'Dégradé', gender: 'h' },
+  { id: 'ras', name: 'Rasé', gender: 'h' },
+  { id: 'afro', name: 'Afro', gender: 'u' },
+  { id: 'locks', name: 'Locks', gender: 'u' },
+  { id: 'tresses', name: 'Tresses', gender: 'f' },
+  { id: 'chignon', name: 'Chignon', gender: 'f' },
+  { id: 'carre', name: 'Carré', gender: 'f' },
+  { id: 'long', name: 'Cheveux longs', gender: 'f' },
+  { id: 'queue', name: 'Queue de cheval', gender: 'f' },
+  { id: 'foulard', name: 'Foulard noué', gender: 'f' },
+];
+
+// Barbes : dessinées sur la tête du modèle (hommes uniquement).
+export const BEARDS = [
+  { id: 'none', name: 'Sans barbe' },
+  { id: 'moustache', name: 'Moustache' },
+  { id: 'bouc', name: 'Bouc' },
+  { id: 'barbe', name: 'Barbe courte' },
+  { id: 'longue', name: 'Barbe longue' },
 ];
 const HEIGHT = 1.78;
 
@@ -355,42 +363,63 @@ export function instantiateGltf(look) {
   const extra = [];
   const extraMats = [];
 
-  // --- tête : le visage et la coupe se choisissent séparément du corps ---
+  // --- tête : le visage vient du pack, la coiffure est dessinée ---
+  const unitScale = 1 / (base.scale || 1);
   const poolIds = pool.map((m) => m.id);
   const faceId = look.faceSrc && poolIds.indexOf(look.faceSrc) >= 0 ? look.faceSrc : base.id;
-  const cut = HAIRS.find((h) => h.id === look.hairShape) || HAIRS[0];
-  const cutBase = cut.from && poolIds.indexOf(cut.from) >= 0 ? bases.get(cut.from) : null;
   const ownHead = base.head ? model.getObjectByName(base.head.name) : null;
-  const ownHair = model.getObjectByName('Hair') || null;
 
-  // Clone d'une tête du pack : soit le visage (cheveux masqués), soit la coupe
-  // seule (tout le reste masqué). Le squelette est commun à tous les modèles.
-  function headClone(srcBase, onlyHair, matNames) {
-    return transplant(srcBase?.head, srcBase?.root, model, bones, matNames || srcBase?.hairMats || [], onlyHair, skin, hair, extraMats);
+  function headClone(srcBase, onlyHair) {
+    return transplant(srcBase?.head, srcBase?.root, model, bones, srcBase?.hairMats || [], onlyHair, skin, hair, extraMats);
   }
 
-  function hairClone(srcBase) {
-    return transplant(srcBase?.hairMesh, srcBase?.root, model, bones, srcBase?.hairMats || [], true, skin, hair, extraMats);
-  }
-
-  const customHair = !!cutBase;
-  if (ownHead && (faceId !== base.id || customHair || look.hairShape === 'ras')) {
-    ownHead.visible = false;
+  // Visage : une autre tête du même pack (même squelette) greffée sur le corps.
+  if (ownHead && faceId !== base.id) {
     const face = headClone(bases.get(faceId) || base, false);
-    if (face) extra.push(face);
-    if (look.hairShape !== 'ras') {
-      const h = headClone(customHair ? cutBase : base, true, customHair && cut.mats ? cut.mats : null);
-      if (h) extra.push(h);
+    if (face) {
+      ownHead.visible = false;
+      extra.push(face);
     }
-  } else if (ownHair) {
-    // Modèles féminins : la chevelure est un maillage séparé.
-    if (look.hairShape === 'ras') ownHair.visible = false;
-    else if (customHair && cutBase.hairMesh) {
-      const h = hairClone(cutBase);
-      if (h) {
-        ownHair.visible = false;
-        extra.push(h);
-      }
+  }
+
+  const hairStyle = look.hairShape || 'auto';
+  const capId = (look.accs || []).find((a) => a === 'casque' || a === 'casquette');
+  // Coiffure dessinée : la chevelure du pack est masquée pour éviter le doublon.
+  if (hairStyle !== 'auto' || capId) {
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      [].concat(o.material).forEach((m) => {
+        if (m && base.hairMats.indexOf(m.name) >= 0) m.visible = false;
+      });
+    });
+  }
+
+  const headBone = bones.Head || bones['Head'];
+  if (headBone) {
+    model.updateMatrixWorld(true);
+    const headPos = new THREE.Vector3();
+    headBone.getWorldPosition(headPos);
+    model.worldToLocal(headPos);
+    const holder = new THREE.Group();
+    holder.position.copy(headPos);
+    holder.scale.setScalar(unitScale);
+    model.add(holder);
+    model.updateMatrixWorld(true);
+    headBone.attach(holder);
+    if (hairStyle !== 'auto' && hairStyle !== 'ras') {
+      const built = buildHair(hairStyle, hair, accent);
+      holder.add(built.group);
+      extraMats.push(...built.materials);
+    }
+    if (capId) {
+      const built = buildHeadCap(capId);
+      holder.add(built.group);
+      extraMats.push(...built.materials);
+    }
+    if (!look.female && look.facial && look.facial !== 'none') {
+      const built = buildBeard(look.facial, hair);
+      holder.add(built.group);
+      extraMats.push(...built.materials);
     }
   }
 
@@ -437,6 +466,77 @@ export function instantiateGltf(look) {
   updateAccessories();
   const disposeShoes = createFootwear(model, bones, look.shoes, base.scale || 1);
 
+  /* ---------- poses dessinées : assis, téléphone, café ---------- */
+  // Pose de repos de chaque os : les poses sont appliquées par-dessus, sans
+  // dépendre des animations du pack (qui n'en contient pas d'assise).
+  const rest = {};
+  model.traverse((o) => {
+    if (o.isBone && !rest[o.name]) rest[o.name] = o.quaternion.clone();
+  });
+  const AXIS_X = new THREE.Vector3(1, 0, 0);
+  const AXIS_Z = new THREE.Vector3(0, 0, 1);
+  function resetPose() {
+    Object.keys(rest).forEach((n) => {
+      const b = bones[n];
+      if (b) b.quaternion.copy(rest[n]);
+    });
+  }
+  function turn(names, axis, angle) {
+    [].concat(names).forEach((n) => {
+      const b = bones[n];
+      if (b) b.rotateOnWorldAxis(axis, angle);
+    });
+  }
+  const baseY = model.position.y;
+  let seatKind = null;
+
+  function poseSeat(kind, t) {
+    resetPose();
+    turn(['UpperLegL', 'UpperLegR'], AXIS_X, -1.42);
+    turn(['LowerLegL', 'LowerLegR'], AXIS_X, 1.45);
+    turn(['FootL', 'FootR'], AXIS_X, 0.12);
+    turn('UpperArmL', AXIS_Z, -1.3);
+    turn('UpperArmR', AXIS_Z, 1.3);
+    turn('Torso', AXIS_X, 0.05);
+    if (kind === 'read') {
+      turn(['LowerArmL', 'LowerArmR'], AXIS_X, -1.0);
+      turn('Neck', AXIS_X, 0.16);
+      turn('Head', AXIS_X, 0.3);
+    } else if (kind === 'chat') {
+      turn(['LowerArmL', 'LowerArmR'], AXIS_X, -0.5);
+      turn('Head', AXIS_X, Math.sin((t || 0) * 0.7) * 0.14);
+    } else {
+      turn(['LowerArmL', 'LowerArmR'], AXIS_X, -1.2);
+      turn('LowerArmL', AXIS_X, Math.sin((t || 0) * 7) * 0.05);
+      turn('LowerArmR', AXIS_X, Math.sin((t || 0) * 7 + 1.6) * 0.05);
+      turn('Head', AXIS_X, 0.1);
+    }
+  }
+
+  // Geste bref appliqué par-dessus l'animation en cours (debout).
+  function overlay(kind, k) {
+    if (!k) return;
+    if (kind === 'phone') {
+      turn('LowerArmR', AXIS_X, -1.55 * k);
+      turn('UpperArmR', AXIS_Z, -0.25 * k);
+      turn('Head', AXIS_X, 0.28 * k);
+    } else if (kind === 'coffee') {
+      turn('LowerArmR', AXIS_X, -1.9 * k);
+      turn('Head', AXIS_X, 0.16 * k);
+    }
+  }
+
+  function seat(kind) {
+    seatKind = kind || 'desk';
+    model.position.y = baseY - 0.5;
+    poseSeat(seatKind, 0);
+  }
+  function unseat() {
+    seatKind = null;
+    model.position.y = baseY;
+    resetPose();
+  }
+
   function dispose() {
     disposeShoes();
     extra.forEach((group) => group.traverse((mesh) => { if (mesh.userData.customSkeleton) mesh.skeleton.dispose(); }));
@@ -456,6 +556,11 @@ export function instantiateGltf(look) {
     height: HEIGHT,
     extra,
     updateAccessories,
+    seat,
+    unseat,
+    poseSeat,
+    overlay,
+    isSeated: () => !!seatKind,
     dispose,
   };
 }
