@@ -3,7 +3,6 @@ import commitAppearance from '@/create/commitAppearance.js';
 import { preloadCharacters, stylesFor } from '../tower/characters/gltf.js';
 import {
   hairsFor,
-  facesFor,
   beardsFor,
   hairColorsFor,
   shoesFor,
@@ -39,7 +38,11 @@ const CSS = `
   background:rgba(255,255,255,.05);color:#e8e0f0;font-family:var(--ep-font,'Outfit',sans-serif);font-size:13.5px;font-weight:600;cursor:pointer}
 #crPanel .crTabs button.on{background:linear-gradient(180deg,#f9e6ba,#e9c37a);color:#1b1226;border-color:transparent;font-weight:800}
 #crPanel .crBody{display:flex;flex-direction:column;gap:10px}
-#crPanel .crSec{display:flex;flex-direction:column;gap:6px}
+/* Une carte par réglage, deux par ligne : rien n'est entassé. */
+#crPanel .crPage{flex-direction:row!important;flex-wrap:wrap;align-content:flex-start;gap:12px;
+  max-height:min(48vh,440px);overflow-y:auto;padding:2px 6px 8px 2px}
+#crPanel .crSec{flex:1 1 230px;min-width:200px;display:flex;flex-direction:column;gap:8px;
+  padding:12px 13px;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09)}
 #crPanel .crSec>label{font-family:var(--ep-font,'Outfit',sans-serif);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#a89ab8;font-weight:700}
 #crPanel .crCtl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #crPanel .crCtl input{width:100%;font-family:var(--ep-font,'Outfit',sans-serif);background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.14);
@@ -124,7 +127,6 @@ export function installCreateScreen() {
     box.dataset.key = key;
     return box;
   };
-  const faceBox = chips('faceSrc');
   const hairBox = chips('lh');
   const beardBox = chips('facial');
   const shoesBox = chips('shoes');
@@ -135,14 +137,12 @@ export function installCreateScreen() {
   hairColorBox.className = 'sw';
   hairColorBox.dataset.key = 'hair';
 
-  const faceSec = sec('Visage', faceBox);
   const beardSec = sec('Barbe', beardBox);
   const hairSec = sec('Coiffure', hairBox);
   const hairColorSec = sec('Couleur des cheveux', hairColorBox);
   const shoesSec = sec('Chaussures', shoesBox);
   const accSec = sec('Accessoires', accBox);
 
-  pages[1].appendChild(faceSec);
   pages[1].appendChild(beardSec);
   if (grab('swSkin')) pages[1].appendChild(sec('Teint', grab('swSkin')));
 
@@ -308,7 +308,6 @@ export function installCreateScreen() {
     // Le genre change la totalité des catalogues : on les reconstruit.
     if (lastGender !== lk.gender) {
       lastGender = lk.gender;
-      fill(faceBox, facesFor(!man), 'faceSrc');
       fill(hairBox, hairList.map((h) => [h.name, h.id]), 'lh');
       fill(beardBox, beardsFor().map((b) => [b.name, b.id]), 'facial');
       fill(shoesBox, shoesFor(!man), 'shoes');
@@ -322,7 +321,6 @@ export function installCreateScreen() {
     const mark = (box, value) => {
       box.querySelectorAll('[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === String(value)));
     };
-    mark(faceBox, lk.faceSrc);
     mark(hairBox, lk.lh);
     mark(beardBox, lk.facial);
     mark(shoesBox, lk.shoes);

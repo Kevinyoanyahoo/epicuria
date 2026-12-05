@@ -59,7 +59,8 @@ export function normalizeSelection(look = {}) {
   const lh = hairs.some((h) => h.id === asked) ? asked : hairs.some((h) => h.id === legacy) ? legacy : 'auto';
   const accs = [...new Set([...(Array.isArray(look.accs) ? look.accs : []), look.acc].filter((a) => accessoriesFor(female).some(([id]) => id === a)))];
   const shoes = shoesFor(female).some(([, id]) => id === look.shoes) ? look.shoes : female ? 2 : 0;
-  const faceSrc = MODELS.some((m) => m.id === look.faceSrc && !!m.female === female) ? look.faceSrc : 'auto';
+  // Le choix de visage ne changeait rien : la tête du modèle est conservée.
+  const faceSrc = 'auto';
   const facial = !female && BEARDS.some((b) => b.id === look.facial) ? look.facial : 'none';
   const hair = typeof look.hair === 'string' && /^#[0-9a-fA-F]{6}$/.test(look.hair) ? look.hair : '#1c1410';
   return {

@@ -37,10 +37,6 @@ export const STYLES = [
   { id: 'sweat', name: 'Sweat créatif', model: 'hoodie', outfit: '#4a3d7a', outfit2: '#e9c37a', male: true },
   { id: 'terrain', name: 'Combinaison terrain', model: 'worker', outfit: '#d8a63a', outfit2: '#3a4152', male: true },
   // Femmes
-  { id: 'costume-cintre', name: 'Tailleur', model: 'suit1', outfit: '#22232b', outfit2: '#f2efe6', female: true },
-  { id: 'smoking', name: 'Smoking de gala', model: 'formal', outfit: '#15131f', outfit2: '#e9c37a', female: true },
-  { id: 'decontracte', name: 'Décontracté', model: 'casual', outfit: '#f2efe6', outfit2: '#c96a3c', female: true },
-  { id: 'chantier', name: 'Tenue de chantier', model: 'worker1', outfit: '#e0901f', outfit2: '#2f6f5e', female: true },
   { id: 'robe-soiree', name: 'Robe de soirée', model: 'fdress', outfit: '#5a2a4a', outfit2: '#e9c37a', female: true },
   { id: 'robe-claire', name: 'Robe claire', model: 'fdress', outfit: '#efe7d6', outfit2: '#b85c7a', female: true },
   { id: 'debardeur-pro', name: 'Débardeur pro', model: 'ftank', outfit: '#2a5bd7', outfit2: '#2a3046', female: true },
@@ -49,6 +45,10 @@ export const STYLES = [
   { id: 'casual-urbain', name: 'Casual urbain', model: 'fcasual', outfit: '#3a3a4a', outfit2: '#d95f7a', female: true },
   { id: 'blazer', name: 'Blazer structuré', model: 'falt', outfit: '#262233', outfit2: '#efe7d6', female: true },
   { id: 'veste-coloree', name: 'Veste colorée', model: 'falt', outfit: '#a8452f', outfit2: '#f0d9a8', female: true },
+  { id: 'costume-cintre', name: 'Tailleur', model: 'suit1', outfit: '#22232b', outfit2: '#f2efe6', female: true },
+  { id: 'smoking', name: 'Smoking de gala', model: 'formal', outfit: '#15131f', outfit2: '#e9c37a', female: true },
+  { id: 'decontracte', name: 'Décontracté', model: 'casual', outfit: '#f2efe6', outfit2: '#c96a3c', female: true },
+  { id: 'chantier', name: 'Tenue de chantier', model: 'worker1', outfit: '#e0901f', outfit2: '#2f6f5e', female: true },
 ];
 
 export function stylesFor(female) {
@@ -144,7 +144,7 @@ const CLIPS = {
 // la géométrie. L'accessoire suit ensuite l'os qui le porte.
 const ACC = {
   // `rel` : posé sur le crâne, donc toujours sur les yeux et aux oreilles.
-  glasses: { rel: [0, -0.032, 0.078], mat: 'dark', boxes: [[0.048, 0.026, 0.008, -0.036, 0, 0], [0.048, 0.026, 0.008, 0.036, 0, 0], [0.028, 0.006, 0.006, 0, 0.003, 0]] },
+  glasses: { rel: [0, -0.032, 0.086], mat: 'dark', boxes: [[0.048, 0.026, 0.008, -0.036, 0, 0], [0.048, 0.026, 0.008, 0.036, 0, 0], [0.028, 0.006, 0.006, 0, 0.003, 0]] },
   earrings: { rel: [0, -0.048, 0], mat: 'gold', boxes: [[0.014, 0.026, 0.014, -0.084, 0, 0], [0.014, 0.026, 0.014, 0.084, 0, 0]] },
   tie: { bone: ['Chest', 'Torso'], at: [0, 1.44, 0.18], mat: 'dark', boxes: [[0.042, 0.18, 0.012, 0, -0.09, 0], [0.03, 0.03, 0.016, 0, 0.015, 0]] },
   bowtie: { bone: ['Chest', 'Torso'], at: [0, 1.47, 0.18], mat: 'dark', boxes: [[0.05, 0.03, 0.014, -0.028, 0, 0], [0.05, 0.03, 0.014, 0.028, 0, 0], [0.016, 0.016, 0.018, 0, 0, 0]] },

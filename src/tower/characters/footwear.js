@@ -46,8 +46,9 @@ export default function createFootwear(model, bones, selected, scale) {
     add(0.118, 0.058, heel ? 0.2 : 0.228, -0.041, 0.045, upper);
     add(0.104, 0.032, 0.09, -0.022, -0.03, upper);
     if (heel) {
-      add(0.05, 0.055, 0.05, -0.115, -0.045, upper);
-      add(0.055, 0.018, 0.055, -0.148, -0.045, sole);
+      // Talon posé sur le sol : même bas que la semelle, jamais sous le plancher.
+      add(0.05, 0.055, 0.05, -0.0625, -0.045, upper);
+      add(0.055, 0.018, 0.055, -0.081, -0.045, sole);
     }
     if (boot) add(0.122, 0.13, 0.13, 0.03, -0.012, upper);
     if (sneaker) {
