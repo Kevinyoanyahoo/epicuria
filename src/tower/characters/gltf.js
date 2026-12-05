@@ -4,6 +4,7 @@ import { clone as cloneRig } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import transplant from '@/tower/characters/transplant.js';
 import createFootwear from '@/tower/characters/footwear.js';
 import { buildHair, buildBeard, buildHeadCap } from '@/tower/characters/headgear.js';
+import headSurface from '@/tower/characters/headSurface.js';
 
 // Personnages GLB du pack « Ultimate Modular Men » (Quaternius, CC0).
 // Chaque modèle est chargé une seule fois puis cloné (SkeletonUtils) pour le
@@ -217,7 +218,8 @@ function prepare(id, gltf) {
     c.name = name;
     clips.push(c);
   });
-  bases.set(id, { id, root, clips, head, hairMesh, headBone, boneSpaceOk, scale: s, hairMats: HAIR_MATS[id] || [] });
+  const headFrame = MODELS.find((item) => item.id === id)?.female ? headSurface(root, s) : null;
+  bases.set(id, { id, root, clips, head, hairMesh, headBone, boneSpaceOk, headFrame, scale: s, hairMats: HAIR_MATS[id] || [] });
 }
 
 // Un fichier qui ne répond pas ne doit jamais bloquer le démarrage : on abandonne
@@ -416,8 +418,18 @@ export function instantiateGltf(look) {
   if (headBone) headBone.attach(holder);
 
   if (hairStyle !== 'auto' && hairStyle !== 'ras') {
-    const built = buildHair(hairStyle, hair, accent, head);
-    holder.add(built.group);
+    const measured = look.female ? base.headFrame : null;
+    const built = buildHair(hairStyle, hair, accent, measured || head);
+    if (measured) {
+      // Le centre mesuré comprend le décalage avant/arrière du visage et l'échelle du pack.
+      const fitted = new THREE.Group();
+      fitted.position.copy(measured.center).multiplyScalar(unitScale);
+      fitted.scale.setScalar(unitScale);
+      fitted.add(built.group);
+      model.add(fitted);
+      model.updateMatrixWorld(true);
+      if (bones.Head) bones.Head.attach(fitted);
+    } else holder.add(built.group);
     extraMats.push(...built.materials);
   }
   if (capId) {

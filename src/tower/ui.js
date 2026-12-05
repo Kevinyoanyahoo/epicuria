@@ -1,3 +1,5 @@
+import { reputation } from '@/career/reputation.js';
+
 const CSS = `
 #twRoot{position:fixed;inset:0;z-index:15;background:#171122;overflow:hidden;font-family:var(--ep-font,'Outfit',sans-serif);color:#f4efe4}
 #twCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -96,7 +98,7 @@ export function createHud(handlers) {
   root.innerHTML = `
     <canvas id="twCanvas"></canvas>
     <div id="twHud">
-      <div id="twTopLeft"><b id="twFloor">Hall d’accueil</b><small id="twRoom"></small></div>
+      <div id="twTopLeft"><b id="twFloor">Hall d’accueil</b><small id="twRoom"></small><small id="twReputation"></small></div>
       <div id="twTopRight">
         <span class="lv" id="twLv">Niv. 1</span>
         <span class="bar"><i id="twXp"></i></span>
@@ -145,6 +147,7 @@ export function createHud(handlers) {
     setStats({ floor, lv, cr, room, xpPct }) {
       q('#twFloor').textContent = `${floor.id === 0 ? 'RDC' : 'Étage ' + floor.short} · ${floor.label}`;
       q('#twRoom').textContent = room ? room.replace(/-/g, ' · ') : '';
+      q('#twReputation').textContent = `Réputation : ${reputation().points.toLocaleString('fr-FR')} points`;
       q('#twLv').textContent = `Niv. ${lv}`;
       q('#twCr').textContent = `${cr.toLocaleString('fr-FR')} crédits`;
       if (typeof xpPct === 'number') q('#twXp').style.width = `${Math.round(xpPct * 100)}%`;

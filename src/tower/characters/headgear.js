@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import fittedScalp from '@/tower/characters/fittedScalp.js';
 
 // Coiffures, barbes et couvre-chefs dessinés en mètres autour du CENTRE du crâne
 // (+Y vers le haut, +Z vers l'avant). Les volumes sont calés sur les rayons
@@ -78,46 +79,47 @@ export function buildHair(style, color, accent, head) {
   const H = head || DEFAULT_HEAD;
   const flat = H.rz / H.rx;
   // Calotte : 3 à 5 % plus large que le crâne, jamais plus.
-  const cap = (theta, k = 1.05) => capGeo(H.rx * k, H.ry * k, H.rz * k, theta);
+  const cap = (theta, k = 1.05) => H.surface ? fittedScalp(H, theta, k) : capGeo(H.rx * k, H.ry * k, H.rz * k, theta);
+  const scalp = (theta, k = 1.05, lift = 0.002) => add(cap(theta, k), hairMat, 0, H.surface ? 0 : lift, H.surface ? 0 : -0.004);
   const back = (k, h, arc, y) => add(shellGeo(H.rx * k, h, arc), hairMat, 0, y, -H.rz * 0.04, 0, 0, 0, 1, 1, flat);
 
   switch (style) {
     case 'court':
-      add(cap(0.46), hairMat, 0, 0.002, -0.004);
+      scalp(0.46);
       add(boxGeo(H.rx * 2.05, 0.026, 0.05), hairMat, 0, H.ry * 0.44, H.rz * 0.62, -0.3, 0, 0);
       break;
     case 'fade':
-      add(cap(0.42, 1.02), hairMat, 0, 0.004, -0.004);
+      scalp(0.42, 1.02, 0.004);
       add(boxGeo(0.02, 0.045, 0.045), hairMat, -H.rx * 1.02, -0.005, 0.004);
       add(boxGeo(0.02, 0.045, 0.045), hairMat, H.rx * 1.02, -0.005, 0.004);
       break;
     case 'afro':
       // Volume rond autour du crâne, ouvert sur le visage.
-      add(cap(0.5, 1.42), hairMat, 0, 0.006, -0.004);
+      scalp(0.5, 1.42, 0.006);
       back(1.38, H.ry * 1.15, 0.76, -H.ry * 0.42);
       break;
     case 'locks':
-      add(cap(0.48), hairMat, 0, 0.002, -0.004);
+      scalp(0.48);
       strands(add, hairMat, 12, H.rx * 1.04, 0.2, 0.015, flat);
       break;
     case 'tresses':
-      add(cap(0.48), hairMat, 0, 0.002, -0.004);
+      scalp(0.48);
       strands(add, hairMat, 10, H.rx * 1.02, 0.3, 0.011, flat);
       break;
     case 'chignon':
-      add(cap(0.46), hairMat, 0, 0.002, -0.004);
+      scalp(0.46);
       add(sphereGeo(H.ry * 0.56), hairMat, 0, H.ry * 0.42, -H.rz * 1.02, 0, 0, 0, 1.05, 0.92, 1.05);
       break;
     case 'carre':
-      add(cap(0.46), hairMat, 0, 0.002, -0.004);
+      scalp(0.46);
       back(1.04, H.ry * 1.75, 0.62, -H.ry * 0.44);
       break;
     case 'long':
-      add(cap(0.46), hairMat, 0, 0.002, -0.004);
+      scalp(0.46);
       back(1.06, H.ry * 3.1, 0.58, -H.ry * 1.1);
       break;
     case 'queue':
-      add(cap(0.46), hairMat, 0, 0.002, -0.004);
+      scalp(0.46);
       add(sphereGeo(H.rx * 0.5), hairMat, 0, H.ry * 0.1, -H.rz * 0.96);
       add(tubeGeo(0.03, H.ry * 2.7), hairMat, 0, -H.ry * 1.25, -H.rz * 1.02, 0.14, 0, 0);
       break;

@@ -11,6 +11,7 @@ import { enterBuilding } from './enterBuilding.js';
 import { openPanel } from '../tower/game.js';
 import { lang } from '../growth/store.js';
 import { openStartup, openJobBoard } from './startup/index.js';
+import { reputationMarkup } from '@/career/reputation.js';
 
 // Derrière la fenêtre d'inscription : la tour 3D, jamais l'ancien rendu pixelisé.
 let onbBackdrop = null;
@@ -357,6 +358,7 @@ export function openCareer() {
          <div class="bar">Réseau<i><b style="width:${r.network}%"></b></i>${r.network}</div>
        </div>
      </div>
+     ${reputationMarkup()}
      <h4 style="margin-top:14px">Poste</h4>
      ${emp ? `<div class="q"><b>${c.poste}</b> · ${emp.name}<br><span class="muted">Étage ${c.floor} · ${c.salary} crédits/jour · fautes : ${c.faults || 0}/3</span>
        ${promos ? `<div class="why">Évaluation de performance disponible au palier ${promos}.</div><button class="go" id="epEval" style="margin-top:8px">Passer l’évaluation</button>` : ''}

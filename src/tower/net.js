@@ -1,59 +1,60 @@
-// Réseau : un salon par ville et par étage (« kinshasa-3 ») via l'actor Room existant.
-// Position envoyée 10 fois par seconde, pseudo/niveau lus dans la présence.
-export function createNet({ room, self, onPeers, onChat }) {
-  if (!room) {
-    return { tick() {}, sendChat() {}, dispose() {} };
+import { base44 } from '@/api/base44Client';
+
+// Chaque étage d'une ville a sa propre connexion, distincte du salon social historique.
+export function createNet({ self, onPeers, onChat, onStatus }) {
+  let connection = null, subscription = null, timer = 0, current = '', myPeer = '';
+  let active = true, ready = false, last = 0, lastChat = 0;
+  const peers = new Map();
+  let id = sessionStorage.getItem('epicuria.floorConnection');
+  if (!id) { id = crypto.randomUUID(); sessionStorage.setItem('epicuria.floorConnection', id); }
+  const notify = () => onPeers([...peers.values()].map((peer) => ({ ...peer, isMe: peer.peer === myPeer })));
+  const status = (value) => onStatus?.(value);
+  function disconnect() {
+    clearTimeout(timer);
+    subscription?.unsubscribe(); subscription = null;
+    const previous = connection; connection = null;
+    previous?.close(); ready = false; current = ''; myPeer = '';
+    peers.clear(); notify();
   }
-
-  const offPeers = room.onPeers((ch) => {
-    onPeers(ch && ch.peers ? ch.peers : []);
-  });
-
-  room.on('chat', (m) => {
-    const d = (m && m.data) || {};
-    if (typeof d.t !== 'string') return;
-    onChat({
-      peer: m.peer,
-      isMe: !!m.isMe,
-      rm: String(d.rm || ''),
-      text: d.t.slice(0, 120),
-      ts: +d.ts || Date.now(),
+  function presence() {
+    const p = self();
+    if (!ready || !p || p.rm !== current) return;
+    connection.send({ type: 'presence', p: { pl: 1, rm: p.rm, nm: p.nm, lv: p.lv, lk: p.lk, tag: p.tag, tx: Math.round(p.x * 100) / 100, tz: Math.round(p.z * 100) / 100, tr: Math.round(p.rot * 100) / 100, fl: p.floor } });
+  }
+  function join(key) {
+    disconnect(); current = key; status('connecting');
+    const conn = base44.actors.Room(`tower:${key}`).connect({ id });
+    connection = conn;
+    timer = setTimeout(() => { if (!ready) status('offline'); }, 8000);
+    subscription = conn.subscribe((message) => {
+      if (connection !== conn || !message || typeof message !== 'object') return;
+      if (message.type === 'you') { myPeer = message.peer; ready = true; clearTimeout(timer); status('ready'); presence(); }
+      else if (message.type === 'peers') { peers.clear(); (message.peers || []).forEach((peer) => peers.set(peer.peer, peer)); notify(); }
+      else if (message.type === 'pr') { peers.set(message.peer, { peer: message.peer, presence: message.presence }); notify(); }
+      else if (message.type === 'left') { peers.delete(message.peer); notify(); }
+      else if (message.type === 'ev' && message.topic === 'chat' && typeof message.data?.t === 'string' && message.data.rm === current) {
+        onChat({ peer: message.peer, isMe: message.peer === myPeer, rm: current, text: message.data.t, name: message.data.nm, ts: message.data.ts });
+      }
     });
-  });
-
-  let last = 0;
-
+  }
   return {
     tick(force) {
+      if (!active) return;
+      const p = self();
+      if (!p) return;
+      if (p.rm !== current) join(p.rm);
       const now = performance.now();
       if (!force && now - last < 100) return;
-      last = now;
-      const p = self();
-      if (!p) return;
-      try {
-        room.presence({
-          pl: 1,
-          rm: p.rm,
-          nm: p.nm,
-          lv: p.lv,
-          lk: p.lk,
-          uid: p.uid,
-          tx: Math.round(p.x * 100) / 100,
-          tz: Math.round(p.z * 100) / 100,
-          tr: Math.round(p.rot * 100) / 100,
-          fl: p.floor,
-        });
-      } catch (e) {}
+      last = now; presence();
     },
     sendChat(text) {
-      const p = self();
-      if (!p) return;
-      try {
-        room.emit('chat', { rm: p.rm, t: text, ts: Date.now() }).catch(() => {});
-      } catch (e) {}
+      const p = self(), value = String(text || '').trim().slice(0, 120), now = Date.now();
+      if (!value || !active || !ready || p?.rm !== current || now - lastChat < 750) return false;
+      lastChat = now;
+      connection.send({ type: 'ev', topic: 'chat', data: { t: value } });
+      return true;
     },
-    dispose() {
-      if (typeof offPeers === 'function') offPeers();
-    },
+    setActive(value) { if (active === value) return; active = value; if (!active) { disconnect(); status('offline'); } },
+    dispose() { active = false; disconnect(); },
   };
 }

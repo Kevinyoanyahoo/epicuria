@@ -67,7 +67,7 @@ export async function mountTower() {
   const peers = new Map();
   const cityName = city();
   let current = 0;
-  let currentRoom = roomSlug(cityName, 0);
+  let currentRoom = roomSlug(cityName.id, 0);
   let shell = null;
   let content = null;
   let npcs = null;
@@ -341,7 +341,8 @@ export async function mountTower() {
     controls.state.yaw = 0;
     controls.state.pitch = 0.2;
     current = id;
-    currentRoom = roomSlug(cityName, id);
+    currentRoom = roomSlug(cityName.id, id);
+    team.setRoom(currentRoom, `${floor.id === 0 ? 'RDC' : `Étage ${floor.short}`} · ${floor.label}`);
     const ceiling = shell.group.getObjectByName('ceiling');
     if (ceiling) ceiling.visible = !controls.state.topdown;
     me.group.position.set(player.x, 0, player.z);
@@ -397,10 +398,12 @@ export async function mountTower() {
   function onPeers(list) {
     if (disposed) return;
     const now = performance.now();
+    const present = new Set();
     list.forEach((p) => {
       if (!p || p.isMe || !p.presence) return;
       const pr = p.presence;
       if (pr.rm !== currentRoom || !pr.nm || typeof pr.tx !== 'number' || typeof pr.tz !== 'number') return;
+      present.add(p.peer);
       let e = peers.get(p.peer);
       if (!e) {
         const peerLook = safeLook(lookFrom(pr.lk));
@@ -417,24 +420,21 @@ export async function mountTower() {
       e.seen = now;
     });
     peers.forEach((e, k) => {
-      if (now - e.seen > 12000) {
+      if (!present.has(k)) {
         scene.remove(e.av.group);
         e.av.dispose();
         peers.delete(k);
       }
     });
+    team.setPresence(list.filter((p) => p.presence?.rm === currentRoom).length);
   }
 
   function onChat(m) {
     if (disposed || !m || m.rm !== currentRoom) return;
-    if (m.isMe) {
-      me.setBubble(m.text, playerName());
-      return;
-    }
-    const e = peers.get(m.peer);
-    if (e) e.av.setBubble(m.text, '');
-    // Les messages des autres joueurs arrivent aussi dans le chat d'étage.
-    team.pushPlayer(e && e.nm ? e.nm : 'Joueur', m.text);
+    const peer = peers.get(m.peer);
+    if (m.isMe) me.setBubble(m.text, playerName());
+    else if (peer) peer.av.setBubble(m.text, '');
+    team.pushPlayer(m.isMe ? 'Toi' : m.name || peer?.nm || 'Joueur', m.text, m.isMe, m.ts);
   }
 
   try {
@@ -449,7 +449,6 @@ export async function mountTower() {
   }
 
   const net = createNet({
-    room,
     self: () => ({
       rm: currentRoom,
       nm: playerName(),
@@ -464,6 +463,7 @@ export async function mountTower() {
     }),
     onPeers,
     onChat,
+    onStatus: (status) => team.setStatus(status),
   });
 
   /* ---------- chat d'étage : les collègues répondent, les joueurs écrivent ---------- */
@@ -506,10 +506,8 @@ export async function mountTower() {
     if (!chatInput) return;
     const text = chatInput.value.trim().slice(0, 120);
     if (!text) return;
-    chatInput.value = '';
-    me.setBubble(text, playerName());
-    net.sendChat(text);
-    if (team) team.pushPlayer('Toi', text);
+    if (net.sendChat(text)) chatInput.value = '';
+    else toast('Le chat est en connexion ou vient d’envoyer un message. Réessaie dans un instant.');
   }
 
   if (bar) {
@@ -758,6 +756,7 @@ export async function mountTower() {
     if (staging && !wasStaging && team) team.notifyMission();
     wasStaging = staging;
     controls.setEnabled(!window.__epDistrict && !staging);
+    net.setActive(!window.__epDistrict && !staging);
     if (window.__epDistrict) return;
     if (staging) {
       stage.update(dt);

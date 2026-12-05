@@ -26,6 +26,7 @@ import { openCoach } from './coach.js';
 import { openOffline } from './offline.js';
 import { openWorkday as workdaySheet } from './workday.js';
 import { clubTag, isClub } from './club.js';
+import { reputation, missionReputation } from '@/career/reputation.js';
 
 // Fidélisation : branche le pointage, les revenus d'absence, le rival, la saison,
 // l'album, le coach et le téléphone sur le jeu existant, sans le modifier.
@@ -54,6 +55,8 @@ function inbox(title, body) {
 export function afterMission(payload) {
   const s = S();
   if (!s) return;
+  const rep = missionReputation(payload);
+  if (rep.gained) toast(`+${rep.gained} points de réputation · Total : ${rep.points}`);
   spendEnergy();
   const factor = energyFactor();
   const mentor = mentorBonus();
@@ -76,6 +79,7 @@ export function afterMission(payload) {
   creditMentor().catch(() => {});
   mark('mission');
   if (!payload.failed) setTimeout(() => debrief(payload), 900);
+  return rep;
 }
 
 function wrap(name, task) {
@@ -166,6 +170,7 @@ function cabinetPing() {
 export function installRetention() {
   if (window.EPRetention) return;
   window.__epAfterMission = afterMission;
+  window.__epReputation = reputation;
   initOffline();
   phoneInit();
   initBreak();

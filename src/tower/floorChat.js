@@ -1,6 +1,7 @@
 import { base44 } from '@/api/base44Client';
 import { colleagueById, SPONTANEOUS } from './colleagues.js';
 import { career } from '@/career/state.js';
+import playerChat from '@/tower/playerChat.js';
 
 // Chat d'étage : les vrais joueurs présents écrivent, 4 à 6 collègues non
 // joueurs répondent depuis leur métier. 20 questions par jour, réponses
@@ -46,6 +47,13 @@ const CSS = `
 #epTeam form button{padding:9px 13px;border-radius:10px;border:0;background:linear-gradient(180deg,#f9e6ba,#e9c37a);color:#1b1226;font-weight:800;font-family:inherit;font-size:13px;cursor:pointer}
 #epTeam form button:disabled{opacity:.5;cursor:default}
 #epTeam .epNote{margin:0;padding:0 12px 10px;font-size:10.5px;color:#8d8299;line-height:1.4}
+#epTeam .epChatTabs{display:flex;gap:6px;padding:8px 10px}
+#epTeam .epChatTabs button{flex:1;padding:8px 6px;border:1px solid rgba(233,195,122,.25);border-radius:8px;background:transparent;color:var(--ep-text,#f4efe4);font:600 12px var(--ep-font,sans-serif);cursor:pointer}
+#epTeam .epChatTabs button.on{background:var(--ep-gold,#e9c37a);color:#1b1226}
+#epTeam .epLocalLog{flex:1;min-height:0;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+#epTeam .epLocalLog b{font-size:11px;color:var(--ep-gold,#e9c37a)}
+#epTeam .epMsg{overflow-wrap:anywhere}
+#epTeamQuota[hidden]{display:none}
 @media (max-width:760px){
   #epTeam{left:8px;right:8px;bottom:calc(84px + env(safe-area-inset-bottom));width:auto;height:min(62vh,460px)}
   #epTeamBtn{bottom:calc(88px + env(safe-area-inset-bottom));font-size:12px;padding:9px 12px}
@@ -119,14 +127,14 @@ export function installFloorChat({ getContext, getUid, inMission, onSend }) {
   const btn = document.createElement('button');
   btn.id = 'epTeamBtn';
   btn.type = 'button';
-  btn.innerHTML = '<span aria-hidden="true">💬</span><b>Demander à l’équipe</b>';
+  btn.textContent = 'Chat de l’étage';
 
   const panel = document.createElement('div');
   panel.id = 'epTeam';
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', 'Chat de l’étage');
   panel.innerHTML = `<header>
-      <div><b>Chat de l’étage</b><small>Collègues et joueurs présents</small></div>
+      <div><b>Chat de l’étage</b><small>Joueurs présents et aide des collègues IA</small></div>
       <span class="epSpacer"></span>
       <span id="epTeamBadge">🏅 Esprit d’équipe</span>
       <span id="epTeamQuota"></span>
@@ -148,6 +156,8 @@ export function installFloorChat({ getContext, getUid, inMission, onSend }) {
 
   let busy = false;
   let missionMarked = false;
+  const local = playerChat({ panel, onSend, isAiBusy: () => busy });
+  panel.addEventListener('keydown', (event) => event.stopPropagation());
 
   const quota = readQuota();
   if (badgeEarned()) badgeEl.classList.add('on');
@@ -218,7 +228,8 @@ export function installFloorChat({ getContext, getUid, inMission, onSend }) {
       return;
     }
     push({ who: 'Toi', text: question, mine: true });
-    if (typeof onSend === 'function') onSend(question);
+    input.value = '';
+    // Les questions aux collègues IA ne sont jamais diffusées aux joueurs.
     if (inMission && inMission()) awardBadge();
 
     const ctx = typeof getContext === 'function' ? getContext() || {} : {};
@@ -258,15 +269,15 @@ export function installFloorChat({ getContext, getUid, inMission, onSend }) {
       pushColleague(person.id, 'Le réseau de l’étage est saturé, je te réponds de mémoire : reformule ta question et réessaie dans un instant.');
     } finally {
       busy = false;
-      sendBtn.disabled = false;
-      input.value = '';
-      input.focus();
+      local.update();
+      if (!local.active) input.focus();
     }
   }
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    ask(input.value);
+    if (local.active) local.send(input.value);
+    else ask(input.value);
   });
   btn.addEventListener('click', open);
   panel.querySelector('#epTeamClose').addEventListener('click', close);
@@ -287,17 +298,16 @@ export function installFloorChat({ getContext, getUid, inMission, onSend }) {
     }
   }
 
-  function pushPlayer(name, text) {
-    if (!text) return;
-    push({ who: name || 'Joueur', text });
+  function pushPlayer(name, text, mine, ts) {
+    if (text) local.add(name || 'Joueur', text, mine, ts);
   }
 
   // Le bouton ne doit jamais apparaître sur l'écran de création.
   const watch = setInterval(() => {
     const create = document.getElementById('sCreate');
-    const hidden = !!(create && create.classList.contains('on'));
-    btn.classList.toggle('hide', hidden || panel.classList.contains('on'));
+    const hidden = !!window.__epDistrict || !!(create && create.classList.contains('on'));
     if (hidden && panel.classList.contains('on')) close();
+    btn.classList.toggle('hide', hidden || panel.classList.contains('on'));
   }, 1200);
 
   const api = {
@@ -305,6 +315,9 @@ export function installFloorChat({ getContext, getUid, inMission, onSend }) {
     close,
     ask,
     pushPlayer,
+    setRoom: local.setRoom,
+    setPresence: local.setPresence,
+    setStatus: local.setStatus,
     notifyMission,
     dispose() {
       clearInterval(watch);

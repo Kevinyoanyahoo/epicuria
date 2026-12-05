@@ -1620,13 +1620,13 @@ function endLevel0(failed){
  const inf=mInfo(m);let next=null;
  if(!failed&&!offer&&m.kind==='story'&&m.lv<5){const nm=MI('s'+(m.lv+1));if(mAccess(nm))next=nm;}
  const why=G.over?`Ta jauge « ${GLABEL[G.over]} » est tombée à zéro.`:dr==='lost'?`${G.boss.name} n’a pas été convaincu.`:`Jauges : ${avg}/100 · Comité : ${dr==='ko'?'adhésion totale (+12)':dr==='points'?'validé avec réserves (+5)':'—'}`;
- const mid=G.mid;try{if(typeof window.__epAfterMission==='function')window.__epAfterMission({mid,grade:gr.g,score:avg+bonus,failed:!!failed,comp:Object.assign({},G.c)});}catch(e){}
+ const mid=G.mid;let rep={gained:0,points:0};try{if(typeof window.__epAfterMission==='function')rep=window.__epAfterMission({mid,grade:gr.g,score:avg+bonus,failed:!!failed,previousCompleted:!!prev,previousStars:prev?prev.st:0,comp:Object.assign({},G.c)})||rep;}catch(e){}
  $('#sEnd').innerHTML=`
   <div class="h2" style="justify-content:center;margin-top:6px">Résultats · ${esc(inf.t)}</div>
   <div class="grade" style="color:${gr.c}">${gr.g}</div><div class="gtitle">${gr.t}</div>
   ${failed?'':`<div class="bigstars">${'★'.repeat(gr.st)}${'☆'.repeat(3-gr.st)}</div>`}
   <div class="mut" style="text-align:center;margin-top:6px">${esc(why)}</div>
-  <div class="rew"><span class="x">⭐ +${fmt(rw.xp)} XP</span><span class="c">🪙 +${fmt(rw.cr)} crédits</span></div>
+  <div class="rew"><span class="x">⭐ +${fmt(rw.xp)} XP</span><span class="c">🪙 +${fmt(rw.cr)} crédits</span><span class="x">+${fmt(rep.gained)} réputation</span></div>
   ${offer?`<div class="info" style="text-align:center">Mission réalisée pour ${esc(offer.fromName)} : ta part de ${offer.pct} % est versée.</div>`:''}
   ${lv1>lv0?`<div class="lvlup">NIVEAU ${lv1} ! · ${rankOf(lv1)}</div>`:''}
   <div class="card"><h3>Progression</h3><div class="cbar"><span>Niveau ${lv1}</span><div class="bar"><i style="width:${Math.min(100,Math.round(((S.pts-XPN(lv1))/(XPN(lv1+1)-XPN(lv1)))*100))}%;background:linear-gradient(90deg,#7c5cff,#2bd2ff)"></i></div><span style="width:70px;text-align:right">${fmt(S.pts)} XP</span></div><div class="mut">Crédits : 🪙 ${fmt(S.cr)}</div></div>
@@ -1820,7 +1820,7 @@ function netSendPresence(){if(!NET.room||!G)return;const now=performance.now();i
  const pl={pl:1,x:Math.round(G.p.x),f:G.p.face,w:G.p.moving?1:0,nm:String(S.name).slice(0,16),lv:myLv(),mt:S.metier,lk:S.look,uid:NET.uid||null,em:G.myEm&&Date.now()-G.myEm.t<2500?G.myEm.e:null};
  const sig=JSON.stringify(pl);if(sig===NET.lastP)return;NET.lastP=sig;try{NET.room.presence(pl).catch(()=>{});}catch(e){}}
 let pubBusy=false;
-async function pushPublic(){if(!NET.db||!NET.uid||!S.name||pubBusy)return;const doc={pseudo:String(S.name).slice(0,16),xp:S.pts||0,lv:myLv(),cr:S.cr||0,mt:S.metier,md:S.mode,look:S.look};const sig=JSON.stringify(doc);if(sig===NET.pubSig)return;
+async function pushPublic(){if(!NET.db||!NET.uid||!S.name||pubBusy)return;const doc={pseudo:String(S.name).slice(0,16),xp:S.pts||0,lv:myLv(),cr:S.cr||0,mt:S.metier,md:S.mode,look:S.look,reputation:typeof window.__epReputation==='function'?window.__epReputation().points:0};const sig=JSON.stringify(doc);if(sig===NET.pubSig)return;
  pubBusy=true;try{await NET.db.doc('players/'+NET.uid).set(Object.assign(doc,{ts:Date.now()}));NET.pubSig=sig;}catch(e){}pubBusy=false;}
 let rsT=null,rsBusy=false;
 function remoteSave(){if(!NET.db||!NET.uid)return;clearTimeout(rsT);rsT=setTimeout(async()=>{if(rsBusy)return remoteSave();rsBusy=true;try{await NET.db.doc('data/users/'+NET.uid+'/save').set({S:JSON.parse(JSON.stringify(S)),ts:S.ts||Date.now()});}catch(e){}rsBusy=false;},2500);}
