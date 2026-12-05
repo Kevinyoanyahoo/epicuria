@@ -33,7 +33,7 @@ export const MODEL_IDS = MODELS.map((m) => m.id);
 export const STYLES = [
   // Hommes
   { id: 'costume-nuit', name: 'Costume nuit', model: 'suit', outfit: '#1f2a44', outfit2: '#efe7d6', male: true },
-  { id: 'chemise', name: 'Chemise d’affaires', model: 'casual2', outfit: '#dfe4ee', outfit2: '#2a5bd7', male: true },
+  { id: 'chemise', name: 'Chemise de bureau', model: 'casual2', outfit: '#dfe4ee', outfit2: '#2a5bd7', male: true },
   { id: 'sweat', name: 'Sweat créatif', model: 'hoodie', outfit: '#4a3d7a', outfit2: '#e9c37a', male: true },
   { id: 'terrain', name: 'Combinaison terrain', model: 'worker', outfit: '#d8a63a', outfit2: '#3a4152', male: true },
   // Femmes
