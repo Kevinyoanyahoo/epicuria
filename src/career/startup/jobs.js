@@ -13,6 +13,11 @@ import { logoDataUrl } from './logos.js';
 // joueurs côte à côte. Candidature = entretien conçu par le fondateur, jugé par l'IA.
 const st = { jobs: [], apps: [], busy: false };
 
+// Offres, fiches entreprise et équipes viennent d'autres joueurs : jamais
+// insérées telles quelles dans le HTML.
+const esc = (v) =>
+  String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 export async function openJobBoard() {
   sheet('Offres d’emploi · ' + city().name, '<div class="muted">Chargement des offres…</div>');
   try {
@@ -42,7 +47,7 @@ function companyRows() {
   return st.jobs
     .map((j) => `<div class="card">
       <div style="display:flex;gap:10px;align-items:center">
-        <div style="flex:1"><b>${j.title}</b><div class="muted">${j.companyName} · étage ${j.floor || 1} · ${fmt(j.salary)} crédits/mois</div></div>
+        <div style="flex:1"><b>${esc(j.title)}</b><div class="muted">${esc(j.companyName)} · étage ${esc(j.floor || 1)} · ${fmt(j.salary)} crédits/mois</div></div>
         <button class="go" data-job="${j.id}" style="font-size:12px;padding:8px 10px">Postuler</button>
       </div>
     </div>`)
@@ -61,7 +66,7 @@ function render() {
      <h4>Les quatre employeurs</h4>
      ${employerRows()}
      <h4>Mes candidatures</h4>
-     ${(st.apps || []).map((a) => `<div class="muted" style="margin-bottom:4px">${a.companyName || 'Entreprise'} · ${a.status} · score ${a.score || 0}/100</div>`).join('') || '<div class="muted">Aucune candidature envoyée.</div>'}
+     ${(st.apps || []).map((a) => `<div class="muted" style="margin-bottom:4px">${esc(a.companyName || 'Entreprise')} · ${esc(a.status)} · score ${esc(a.score || 0)}/100</div>`).join('') || '<div class="muted">Aucune candidature envoyée.</div>'}
      <div class="btnrow"><button class="ghost" id="epJobsWork" style="flex:1">Mon poste et ma paie</button></div>`
   );
   wire();
@@ -136,7 +141,7 @@ export function startCompanyInterview(job) {
       `<div class="card" style="border-color:rgba(233,195,122,.45)">
          <span class="pill">${v.score >= 55 ? 'Entretien réussi' : 'Entretien difficile'}</span>
          <div class="big" style="margin-top:8px">${v.score}/100</div>
-         <div class="muted" style="margin-top:6px">${v.comment || ''}</div>
+         <div class="muted" style="margin-top:6px">${esc(v.comment || '')}</div>
        </div>
        <div class="muted">${sent ? 'Ta candidature est envoyée : le fondateur décide de l’embauche depuis son tableau de bord.' : 'Connexion requise pour envoyer une candidature.'}</div>
        <div class="btnrow"><button class="go" id="epAppBack" style="flex:1">Retour aux offres</button></div>`
@@ -179,8 +184,8 @@ export async function openMyWork() {
     rows
       .map(({ co, mine }) => `<div class="card">
         <div style="display:flex;gap:10px;align-items:center">
-          <img src="${logoDataUrl(co.logo, co.color)}" width="34" height="34" alt="">
-          <div style="flex:1"><b>${co.name}</b><div class="muted">${mine ? mine.role : 'Salarié'} · ${mine ? fmt(mine.salary) : '—'} crédits/mois</div></div>
+          <img src="${esc(logoDataUrl(co.logo, co.color))}" width="34" height="34" alt="">
+          <div style="flex:1"><b>${esc(co.name)}</b><div class="muted">${mine ? esc(mine.role) : 'Salarié'} · ${mine ? fmt(mine.salary) : '—'} crédits/mois</div></div>
         </div>
         <div class="muted" style="margin-top:6px">Salaire en attente : <b>${fmt((mine && mine.owed) || 0)} crédits</b></div>
         <div class="btnrow">
@@ -219,13 +224,13 @@ export function openCompanyHall(co) {
     `Hall · ${co.name}`,
     `<div class="card" style="border-color:rgba(233,195,122,.45)">
        <div style="display:flex;gap:12px;align-items:center">
-         <img src="${logoDataUrl(co.logo, co.color)}" width="56" height="56" alt="">
-         <div style="flex:1"><b>${co.name}</b><div class="muted">${co.ownerName || 'Fondateur'} · ${city().name}</div>
-           <div class="muted">${floors.length} étage(s) : ${floors.map((f) => 'niv. ' + f).join(', ')}</div></div>
+         <img src="${esc(logoDataUrl(co.logo, co.color))}" width="56" height="56" alt="">
+         <div style="flex:1"><b>${esc(co.name)}</b><div class="muted">${esc(co.ownerName || 'Fondateur')} · ${city().name}</div>
+           <div class="muted">${floors.length} étage(s) : ${floors.map((f) => 'niv. ' + esc(f)).join(', ')}</div></div>
        </div>
      </div>
      <div class="card"><b>Équipe</b>
-       ${staff.map((s) => `<div class="muted" style="margin-top:4px">${s.name} · ${s.role}</div>`).join('') || '<div class="muted" style="margin-top:4px">Personne encore.</div>'}
+       ${staff.map((s) => `<div class="muted" style="margin-top:4px">${esc(s.name)} · ${esc(s.role)}</div>`).join('') || '<div class="muted" style="margin-top:4px">Personne encore.</div>'}
      </div>
      <div class="card"><b>Activité</b><div class="muted">CA ${fmt(co.revenue || 0)} · masse salariale ${fmt(co.payroll || 0)} · valorisation ${fmt(co.valuation || 0)}</div></div>`
   );
