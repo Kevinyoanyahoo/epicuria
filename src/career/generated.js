@@ -63,14 +63,44 @@ export function missionBoard(floorId) {
     h.openMissions();
     return true;
   }
-  toast('Dossiers fixes terminés : une nouvelle mission est préparée pour ton profil…');
-  fetchMissions(floorId, 'gen')
-    .then((list) => {
-      if (list[0]) h.play(list[0].id);
-      else toast('Aucune mission disponible pour le moment, réessaie plus tard');
-    })
-    .catch(() => toast('La nouvelle mission n’a pas pu être préparée, réessaie'));
+  openGeneratedBoard(floorId);
   return true;
+}
+
+// Plus de dossiers fixes : le tableau propose les missions préparées pour l'étage.
+async function openGeneratedBoard(floorId) {
+  const h = hooks();
+  if (!h) return;
+  h.sheet(
+    'Tableau des missions',
+    '<div class="info">Dossiers préparés pour ton niveau et cet étage. Choisis celui que tu veux traiter.</div><div class="mut" id="gmWait">Préparation des dossiers…</div><div id="gmList"></div>'
+  );
+  let list = [];
+  try {
+    list = await fetchMissions(floorId, 'gen');
+  } catch (e) {
+    const wait = document.getElementById('gmWait');
+    if (wait) wait.textContent = 'Les dossiers n’ont pas pu être préparés. Réessaie dans un instant.';
+    return;
+  }
+  const wait = document.getElementById('gmWait');
+  if (wait) wait.remove();
+  const box = document.getElementById('gmList');
+  if (!box) return;
+  if (!list.length) {
+    box.innerHTML = '<div class="mut">Aucun dossier disponible pour le moment. Reviens un peu plus tard.</div>';
+    return;
+  }
+  const esc = h.esc || ((v) => String(v == null ? '' : v));
+  box.innerHTML = list
+    .map(
+      (m) =>
+        `<div class="mc"><div style="flex:1"><span class="k k-elite">Dossier</span><div class="t">${esc(m.title)}</div><div class="s">${esc(m.sub)}</div><div class="rw">⭐ <b>${m.xp}</b> XP · 🪙 <b>${m.cr}</b> crédits</div></div><button class="go" data-gm="${esc(m.id)}">Jouer</button></div>`
+    )
+    .join('');
+  box.querySelectorAll('[data-gm]').forEach((b) => {
+    b.onclick = () => h.play(b.dataset.gm);
+  });
 }
 
 // Trois dossiers VIP du jour, renouvelés chaque jour.
