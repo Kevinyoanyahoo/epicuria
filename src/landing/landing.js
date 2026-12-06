@@ -1,6 +1,7 @@
 import { createBackdrop } from './backdrop.js';
 import { playerName, level } from '../tower/game.js';
 import { FLOORS } from '../tower/config.js';
+import { openNewGame } from './newGame.js';
 
 // Nouvel accueil plein écran : la tour vue de l'extérieur, puis la promesse du jeu.
 const CSS = `
@@ -243,13 +244,14 @@ export function installLanding() {
   const q = (s) => el.querySelector(s);
 
   q('#epCta').onclick = () => {
-    const target = hasSave() ? document.getElementById('bContinue') : document.getElementById('bNew');
+    if (!hasSave()) {
+      openNewGame();
+      return;
+    }
+    const target = document.getElementById('bContinue');
     if (target) target.click();
   };
-  q('#epNew').onclick = () => {
-    const b = document.getElementById('bNew');
-    if (b) b.click();
-  };
+  q('#epNew').onclick = () => openNewGame();
   q('#epCode').onclick = () => {
     const b = document.getElementById('bRestore');
     if (b) b.click();

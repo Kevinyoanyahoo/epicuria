@@ -3859,7 +3859,7 @@ function fillCreate(){
  chips('#cMetier',METIERS,'metier',k=>METIERS[k][F()?'f':'m']);chips('#cSect',SECT,'secteur',k=>SECT[k].label);
  $('#iName').value=S.name||'';refreshPrev();}
 $('#iName').addEventListener('input',refreshPrev);
-const _bN=$('#bNew');if(_bN)_bN.onclick=()=>{initAudio();SFX.sel();Object.assign(S,{pts:0,cr:300,team:['t1','t2','t3'],own:{},hb:0,lo:[],paid:{},done:{},ccomp:{L:0,C:0,R:0,V:0},seenPlaza:0,sv:{},inv:{desk:1,chair:1,plant:1},room:[{t:'desk',i:3,j:2},{t:'chair',i:3,j:3},{t:'plant',i:6,j:1}]});if(S.look.outfit===8)S.look.outfit=0;fillCreate();go(()=>show('#sCreate'));};
+window.__epNewGame=()=>{initAudio();SFX.sel();Object.assign(S,{pts:0,cr:300,team:['t1','t2','t3'],own:{},hb:0,lo:[],paid:{},done:{},ccomp:{L:0,C:0,R:0,V:0},seenPlaza:0,sv:{},inv:{desk:1,chair:1,plant:1},room:[{t:'desk',i:3,j:2},{t:'chair',i:3,j:3},{t:'plant',i:6,j:1}]});if(S.look.outfit===8)S.look.outfit=0;fillCreate();go(()=>show('#sCreate'));};
 $('#bContinue').onclick=()=>{initAudio();SFX.sel();startPlaza();};
 $('#bStart').onclick=()=>{initAudio();SFX.good();S.name=($('#iName').value.trim()||fx('Kofi','Awa')).slice(0,14);for(const k in STAGES)delete STAGES[k];TITLE_ST=null;save();pushPublic();startPlaza();};
 
