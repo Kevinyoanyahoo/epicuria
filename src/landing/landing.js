@@ -1,5 +1,5 @@
 import { createBackdrop } from './backdrop.js';
-import { playerName, level } from '../tower/game.js';
+import { level, state } from '../tower/game.js';
 import { FLOORS } from '../tower/config.js';
 import { openNewGame } from './newGame.js';
 
@@ -23,6 +23,11 @@ const CSS = `
 #epLanding .hero{position:relative;z-index:2;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:96px 22px 64px;gap:14px}
 #epLanding h1{margin:0;font-size:clamp(30px,6.4vw,64px);line-height:1.02;font-weight:800;letter-spacing:-.02em;color:#fff;text-shadow:0 6px 40px rgba(0,0,0,.6)}
 #epLanding h1 em{font-style:normal;color:#f9e6ba}
+#epLanding .kickwrap{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:5px;margin-bottom:-2px;max-width:92vw}
+#epLanding .kick{margin:0;font-size:clamp(9.5px,1.5vw,11.5px);font-weight:800;letter-spacing:.3em;text-transform:uppercase;color:#E8C27A;text-align:center;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+#epLanding .kick.in{animation:epKickIn .62s ease both}
+@keyframes epKickIn{0%{opacity:0;transform:translateY(5px)}55%{opacity:1}100%{opacity:1;transform:none}}
+#epLanding .kicksub{display:none;margin:0;font-size:clamp(11px,1.5vw,12.5px);font-weight:600;letter-spacing:.03em;color:#c3b6d4;text-align:center;text-shadow:0 2px 12px rgba(0,0,0,.6)}
 #epLanding .lead{margin:0;max-width:620px;font-size:clamp(14px,1.9vw,17px);line-height:1.55;color:#d9cfe6;text-shadow:0 2px 18px rgba(0,0,0,.55)}
 #epLanding .cta{margin-top:12px;display:inline-flex;align-items:center;gap:12px;padding:15px 26px;border:0;border-radius:999px;background:linear-gradient(180deg,#fbeecd,#e3b96c);color:#20162c;font-family:inherit;font-size:clamp(15px,2vw,18px);font-weight:800;letter-spacing:.01em;cursor:pointer;box-shadow:0 16px 40px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.18) inset;transition:transform .15s,box-shadow .2s,filter .2s}
 #epLanding .cta:hover{transform:translateY(-2px);box-shadow:0 22px 48px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.25) inset;filter:brightness(1.03)}
@@ -100,15 +105,84 @@ function hasSave() {
   return !!(b && b.style.display !== 'none');
 }
 
+// Sur-titre : « Bienvenue » défile en fondu dans quelques langues du continent,
+// puis se fixe. Une seule fois par visite (session du navigateur).
+let kickState = 'idle';
+const KICK_FINAL = 'Bienvenue à Epikuria';
+
+function playWelcome(k) {
+  let seen = false;
+  try {
+    seen = sessionStorage.getItem('epikuria.welcomed') === '1';
+  } catch (e) {}
+  if (seen) {
+    k.textContent = KICK_FINAL;
+    kickState = 'done';
+    return;
+  }
+  try {
+    sessionStorage.setItem('epikuria.welcomed', '1');
+  } catch (e) {}
+  const words = ['Akwaba', 'Karibu', 'Mbote', 'Bienvenue'];
+  let i = 0;
+  const step = () => {
+    if (!k.isConnected) return;
+    if (i < words.length) {
+      k.textContent = words[i++];
+      k.classList.remove('in');
+      void k.offsetWidth;
+      k.classList.add('in');
+      setTimeout(step, 640);
+      return;
+    }
+    k.textContent = KICK_FINAL;
+    k.classList.remove('in');
+    void k.offsetWidth;
+    k.classList.add('in');
+    kickState = 'done';
+  };
+  step();
+}
+
+function setKicker(returning, name, lv) {
+  const k = el.querySelector('#epKick');
+  const sub = el.querySelector('#epKickSub');
+  if (!k) return;
+  if (returning) {
+    kickState = 'done';
+    k.classList.remove('in');
+    k.textContent = name ? `Bon retour, ${name}` : 'Bon retour';
+    if (sub) {
+      const floor = unlockedFloor(lv);
+      const s = state();
+      const c = (s && s.career) || {};
+      const job = typeof c.employer === 'string' ? c.employer.trim() : '';
+      sub.textContent = `Niveau ${lv} · ${floor.id === 0 ? 'RDC' : 'Étage ' + floor.short}${job ? ' · ' + job : ''}`;
+      sub.style.display = 'block';
+    }
+    return;
+  }
+  if (sub) sub.style.display = 'none';
+  if (kickState === 'idle') {
+    kickState = 'anim';
+    playWelcome(k);
+  } else if (kickState === 'done') {
+    k.textContent = KICK_FINAL;
+  }
+}
+
 function refresh() {
   if (!el) return;
   const cta = el.querySelector('#epCta');
-  const name = playerName();
   const lv = level();
-  if (hasSave()) {
-    const floor = unlockedFloor(lv);
-    cta.innerHTML = `<span class="ava">${(name || '?').slice(0, 1).toUpperCase()}</span>
-      <span class="txt">Continuer<small>Niveau ${lv} · ${floor.id === 0 ? 'RDC' : 'Étage ' + floor.short}</small></span>`;
+  // Un nouveau visiteur n'a ni nom de personnage ni partie enregistrée.
+  const s = state();
+  const real = String((s && s.name) || '').trim();
+  const returning = hasSave() || !!real;
+  setKicker(returning, real, lv);
+  if (returning) {
+    cta.innerHTML = `<span class="ava">${(real || '?').slice(0, 1).toUpperCase()}</span>
+      <span class="txt">Continuer ma carrière</span>`;
     cta.dataset.mode = 'continue';
   } else {
     cta.innerHTML = '<span class="txt">Commencer ma carrière</span>';
@@ -192,6 +266,10 @@ export function installLanding() {
       </div>
     </div>
     <main class="hero">
+      <div class="kickwrap">
+        <p class="kick" id="epKick">Bienvenue à Epikuria</p>
+        <p class="kicksub" id="epKickSub"></p>
+      </div>
       <h1>Deviens qui tu dois <em>être</em></h1>
       <p class="lead">Entre stagiaire, deviens dirigeant. Une carrière complète dans une tour d’entreprise africaine, avec l’IA et de vrais joueurs.</p>
       <button class="cta" id="epCta"><span class="txt">Commencer ma carrière</span></button>
