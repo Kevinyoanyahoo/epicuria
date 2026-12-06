@@ -508,8 +508,11 @@ export async function mountTower() {
     if (!chatInput) return;
     const text = chatInput.value.trim().slice(0, 120);
     if (!text) return;
-    if (net.sendChat(text)) chatInput.value = '';
-    else toast('Le chat est en connexion ou vient d’envoyer un message. Réessaie dans un instant.');
+    if (net.sendChat(text)) {
+      chatInput.value = '';
+      // Le champ rend le clavier : on se déplace de nouveau aux flèches.
+      chatInput.blur();
+    } else toast('Le chat est en connexion ou vient d’envoyer un message. Réessaie dans un instant.');
   }
 
   if (bar) {

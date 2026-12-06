@@ -518,14 +518,36 @@ export function instantiateGltf(look) {
   // dépendre des animations du pack (qui n'en contient pas d'assise).
   const rest = {};
   model.traverse((o) => {
-    if (o.isBone && !rest[o.name]) rest[o.name] = o.quaternion.clone();
+    if (o.isBone && !rest[o.name]) rest[o.name] = { q: o.quaternion.clone(), p: o.position.clone() };
   });
   const AXIS_X = new THREE.Vector3(1, 0, 0);
   const AXIS_Z = new THREE.Vector3(0, 0, 1);
+  // Les pieds du pack sont accrochés à la racine du squelette et non au tibia :
+  // on retient leur écart au repos pour les reposer au bout de la jambe assise.
+  const FEET = [['LowerLegL', 'FootL'], ['LowerLegR', 'FootR']]
+    .map(([leg, foot]) => {
+      const l = bones[leg];
+      const f = bones[foot];
+      if (!l || !f) return null;
+      model.updateMatrixWorld(true);
+      return { leg: l, foot: f, offset: l.worldToLocal(f.getWorldPosition(new THREE.Vector3())) };
+    })
+    .filter(Boolean);
+  function placeFeet() {
+    if (!FEET.length) return;
+    model.updateMatrixWorld(true);
+    FEET.forEach((it) => {
+      const target = it.leg.localToWorld(it.offset.clone());
+      it.foot.parent.worldToLocal(target);
+      it.foot.position.copy(target);
+    });
+  }
   function resetPose() {
     Object.keys(rest).forEach((n) => {
       const b = bones[n];
-      if (b) b.quaternion.copy(rest[n]);
+      if (!b) return;
+      b.quaternion.copy(rest[n].q);
+      b.position.copy(rest[n].p);
     });
   }
   function turn(names, axis, angle) {
@@ -539,25 +561,30 @@ export function instantiateGltf(look) {
 
   function poseSeat(kind, t) {
     resetPose();
+    // Cuisses horizontales, tibias verticaux, pieds reposés au sol.
     turn(['UpperLegL', 'UpperLegR'], AXIS_X, -1.42);
     turn(['LowerLegL', 'LowerLegR'], AXIS_X, 1.45);
-    turn(['FootL', 'FootR'], AXIS_X, 0.12);
-    turn('UpperArmL', AXIS_Z, -1.3);
-    turn('UpperArmR', AXIS_Z, 1.3);
+    // Bras le long du corps, coudes pliés : les mains reposent sur les cuisses.
+    turn('UpperArmL', AXIS_Z, -0.16);
+    turn('UpperArmR', AXIS_Z, 0.16);
     turn('Torso', AXIS_X, 0.05);
     if (kind === 'read') {
-      turn(['LowerArmL', 'LowerArmR'], AXIS_X, -1.0);
+      turn(['UpperArmL', 'UpperArmR'], AXIS_X, -0.35);
+      turn(['LowerArmL', 'LowerArmR'], AXIS_X, -0.95);
       turn('Neck', AXIS_X, 0.16);
       turn('Head', AXIS_X, 0.3);
     } else if (kind === 'chat') {
-      turn(['LowerArmL', 'LowerArmR'], AXIS_X, -0.5);
+      turn(['UpperArmL', 'UpperArmR'], AXIS_X, -0.2);
+      turn(['LowerArmL', 'LowerArmR'], AXIS_X, -0.55);
       turn('Head', AXIS_X, Math.sin((t || 0) * 0.7) * 0.14);
     } else {
-      turn(['LowerArmL', 'LowerArmR'], AXIS_X, -1.2);
+      turn(['UpperArmL', 'UpperArmR'], AXIS_X, -0.25);
+      turn(['LowerArmL', 'LowerArmR'], AXIS_X, -0.85);
       turn('LowerArmL', AXIS_X, Math.sin((t || 0) * 7) * 0.05);
       turn('LowerArmR', AXIS_X, Math.sin((t || 0) * 7 + 1.6) * 0.05);
       turn('Head', AXIS_X, 0.1);
     }
+    placeFeet();
   }
 
   // Geste bref appliqué par-dessus l'animation en cours (debout).
@@ -575,7 +602,8 @@ export function instantiateGltf(look) {
 
   function seat(kind) {
     seatKind = kind || 'desk';
-    model.position.y = baseY - 0.5;
+    // Hanches à hauteur d'assise (0,46 m) : les pieds touchent le sol.
+    model.position.y = baseY - 0.4;
     poseSeat(seatKind, 0);
   }
   function unseat() {

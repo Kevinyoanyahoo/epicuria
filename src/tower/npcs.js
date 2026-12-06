@@ -103,7 +103,8 @@ export function buildNpcs(floor, { shadows = false } = {}) {
     if (seat) {
       const chair = buildChair(seatKind);
       chair.group.position.set(x, 0, z);
-      chair.group.rotation.y = (def.face || 0) + Math.PI;
+      // Le dossier est derrière le personnage, jamais devant son visage.
+      chair.group.rotation.y = def.face || 0;
       group.add(chair.group);
       chairs.push(chair);
       av.sit(seat);

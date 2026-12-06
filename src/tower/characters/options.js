@@ -27,8 +27,6 @@ export const accessoriesFor = (female) =>
         ['earrings', 'Boucles d’oreilles'],
         ['necklace', 'Collier'],
         ['jewel', 'Broche'],
-        ['casquette', 'Casquette'],
-        ['casque', 'Casque de chantier'],
       ]
     : [
         ['glasses', 'Lunettes'],
