@@ -99,44 +99,137 @@ export function elevator(open = true) {
 }
 
 /* ---------- musique ---------- */
-const CHORDS = [
-  [174.6, 220, 261.6],
-  [196, 246.9, 293.7],
-  [146.8, 185, 220],
-  [164.8, 207.7, 246.9],
+// Ambiance feutrée : nappe harmonique posée, basse ronde et cloches espacées.
+// Rien n'est mécanique : chaque note est légèrement décalée et nuancée.
+const BPM = 84;
+const PROG = [
+  { root: 110.0, notes: [220.0, 261.6, 329.6, 392.0] }, // Am7
+  { root: 87.3, notes: [174.6, 220.0, 261.6, 329.6] }, // Fmaj7
+  { root: 130.8, notes: [261.6, 329.6, 392.0, 493.9] }, // Cmaj7
+  { root: 98.0, notes: [196.0, 246.9, 293.7, 349.2] }, // G7
 ];
+const BELLS = [523.3, 587.3, 659.3, 784.0, 880.0, 1046.5];
+const CHORD_STEPS = 16;
+
+let space = null;
+let seed = 20261206;
+const rand = () => {
+  seed = (seed * 16807) % 2147483647;
+  return seed / 2147483647;
+};
+
+// Un peu d'espace : léger écho pour les cloches, jamais pour la nappe.
+function spaceNode() {
+  if (space || !ctx || !musicGain) return space;
+  const delay = ctx.createDelay(1.5);
+  delay.delayTime.value = 0.38;
+  const fb = ctx.createGain();
+  fb.gain.value = 0.24;
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 2000;
+  const wet = ctx.createGain();
+  wet.gain.value = 0.45;
+  delay.connect(lp);
+  lp.connect(fb);
+  fb.connect(delay);
+  lp.connect(wet);
+  wet.connect(musicGain);
+  space = delay;
+  return space;
+}
+
+function padNote(freq, at, dur, gain) {
+  [0, 5].forEach((detune, i) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    const lp = ctx.createBiquadFilter();
+    o.type = i ? 'triangle' : 'sine';
+    o.frequency.value = freq;
+    o.detune.value = detune;
+    lp.type = 'lowpass';
+    lp.frequency.value = 1400;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(gain, at + 1.2);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    o.connect(lp);
+    lp.connect(g);
+    g.connect(musicGain);
+    o.start(at);
+    o.stop(at + dur + 0.1);
+  });
+}
+
+function bassNote(freq, at, dur, gain) {
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  const lp = ctx.createBiquadFilter();
+  o.type = 'sine';
+  o.frequency.value = freq;
+  lp.type = 'lowpass';
+  lp.frequency.value = 340;
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(gain, at + 0.09);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(lp);
+  lp.connect(g);
+  g.connect(musicGain);
+  o.start(at);
+  o.stop(at + dur + 0.05);
+}
+
+function bellNote(freq, at, gain) {
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = 'triangle';
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(gain, at + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + 1.6);
+  o.connect(g);
+  g.connect(musicGain);
+  const s = spaceNode();
+  if (s) g.connect(s);
+  o.start(at);
+  o.stop(at + 1.7);
+}
+
+// Souffle très doux à la place des percussions sèches.
+function brush(at, gain, hp) {
+  const len = Math.max(1, Math.floor(ctx.sampleRate * 0.08));
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) * 0.7;
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const f = ctx.createBiquadFilter();
+  f.type = 'highpass';
+  f.frequency.value = hp;
+  const g = ctx.createGain();
+  g.gain.value = gain;
+  src.connect(f);
+  f.connect(g);
+  g.connect(musicGain);
+  src.start(at);
+}
 
 function schedule() {
   if (!ctx || !musicGain) return;
-  const beat = 60 / 104 / 2;
-  while (nextTime < ctx.currentTime + 0.7) {
-    const bar = Math.floor(step / 8) % CHORDS.length;
-    const chord = CHORDS[bar];
-    if (step % 4 === 0) tone(58, nextTime, 0.34, 'sine', 0.5, musicGain);
-    if (step % 8 === 4) tone(88, nextTime, 0.2, 'sine', 0.22, musicGain);
-    if (step % 2 === 1) noise(nextTime, 0.05, 0.035, 6200);
-    if (step % 8 === 0) {
-      chord.forEach((f, i) => {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        const lp = ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.frequency.value = 900;
-        o.type = 'sawtooth';
-        o.frequency.value = f;
-        g.gain.setValueAtTime(0.0001, nextTime);
-        g.gain.exponentialRampToValueAtTime(0.05 - i * 0.008, nextTime + 0.5);
-        g.gain.exponentialRampToValueAtTime(0.0001, nextTime + beat * 7);
-        o.connect(lp);
-        lp.connect(g);
-        g.connect(musicGain);
-        o.start(nextTime);
-        o.stop(nextTime + beat * 7 + 0.1);
-      });
+  const beat = 60 / BPM / 2; // une croche
+  while (nextTime < ctx.currentTime + 0.9) {
+    const bar = Math.floor(step / CHORD_STEPS) % PROG.length;
+    const chord = PROG[bar];
+    const pos = step % CHORD_STEPS;
+    if (pos === 0) {
+      chord.notes.forEach((f, i) => padNote(f, nextTime, beat * CHORD_STEPS * 1.02, 0.03 - i * 0.004));
+      bassNote(chord.root, nextTime + 0.01, beat * 7, 0.2);
     }
-    if (step % 8 === 3 || step % 8 === 6) {
-      const f = chord[(step + bar) % chord.length] * 2;
-      tone(f, nextTime, 0.3, 'triangle', 0.045, musicGain);
+    if (pos === 8) bassNote(chord.root * 1.5, nextTime + 0.01, beat * 5, 0.12);
+    if (pos === 0 || pos === 8) brush(nextTime, 0.012, 6800);
+    if (pos === 5 || pos === 11) brush(nextTime + 0.01, 0.007, 8000);
+    // Cloches : quelques notes de la gamme, jamais au même endroit deux fois.
+    if ((pos === 3 || pos === 6 || pos === 10 || pos === 14) && rand() < 0.45) {
+      bellNote(BELLS[Math.floor(rand() * BELLS.length)], nextTime + rand() * 0.02, 0.03 + rand() * 0.015);
     }
     nextTime += beat;
     step += 1;
@@ -145,8 +238,10 @@ function schedule() {
 
 export function startMusic() {
   if (!ac() || muted || timer) return;
-  nextTime = ctx.currentTime + 0.1;
+  nextTime = ctx.currentTime + 0.15;
   step = 0;
+  musicGain.gain.cancelScheduledValues(ctx.currentTime);
+  musicGain.gain.setTargetAtTime(0.34, ctx.currentTime, 0.5);
   schedule();
   timer = setInterval(schedule, 400);
 }
@@ -154,6 +249,7 @@ export function startMusic() {
 export function stopMusic() {
   if (timer) clearInterval(timer);
   timer = null;
+  if (musicGain && ctx) musicGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.25);
 }
 
 /* ---------- ambiance de ville (quartier des affaires) ---------- */
