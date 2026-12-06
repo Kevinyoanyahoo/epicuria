@@ -1,8 +1,19 @@
-// Service worker minimal : rend l'app installable sur l'écran d'accueil,
-// sans mise en cache agressive (le jeu doit toujours charger sa dernière version).
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+// Service worker d'EpikurIA : rend l'app installable sur l'écran d'accueil, sans
+// jamais garder une ancienne version. Chaque mise à jour prend la main tout de
+// suite et efface les caches laissés par les versions précédentes.
+const VERSION = 'epikuria-v3';
+
+self.addEventListener('install', () => {
+  self.skipWaiting();
 });
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) => key !== VERSION).map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+// Aucun fichier n'est mis en cache : le jeu charge toujours sa dernière version.
+self.addEventListener('fetch', () => {});

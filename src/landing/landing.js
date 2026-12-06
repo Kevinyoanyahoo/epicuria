@@ -124,10 +124,19 @@ function syncSound() {
   b.classList.toggle('off', !on);
 }
 
+// L'écran de chargement statique d'index.html s'efface dès que l'accueil est prêt.
+export function dismissBoot() {
+  const boot = document.getElementById('epBoot');
+  if (!boot || boot.classList.contains('gone')) return;
+  boot.classList.add('gone');
+  setTimeout(() => boot.remove(), 600);
+}
+
 function show(on) {
   if (!el || on === visible) return;
   visible = on;
   el.classList.toggle('on', on);
+  if (on) dismissBoot();
   if (!on) {
     if (backdrop) backdrop.stop();
     return;
