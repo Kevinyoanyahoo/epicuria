@@ -511,7 +511,7 @@ export function instantiateGltf(look) {
   model.updateMatrixWorld(true);
   updateAccessories();
   // Sans repère osseux fiable (pack féminin), on garde les chaussures du modèle.
-  const disposeShoes = base.boneSpaceOk ? createFootwear(model, bones, look.shoes, base.scale || 1) : () => {};
+  const shoes = base.boneSpaceOk ? createFootwear(model, bones, look.shoes, base.scale || 1) : null;
 
   /* ---------- poses dessinées : assis, téléphone, café ---------- */
   // Pose de repos de chaque os : les poses sont appliquées par-dessus, sans
@@ -585,6 +585,7 @@ export function instantiateGltf(look) {
       turn('Head', AXIS_X, 0.1);
     }
     placeFeet();
+    if (shoes) shoes.update();
   }
 
   // Geste bref appliqué par-dessus l'animation en cours (debout).
@@ -613,7 +614,7 @@ export function instantiateGltf(look) {
   }
 
   function dispose() {
-    disposeShoes();
+    if (shoes) shoes.dispose();
     extra.forEach((group) => group.traverse((mesh) => { if (mesh.userData.customSkeleton) mesh.skeleton.dispose(); }));
     mats.forEach((m) => m.dispose());
     extraMats.forEach((m) => m.dispose());
@@ -631,6 +632,7 @@ export function instantiateGltf(look) {
     height: HEIGHT,
     extra,
     updateAccessories,
+    updateShoes: shoes ? shoes.update : null,
     seat,
     unseat,
     poseSeat,

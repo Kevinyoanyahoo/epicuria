@@ -212,6 +212,7 @@ export function createAvatar({ name, level, look = {}, isSelf }) {
         if (k !== current && a.isRunning() && a.getEffectiveWeight() < 0.002) a.stop();
       });
       if (inst.updateAccessories) inst.updateAccessories();
+      if (inst.updateShoes) inst.updateShoes();
       if (gestureKind && now < gestureUntil && inst.overlay) {
         const left = gestureUntil - now;
         const k = Math.min(1, (2600 - left) / 320, left / 420);
