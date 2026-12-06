@@ -260,7 +260,8 @@ export function createStage({ quality = 'medium' } = {}) {
     document.addEventListener('pointerup', onUp, true);
     document.addEventListener('pointercancel', onUp, true);
     inp.state.yaw = 0;
-    inp.state.pitch = 0.26;
+    // Même inclinaison que le hall et les étages.
+    inp.state.pitch = 0.2;
     // Même cadrage que la tour : le personnage est suivi de la même distance.
     inp.state.dist = 8.8;
     let seen = false;
@@ -750,8 +751,13 @@ export function createStage({ quality = 'medium' } = {}) {
           on = false;
           leave();
         }
-        const s = document.getElementById('sGame');
-        if (s) s.classList.remove('on');
+        // Retour à l'office : on referme le débrief et les panneaux ouverts,
+        // la tour reprend la main avec son personnage et sa caméra.
+        document.querySelectorAll('.screen.on').forEach((el) => el.classList.remove('on'));
+        const sheet = document.getElementById('sheet');
+        if (sheet) sheet.style.display = 'none';
+        const hud = document.getElementById('twHud');
+        if (hud) hud.style.display = '';
         try {
           if (typeof window.processPayouts === 'function') window.processPayouts();
         } catch (e) {}
