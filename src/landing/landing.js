@@ -2,6 +2,7 @@ import { createBackdrop } from './backdrop.js';
 import { level, state } from '../tower/game.js';
 import { FLOORS } from '../tower/config.js';
 import { openNewGame } from './newGame.js';
+import { showThreshold } from './threshold.js';
 
 // Nouvel accueil plein écran : la tour vue de l'extérieur, puis la promesse du jeu.
 const CSS = `
@@ -105,52 +106,16 @@ function hasSave() {
   return !!(b && b.style.display !== 'none');
 }
 
-// Sur-titre : « Bienvenue » défile en fondu dans quelques langues du continent,
-// puis se fixe. Une seule fois par visite (session du navigateur).
-let kickState = 'idle';
+// Sur-titre de l'accueil : le nom de l'espace pour un nouveau visiteur, un
+// retour nominatif pour un joueur qui revient.
 const KICK_FINAL = 'Bienvenue à Epikuria';
-
-function playWelcome(k) {
-  let seen = false;
-  try {
-    seen = sessionStorage.getItem('epikuria.welcomed') === '1';
-  } catch (e) {}
-  if (seen) {
-    k.textContent = KICK_FINAL;
-    kickState = 'done';
-    return;
-  }
-  try {
-    sessionStorage.setItem('epikuria.welcomed', '1');
-  } catch (e) {}
-  const words = ['Akwaba', 'Karibu', 'Mbote', 'Bienvenue'];
-  let i = 0;
-  const step = () => {
-    if (!k.isConnected) return;
-    if (i < words.length) {
-      k.textContent = words[i++];
-      k.classList.remove('in');
-      void k.offsetWidth;
-      k.classList.add('in');
-      setTimeout(step, 640);
-      return;
-    }
-    k.textContent = KICK_FINAL;
-    k.classList.remove('in');
-    void k.offsetWidth;
-    k.classList.add('in');
-    kickState = 'done';
-  };
-  step();
-}
+const KICK_LINE = 'Un jardin pour apprendre, un temple pour devenir';
 
 function setKicker(returning, name, lv) {
   const k = el.querySelector('#epKick');
   const sub = el.querySelector('#epKickSub');
   if (!k) return;
   if (returning) {
-    kickState = 'done';
-    k.classList.remove('in');
     k.textContent = name ? `Bon retour, ${name}` : 'Bon retour';
     if (sub) {
       const floor = unlockedFloor(lv);
@@ -162,13 +127,30 @@ function setKicker(returning, name, lv) {
     }
     return;
   }
-  if (sub) sub.style.display = 'none';
-  if (kickState === 'idle') {
-    kickState = 'anim';
-    playWelcome(k);
-  } else if (kickState === 'done') {
-    k.textContent = KICK_FINAL;
+  k.textContent = KICK_FINAL;
+  if (sub) {
+    sub.textContent = KICK_LINE;
+    sub.style.display = 'block';
   }
+}
+
+// Seuil : un espace à part qu'on franchit avant l'accueil. Une seule fois par
+// visite, et jamais pour un joueur qui a déjà sa partie.
+let seuilTried = false;
+function maybeSeuil() {
+  if (seuilTried) return;
+  seuilTried = true;
+  const s = state();
+  if (hasSave() || String((s && s.name) || '').trim()) return;
+  let seen = false;
+  try {
+    seen = sessionStorage.getItem('epikuria.seuil') === '1';
+  } catch (e) {}
+  if (seen) return;
+  try {
+    sessionStorage.setItem('epikuria.seuil', '1');
+  } catch (e) {}
+  showThreshold(LOGO);
 }
 
 function refresh() {
@@ -217,6 +199,7 @@ function show(on) {
     return;
   }
   refresh();
+  maybeSeuil();
   syncSound();
   if (!backdrop) {
     const box = el.querySelector('#epBg');
