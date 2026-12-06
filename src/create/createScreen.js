@@ -51,6 +51,9 @@ const CSS = `
 #crPanel .crCtl .seg button,#crPanel .crCtl .chips button,#crPanel .crCtl .crOpt{padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.14);
   background:rgba(255,255,255,.05);color:#e8e0f0;font-family:var(--ep-font,'Outfit',sans-serif);font-size:13.5px;font-weight:600;cursor:pointer}
 #crPanel .crCtl .seg button.on,#crPanel .crCtl .chips button.on,#crPanel .crCtl .crOpt.on{background:linear-gradient(180deg,#f9e6ba,#e9c37a);color:#1b1226;border-color:transparent;font-weight:800}
+/* Un bouton prend la largeur de son texte : « Confirmé·e » ne déborde jamais
+   sur le bouton voisin, il passe à la ligne suivante. */
+#crPanel .crCtl .seg button,#crPanel .crCtl .chips button,#crPanel .crCtl .crOpt{flex:0 0 auto;min-width:0;max-width:100%;white-space:nowrap}
 #crPanel .crCtl .sw button{width:30px;height:30px;border-radius:50%;padding:0;border:2px solid rgba(255,255,255,.16);cursor:pointer}
 #crPanel .crCtl .sw button.on{border-color:#f9e6ba;box-shadow:0 0 0 2px rgba(233,195,122,.4)}
 #crPanel .crNote{font-size:12.5px;color:#a89ab8;line-height:1.45}

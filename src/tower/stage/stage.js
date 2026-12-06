@@ -261,8 +261,8 @@ export function createStage({ quality = 'medium' } = {}) {
     document.addEventListener('pointercancel', onUp, true);
     inp.state.yaw = 0;
     inp.state.pitch = 0.26;
-    // Cadrage d'ouverture : la scène et les interlocuteurs restent lisibles.
-    inp.state.dist = 12.4;
+    // Même cadrage que la tour : le personnage est suivi de la même distance.
+    inp.state.dist = 8.8;
     let seen = false;
     try {
       seen = localStorage.getItem('epicuria.ctrl3d') === '1';
