@@ -7,12 +7,13 @@ import { buildContent } from './floorContent.js';
 import { createAvatar } from './avatar.js';
 import { createControls } from './controls.js';
 import { createElevator } from './elevator.js';
+import { createLiftCabin } from './liftCabin.js';
 import { createHud } from './ui.js';
 import { createMenu } from './menu.js';
 import { createNet } from './net.js';
 import { buildNpcs } from './npcs.js';
 import { ding } from './sound.js';
-import { createRig, createFade, tierFor } from './lux.js';
+import { createRig, tierFor } from './lux.js';
 import { startMusic, stopMusic, elevator as liftSound, levelUp } from './audio.js';
 import { level, credits, playerName, city, look, toast, xp } from './game.js';
 import { createStage } from './stage/stage.js';
@@ -99,7 +100,6 @@ export async function mountTower() {
     onEmote: (text) => emote(text),
   });
   hud.closeDoors();
-  const fade = createFade(hud.root);
   const canvas = hud.canvas;
 
   let renderer;
@@ -269,6 +269,8 @@ export async function mountTower() {
   scene.add(arrow);
 
   const lift = createElevator({ onGo: (id) => goTo(id) });
+  // La cabine occupe l'écran pendant la montée (voir goTo et frame).
+  const cabin = createLiftCabin();
 
   /* ---------- réglages ---------- */
   const QUALITY_STEPS = ['auto', 'low', 'medium', 'high'];
@@ -372,6 +374,8 @@ export async function mountTower() {
     menu.setFloor(`${floor.id === 0 ? 'RDC' : 'Étage ' + floor.short} · ${floor.label}`);
   }
 
+  const RIDE = 1200;
+
   async function goTo(id, force) {
     if (moving || id === current) return;
     const floor = floorById(id);
@@ -382,11 +386,27 @@ export async function mountTower() {
     moving = true;
     liftSound(false);
     hud.closeDoors();
-    await wait(360);
-    await fade.to(async () => {
-      buildFloor(id);
-      net.tick(true);
-    }, 200);
+    await wait(420);
+    // On se voit dans la cabine pendant la montée, jamais sur un écran vide.
+    cabin.enter({
+      look: myLook(),
+      name: playerName(),
+      level: level(),
+      from: current,
+      to: floor.id,
+      label: floor.label,
+      rideMs: RIDE,
+    });
+    hud.openDoors();
+    await wait(460);
+    buildFloor(id);
+    net.tick(true);
+    await wait(RIDE);
+    cabin.openDoors();
+    await wait(560);
+    hud.closeDoors();
+    await wait(440);
+    cabin.leave();
     hud.openDoors();
     liftSound(true);
     moving = false;
@@ -824,6 +844,13 @@ export async function mountTower() {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
     last = t;
+    // Ascenseur : la cabine remplace la scène le temps de la course.
+    if (cabin.active) {
+      controls.setEnabled(false);
+      cabin.render(renderer, dt);
+      if (!window.__epFirstFrame) window.__epFirstFrame = true;
+      return;
+    }
     // Le quartier des affaires occupe l'écran : la tour se met en veille.
     const staging = !window.__epDistrict && stage.sync();
     // Entrée en mission : un collègue peut intervenir de lui-même, une seule fois.
@@ -932,6 +959,7 @@ export async function mountTower() {
     net.dispose();
     if (team) team.dispose();
     lift.dispose();
+    cabin.dispose();
     peers.forEach((e) => {
       scene.remove(e.av.group);
       e.av.dispose();
