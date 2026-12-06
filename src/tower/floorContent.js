@@ -129,10 +129,14 @@ export function buildContent(floor, quality) {
 
   if (kind === 'cafeteria') {
     add(coffeeBar(), 12.6, 0, Math.PI / 2, [1.6, 4.8]);
-    add(roundTable('#efe2c6'), -7, 6.4, 0, [2, 2]);
-    add(roundTable('#efe2c6'), -7, -6.4, 0, [2, 2]);
-    add(roundTable('#efe2c6'), 4, -8.4, 0, [2, 2]);
-    [[-7, 8.4], [-7, 4.4], [-7, -8.4], [-7, -4.4]].forEach(([x, z]) => add(chair('#8a5a36'), x, z, z > 0 ? 0 : Math.PI));
+    // Chaises posées à distance d'assise (1,35 m du centre) et tournées vers la
+    // table : le corps ne rentre jamais dans le plateau.
+    [[-7, 6.4], [-7, -6.4], [4, -8.4]].forEach(([tx, tz]) => {
+      add(roundTable('#efe2c6'), tx, tz, 0, [2, 2]);
+      [[tx, tz + 1.35, Math.PI], [tx, tz - 1.35, 0], [tx + 1.35, tz, -Math.PI / 2], [tx - 1.35, tz, Math.PI / 2]].forEach(
+        ([x, z, ry]) => add(chair('#8a5a36'), x, z, ry)
+      );
+    });
     [4, -4].forEach((z) => add(bookshelf(), -ROOM.w / 2 + 0.9, z, 0, [1, 3.6]));
     add(waxRug(9, 7, 3), 6, 6.5, 0);
     add(wallArt(2.2, 1.4, 3), 15.5, -4, -Math.PI / 2);

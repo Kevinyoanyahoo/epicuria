@@ -19,6 +19,7 @@ import { createStage } from './stage/stage.js';
 import { preloadCharacters, MODEL_IDS, modelsFor } from './characters/gltf.js';
 import { createRenderer, guardContext, showFatal } from './gpu.js';
 import { openCity } from '../career/cityFeed.js';
+import { missionBoard } from '../career/generated.js';
 import { lookFrom } from './stage/look.js';
 import { selectionAssets } from '@/tower/characters/options.js';
 import { installFloorChat } from './floorChat.js';
@@ -83,6 +84,7 @@ export async function mountTower() {
 
   const hud = createHud({
     onMenu: () => menu.open(),
+    onMission: () => startFloorMission(),
     onElevator: () => openLift(),
     onCity: () => openCity(),
     onTop: () => toggleTop(),
@@ -381,6 +383,13 @@ export async function mountTower() {
 
   function openLift() {
     lift.open(current, level());
+  }
+
+  // Chaque étage lance directement la mission qui correspond au niveau du joueur,
+  // en plus de l'accès par le menu.
+  function startFloorMission() {
+    if (stage.active || moving || window.__epDistrict) return;
+    missionBoard(current > 0 ? current : 3);
   }
 
   function toggleTop() {

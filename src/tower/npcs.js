@@ -46,13 +46,13 @@ const CAST = {
     },
     { name: 'Sam', look: LOOKS.sam, at: [-4, 4], seat: 'desk', role: 'Consultant data', lines: ['Je finis ce tableau et je suis à toi.', 'Les données racontent toujours quelque chose.'] },
     { name: 'Inès', look: LOOKS.ines, at: [8, 2], route: [[8, 2], [8, 8], [1, 8]], desk: 0, seat: 'read', speed: 1.4, role: 'Cheffe de projet', lines: ['Le client veut une réponse avant vendredi.', 'On cadre le périmètre, sinon on ne livre jamais.'] },
-    { name: 'Fatou', look: LOOKS.fatou, at: [-9.5, -7], seat: 'read', role: 'Analyste', lines: ['Je compare trois scénarios, celui du milieu tient la route.', 'Un chiffre sans source ne vaut rien.'] },
+    { name: 'Fatou', look: LOOKS.fatou, at: [-8.4, -5.25], face: Math.PI, seat: 'read', chair: false, role: 'Analyste', lines: ['Je compare trois scénarios, celui du milieu tient la route.', 'Un chiffre sans source ne vaut rien.'] },
     { name: 'Léo', look: LOOKS.leo, at: [-12, 6], route: [[-12, 6], [-6, 6], [-6, 0]], speed: 1.7, role: 'Stagiaire', lines: ['On m’a dit de tout noter. Je note tout.', 'Tu sais où sont les salles de réunion ?'] },
   ],
   cafeteria: [
     { name: 'Jo', look: LOOKS.jo, at: [14, 0], face: -Math.PI / 2, role: 'Barista', lines: ['Café serré ou allongé ?', 'La maison offre le deuxième avant un comité.', 'Les meilleures idées arrivent après la pause.'] },
-    { name: 'Fatou', look: LOOKS.fatou, at: [-7, 6.4], face: Math.PI, seat: 'chat', role: 'Analyste', lines: ['Je relis mes notes ici, c’est plus calme qu’en open space.', 'Tu veux qu’on prépare le comité ensemble ?'] },
-    { name: 'Sam', look: LOOKS.sam, at: [4, -8.4], face: 0, seat: 'chat', role: 'Consultant data', lines: ['Je décompresse cinq minutes.', 'Le réseau est bon ici, je pousse mes commits.'] },
+    { name: 'Fatou', look: LOOKS.fatou, at: [-7, 7.75], face: Math.PI, seat: 'chat', chair: false, role: 'Analyste', lines: ['Je relis mes notes ici, c’est plus calme qu’en open space.', 'Tu veux qu’on prépare le comité ensemble ?'] },
+    { name: 'Sam', look: LOOKS.sam, at: [4, -7.05], face: Math.PI, seat: 'chat', chair: false, role: 'Consultant data', lines: ['Je décompresse cinq minutes.', 'Le réseau est bon ici, je pousse mes commits.'] },
     { name: 'Mireille', look: LOOKS.mireille, at: [8, 6.5], route: [[8, 6.5], [10, 6.5], [10, 2]], speed: 1.2, role: 'Directrice de programme', lines: ['On débriefe du comité à 15 h.', 'La bibliothèque vaut le détour.'] },
   ],
   construction: [
@@ -115,12 +115,15 @@ export function buildNpcs(floor, { shadows = false, colliders = [], bounds = nul
     // Un collègue par étage travaille assis même quand l'étage n'a pas de plan.
     const seat = def.route ? null : def.seat || (index === 0 ? 'desk' : null);
     if (seat) {
-      const chair = buildChair(seatKind);
-      chair.group.position.set(x, 0, z);
-      // Le dossier est derrière le personnage, jamais devant son visage.
-      chair.group.rotation.y = def.face || 0;
-      group.add(chair.group);
-      chairs.push(chair);
+      // Certains décors dessinent déjà la chaise : on ne la double pas.
+      if (def.chair !== false) {
+        const chair = buildChair(seatKind);
+        chair.group.position.set(x, 0, z);
+        // Le dossier est derrière le personnage, jamais devant son visage.
+        chair.group.rotation.y = def.face || 0;
+        group.add(chair.group);
+        chairs.push(chair);
+      }
       av.sit(seat);
     }
     npcs.push({

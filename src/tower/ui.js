@@ -81,6 +81,7 @@ const CSS = `
 
 const ICONS = {
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  mission: '<path d="M9 4h6v3H9z"/><path d="M6 6h12v14H6z"/><path d="M9 12.5l2 2 4-4"/>',
   lift: '<path d="M6 3h12v18H6z"/><path d="M12 3v18"/><path d="M9 8l1.5-2L12 8M15 16l-1.5 2L12 16"/>',
   top: '<path d="M4 6h16v12H4z"/><path d="M8 10h8M8 14h5"/>',
   full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
@@ -108,6 +109,7 @@ export function createHud(handlers) {
         <span class="cr" id="twCr">0 crédits</span>
       </div>
       <div id="twBtns">
+        <button id="twMissionBtn" title="Mission de l’étage"><svg viewBox="0 0 24 24">${ICONS.mission}</svg><span>Mission</span></button>
         <button id="twMenuBtn" title="Menu"><svg viewBox="0 0 24 24">${ICONS.menu}</svg><span>Menu</span></button>
         <button id="twLiftBtn" title="Ascenseur"><svg viewBox="0 0 24 24">${ICONS.lift}</svg><span>Ascenseur</span></button>
         <button id="twCityBtn" title="Ma ville"><svg viewBox="0 0 24 24">${ICONS.city}</svg><span>Ma ville</span></button>
@@ -132,6 +134,7 @@ export function createHud(handlers) {
   const q = (s) => root.querySelector(s);
   const hint = q('#twHint');
   hint.onclick = () => handlers.onInteract && handlers.onInteract();
+  q('#twMissionBtn').onclick = () => handlers.onMission && handlers.onMission();
   q('#twMenuBtn').onclick = () => handlers.onMenu && handlers.onMenu();
   q('#twLiftBtn').onclick = () => handlers.onElevator && handlers.onElevator();
   const cityBtn = q('#twCityBtn');
