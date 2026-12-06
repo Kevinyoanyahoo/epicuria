@@ -120,7 +120,7 @@ function createDistrict(handlers) {
     canvas.remove();
     throw e;
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.dpr, 1.6));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Math.max(1.6, quality.dpr)));
   // Mémoire graphique libérée par le navigateur : message clair plutôt qu'un écran noir.
   const unguard = guardContext(canvas, () => {
     try {

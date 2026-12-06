@@ -1,8 +1,10 @@
 // Trois profils de qualité choisis automatiquement selon l'appareil.
+// Les téléphones récents gardent une image nette : la finesse de rendu (dpr)
+// n'est plus bridée à 1, même sur le profil le plus léger.
 const PRESETS = {
-  low: { level: 'low', dpr: 1, buildings: 46, palms: 8, lamps: 0, fogFar: 190, antialias: false, skySegments: 12, citySpan: 260 },
-  medium: { level: 'medium', dpr: 1.25, buildings: 78, palms: 14, lamps: 2, fogFar: 240, antialias: true, skySegments: 18, citySpan: 340 },
-  high: { level: 'high', dpr: 1.75, buildings: 120, palms: 20, lamps: 4, fogFar: 300, antialias: true, skySegments: 24, citySpan: 420 },
+  low: { level: 'low', dpr: 1.5, buildings: 54, palms: 10, lamps: 0, fogFar: 210, antialias: true, skySegments: 14, citySpan: 280 },
+  medium: { level: 'medium', dpr: 1.7, buildings: 84, palms: 16, lamps: 2, fogFar: 250, antialias: true, skySegments: 20, citySpan: 350 },
+  high: { level: 'high', dpr: 2, buildings: 126, palms: 22, lamps: 4, fogFar: 300, antialias: true, skySegments: 26, citySpan: 430 },
 };
 
 export function detectQuality() {
@@ -11,8 +13,11 @@ export function detectQuality() {
   const mem = nav.deviceMemory || 4;
   const ua = String(nav.userAgent || '');
   const mobile = /Android|iPhone|iPad|iPod|Mobile|Silk/i.test(ua) || ((nav.maxTouchPoints || 0) > 1 && window.innerWidth < 900);
+  const small = Math.min(window.innerWidth || 0, window.innerHeight || 0) < 380;
 
-  if (mobile) return cores >= 8 && mem >= 6 ? PRESETS.medium : PRESETS.low;
+  // Safari mobile n'expose pas deviceMemory : on se fie au nombre de cœurs,
+  // pour ne plus traiter les iPhone récents comme des appareils faibles.
+  if (mobile) return cores >= 4 && !small ? PRESETS.medium : PRESETS.low;
   if (cores >= 8 && mem >= 8) return PRESETS.high;
   return PRESETS.medium;
 }

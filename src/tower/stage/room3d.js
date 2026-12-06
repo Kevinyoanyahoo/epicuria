@@ -1,30 +1,16 @@
 import * as THREE from 'three';
 import { box, mat, planeGeo } from '../props.js';
-import { canvas2d, toTexture, signTexture } from '../textures.js';
+import { signTexture } from '../textures.js';
 import { buildProp, propSize, T } from './props3d.js';
+import { buildShell } from './shell3d.js';
 
-// Salle 3D construite depuis la description de salle du jeu classique (R).
-const H = 3.4;
+// Salle 3D construite depuis la description de salle du jeu classique (R),
+// mais dans la coque de la tour : mêmes baies vitrées, même plafond, même sol.
+export const FLOOR_KIND = { wood: 'wood', carpet: 'carpet', tile: 'stone' };
 
-function floorTexture(R) {
-  const px = 26;
-  const [c, g] = canvas2d(R.w * px, R.h * px);
-  const F = R.floor || { type: 'tile', c1: '#d8c09a', c2: '#ccb38a' };
-  for (let i = 0; i < R.w; i++) {
-    for (let j = 0; j < R.h; j++) {
-      const even = (i + j) % 2 === 0;
-      g.fillStyle = F.type === 'wood' || F.type === 'carpet' ? F.c1 || '#d8c09a' : even ? F.c1 : F.c2;
-      g.fillRect(i * px, j * px, px, px);
-      g.strokeStyle = 'rgba(0,0,0,.12)';
-      g.lineWidth = 1;
-      g.strokeRect(i * px + 0.5, j * px + 0.5, px - 1, px - 1);
-      if (F.type === 'wood') {
-        g.fillStyle = 'rgba(0,0,0,.07)';
-        g.fillRect(i * px, j * px + px / 2, px, 1);
-      }
-    }
-  }
-  return toTexture(c);
+export function floorKindOf(R) {
+  const type = R && R.floor && R.floor.type;
+  return FLOOR_KIND[type] || 'stone';
 }
 
 function skyColor(light) {
@@ -84,28 +70,12 @@ function put(o, x, y, z) {
   return o;
 }
 
-export function buildRoom(R) {
+export function buildRoom(R, opts = {}) {
   const g = new THREE.Group();
   const W = R.w * T;
   const D = R.h * T;
-  const cN = (R.wallc && R.wallc[1]) || '#d7ccb6';
-  const cW = (R.wallc && R.wallc[0]) || '#e9e2d2';
-
-  const floor = new THREE.Mesh(planeGeo(W, D), mat('#ffffff', { map: floorTexture(R) }));
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = 0.001;
-  g.add(floor);
-
-  const north = box(W + 0.3, H, 0.18, cN);
-  north.position.set(0, H / 2, -D / 2 - 0.09);
-  g.add(north);
-  const west = box(0.18, H, D + 0.3, cW);
-  west.position.set(-W / 2 - 0.09, H / 2, 0);
-  g.add(west);
-
-  // Côtés face caméra : simples plinthes, pour ne jamais masquer la scène.
-  g.add(put(box(W + 0.3, 0.28, 0.18, cN), 0, 0.14, D / 2 + 0.09));
-  g.add(put(box(0.18, 0.28, D + 0.3, cW), W / 2 + 0.09, 0.14, 0));
+  const shell = buildShell({ w: W, d: D, kind: opts.kind || floorKindOf(R), quality: opts.quality });
+  g.add(shell.group);
 
   (R.wall || []).forEach((w) => g.add(wallItem(R, w)));
 
@@ -120,8 +90,11 @@ export function buildRoom(R) {
 
   return {
     group: g,
-    floor,
+    floor: shell.floor,
+    glassMat: shell.glassMat,
+    lampMat: shell.lampMat,
     dispose() {
+      shell.dispose();
       g.traverse((o) => {
         if (!o.isMesh) return;
         if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose();

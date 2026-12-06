@@ -144,7 +144,7 @@ export async function mountTower() {
   });
 
   // Scènes de mission, de comité, d'appel d'offres et de bureau : rendues dans la même toile.
-  const stage = createStage({ quality: quality.level });
+  const stage = createStage({ quality: quality.level, renderer });
   window.__twTower = true;
   // L'écran de chargement attend cette première image (voir entry.js).
   window.__epFirstFrame = false;
@@ -277,7 +277,7 @@ export async function mountTower() {
   const QUALITY_LABEL = { auto: 'Auto', low: 'Basse', medium: 'Moyenne', high: 'Haute' };
   let qualityPref = localStorage.getItem('epicuria.quality') || 'auto';
   function applyQuality() {
-    const ratios = { auto: quality.dpr, low: 1, medium: 1.25, high: 1.75 };
+    const ratios = { auto: quality.dpr, low: 1.5, medium: 1.7, high: 2 };
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, ratios[qualityPref] || quality.dpr));
     resize();
   }
@@ -360,6 +360,8 @@ export async function mountTower() {
     controls.state.pitch = 0.2;
     current = id;
     currentRoom = roomSlug(cityName.id, id);
+    // Les scènes de mission reprennent la lumière de l'étage où elles se jouent.
+    stage.setFloor(id);
     team.setRoom(currentRoom, `${floor.id === 0 ? 'RDC' : `Étage ${floor.short}`} · ${floor.label}`);
     const ceiling = shell.group.getObjectByName('ceiling');
     if (ceiling) ceiling.visible = !controls.state.topdown;

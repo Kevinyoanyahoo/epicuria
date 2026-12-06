@@ -1,5 +1,9 @@
 import * as THREE from 'three';
-import { buildRoom } from './room3d.js';
+import { buildRoom, floorKindOf } from './room3d.js';
+import { ROOM } from '../config.js';
+import { createEnvironment, FOG_DAY, FOG_NIGHT } from '../environment.js';
+import { preset } from '../quality.js';
+import { tierFor, envMap } from '../lux.js';
 import { createAvatar } from '../avatar.js';
 import { lookFrom } from './look.js';
 import { canvas2d, toTexture } from '../textures.js';
@@ -118,7 +122,7 @@ const CSS = `
 @media (max-width:760px){#twStageAct{right:12px;bottom:calc(150px + env(safe-area-inset-bottom))}#twStageAct button{padding:14px 16px}}
 `;
 
-export function createStage({ quality = 'medium' } = {}) {
+export function createStage({ quality = 'medium', renderer = null } = {}) {
   const shadows = quality !== 'low';
   if (!document.getElementById('twStageCss')) {
     const s = document.createElement('style');
@@ -129,23 +133,45 @@ export function createStage({ quality = 'medium' } = {}) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#1a1226');
-  const camera = new THREE.PerspectiveCamera(60, 1, 0.08, 220);
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1600);
 
-  const hemi = new THREE.HemisphereLight(0xffe0c0, 0x6a5540, 1.15);
-  const amb = new THREE.AmbientLight(0xfff0dd, 0.65);
-  const key = new THREE.DirectionalLight(0xffd8b0, 1.05);
-  key.position.set(7, 14, 9);
-  key.castShadow = shadows;
-  key.shadow.mapSize.set(1024, 1024);
-  key.shadow.camera.left = -14;
-  key.shadow.camera.right = 14;
-  key.shadow.camera.top = 14;
-  key.shadow.camera.bottom = -14;
-  key.shadow.camera.near = 1;
-  key.shadow.camera.far = 60;
-  key.shadow.bias = -0.0015;
-  key.shadow.normalBias = 0.03;
-  scene.add(hemi, amb, key);
+  // Même ville, même ciel et même lumière que la tour : les missions, le comité
+  // et les appels d'offres se déroulent dans le même monde, derrière les baies.
+  const qp = preset(quality);
+  const env = createEnvironment(qp);
+  scene.add(env.group);
+  scene.fog = new THREE.Fog(FOG_DAY.clone(), 75, qp.fogFar);
+  // Mêmes reflets que dans la tour (marbre, laiton, tissus).
+  if (renderer) {
+    const reflections = envMap(renderer);
+    if (reflections) scene.environment = reflections;
+  }
+
+  let tier = tierFor(0);
+  let floorId = 0;
+
+  const hemi = new THREE.HemisphereLight(0xffd2a6, 0x8a7154, 1.05);
+  const amb = new THREE.AmbientLight(0xffe7cc, 1.0);
+  const sun = new THREE.DirectionalLight(0xffd3a4, 1.45);
+  sun.position.set(24, 26, 34);
+  sun.castShadow = shadows;
+  sun.shadow.mapSize.set(quality === 'high' ? 2048 : 1024, quality === 'high' ? 2048 : 1024);
+  sun.shadow.camera.left = -26;
+  sun.shadow.camera.right = 26;
+  sun.shadow.camera.top = 24;
+  sun.shadow.camera.bottom = -24;
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 160;
+  sun.shadow.bias = -0.0012;
+  sun.shadow.normalBias = 0.035;
+  sun.shadow.radius = 3;
+  sun.shadow.camera.updateProjectionMatrix();
+  const lamps = [0, 1, 2].map(() => {
+    const l = new THREE.PointLight(0xffdcaa, 0.95, 60, 2);
+    scene.add(l);
+    return l;
+  });
+  scene.add(hemi, amb, sun);
 
   // Interaction : bouton « Parler » et tutoriel des contrôles.
   const act = document.createElement('div');
@@ -294,7 +320,7 @@ export function createStage({ quality = 'medium' } = {}) {
   function build(R) {
     clearRoom();
     roomSig = furniSig(R);
-    room = buildRoom(R);
+    room = buildRoom(R, { kind: floorKindOf(R), quality });
     scene.add(room.group);
     floorMesh = room.floor;
     roomRef = R;
@@ -307,14 +333,21 @@ export function createStage({ quality = 'medium' } = {}) {
         }
       });
     }
-    const night = R.light === 'night';
-    hemi.intensity = night ? 0.72 : 1.22;
-    hemi.color.set(night ? '#7d8cc0' : '#ffcf9a');
-    hemi.groundColor.set(night ? '#332b40' : '#7d6244');
-    amb.intensity = night ? 0.5 : 0.78;
-    key.intensity = night ? 0.6 : 1.16;
-    key.color.set(night ? '#9fb6e8' : '#ffbe7d');
-    scene.background.set(night ? '#0b0d1c' : '#1a1226');
+    // Même palier de lumière que l'étage où se joue la scène.
+    const W = R.w * T;
+    const D = R.h * T;
+    tier = tierFor(floorId);
+    sun.color.set(tier.sun);
+    hemi.color.set(tier.hemiSky);
+    hemi.groundColor.set(tier.hemiGround);
+    lamps.forEach((l, i) => {
+      l.color.set(tier.lamp);
+      l.distance = Math.max(W, D) * 1.2;
+      if (i === 0) l.position.set(0, ROOM.h - 0.6, 0);
+      else if (i === 1) l.position.set(-W * 0.26, ROOM.h - 0.6, -D * 0.26);
+      else l.position.set(W * 0.26, ROOM.h - 0.6, D * 0.26);
+    });
+    env.phase = R.light === 'night' ? 0.72 : 0.42;
   }
 
   function syncAvatars(g, dt) {
@@ -714,6 +747,22 @@ export function createStage({ quality = 'medium' } = {}) {
     cur = g;
     if (g.R !== roomRef || furniSig(g.R) !== roomSig) build(g.R);
     const d = Math.min(0.05, dt || 0.016);
+    const sky = env.update(d);
+    sun.intensity = (0.85 + sky.light * 0.85) * tier.sunGain;
+    sun.position.set(24 + sky.warm * 10, 26 + sky.light * 18, 34 + sky.warm * 8);
+    amb.intensity = 0.86 + sky.light * 0.24;
+    hemi.intensity = 0.8 + sky.light * 0.3;
+    lamps.forEach((l, i) => {
+      l.intensity = (0.75 + (1 - sky.light) * 0.55) * (1 - i * 0.08);
+    });
+    scene.fog.color.copy(FOG_NIGHT).lerp(FOG_DAY, sky.light);
+    if (room) {
+      if (room.lampMat) {
+        const glow = 0.55 + (1 - sky.light) * 0.45;
+        room.lampMat.color.setRGB(glow, glow * 0.92, glow * 0.74);
+      }
+      if (room.glassMat) room.glassMat.opacity = 0.13 + sky.warm * 0.13;
+    }
     movePlayer(g, d);
     syncAvatars(g, d);
     updateCamera(g, d);
@@ -771,6 +820,10 @@ export function createStage({ quality = 'medium' } = {}) {
     sync,
     update,
     render,
+    // L'étage courant : la scène prend la même lumière que l'étage de la tour.
+    setFloor(id) {
+      floorId = Number(id) || 0;
+    },
     get active() {
       return on;
     },

@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { ROOM } from '../config.js';
 
 // Caméra des missions : exactement celle de la tour (même distance, même
-// hauteur, même inclinaison, même suivi du personnage). Seuls les murs de la
-// salle peuvent la rapprocher, comme les cloisons d'un étage.
+// hauteur, même inclinaison, même suivi du personnage). Elle reste dans la
+// salle : ni les baies vitrées ni le plafond ne sont traversés.
 const goal = new THREE.Vector3();
 const focus = new THREE.Vector3();
 
@@ -18,13 +19,14 @@ export default function createRoomCamera(camera, state, tileSize) {
     const cosP = Math.cos(state.pitch);
     const dx = Math.sin(state.yaw) * state.dist * cosP;
     const dz = Math.cos(state.yaw) * state.dist * cosP;
-    const cy = 1.15 + Math.sin(state.pitch) * state.dist + 0.55;
-    // Murs nord et ouest : la caméra ne les traverse pas.
-    const limX = -(room.w * tileSize) / 2 + 0.4;
-    const limZ = -(room.h * tileSize) / 2 + 0.4;
+    const cy = Math.max(0.9, Math.min(ROOM.h - 0.25, 1.15 + Math.sin(state.pitch) * state.dist + 0.55));
+    const halfW = (room.w * tileSize) / 2 - 0.45;
+    const halfD = (room.h * tileSize) / 2 - 0.45;
     let t = 1;
-    if (dx < -1e-6 && px + dx < limX) t = Math.min(t, (limX - px) / dx);
-    if (dz < -1e-6 && pz + dz < limZ) t = Math.min(t, (limZ - pz) / dz);
+    if (dx > 1e-6) t = Math.min(t, (halfW - px) / dx);
+    if (dx < -1e-6) t = Math.min(t, (-halfW - px) / dx);
+    if (dz > 1e-6) t = Math.min(t, (halfD - pz) / dz);
+    if (dz < -1e-6) t = Math.min(t, (-halfD - pz) / dz);
     t = Math.max(0.2, Math.min(1, t));
     goal.set(px + dx * t, cy, pz + dz * t);
     const snap = previousRoom !== room;
