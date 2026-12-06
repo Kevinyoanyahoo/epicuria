@@ -1793,7 +1793,7 @@ let pubBusy=false;
 async function pushPublic(){if(!NET.db||!NET.uid||!S.name||pubBusy)return;const doc={pseudo:String(S.name).slice(0,16),xp:S.pts||0,lv:myLv(),cr:S.cr||0,mt:S.metier,md:S.mode,look:S.look,reputation:typeof window.__epReputation==='function'?window.__epReputation().points:0};const sig=JSON.stringify(doc);if(sig===NET.pubSig)return;
  pubBusy=true;try{await NET.db.doc('players/'+NET.uid).set(Object.assign(doc,{ts:Date.now()}));NET.pubSig=sig;}catch(e){}pubBusy=false;}
 let rsT=null,rsBusy=false;
-function remoteSave(){if(!NET.db||!NET.uid)return;clearTimeout(rsT);rsT=setTimeout(async()=>{if(rsBusy)return remoteSave();rsBusy=true;try{await NET.db.doc('data/users/'+NET.uid+'/save').set({S:JSON.parse(JSON.stringify(S)),ts:S.ts||Date.now()});}catch(e){}rsBusy=false;},2500);}
+function remoteSave(){if(!NET.db||!NET.uid)return;clearTimeout(rsT);rsT=setTimeout(async()=>{if(rsBusy)return remoteSave();rsBusy=true;try{const r=await NET.db.doc('data/users/'+NET.uid+'/save').set({S:JSON.parse(JSON.stringify(S)),ts:S.ts||Date.now()});if(r&&typeof r.cr==='number'){S.cr=r.cr;if(typeof r.pts==='number')S.pts=r.pts;}}catch(e){}rsBusy=false;},2500);}
 
 /* ---------- Mise à jour et rendu de la Place ---------- */
 function plazaUpdate(dt){

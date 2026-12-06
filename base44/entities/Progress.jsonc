@@ -1,0 +1,45 @@
+{
+  "name": "Progress",
+  "type": "object",
+  "title": "Progression valid\u00e9e par le serveur",
+  "properties": {
+    "uid": {
+      "type": "string"
+    },
+    "cr": {
+      "type": "number",
+      "default": 0
+    },
+    "pts": {
+      "type": "number",
+      "default": 0
+    },
+    "ts": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "uid"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "data.uid": "{{user.id}}"
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -243,7 +243,16 @@ function makeDb(uid) {
     };
     if ((m = path.match(/^data\/users\/(.+)\/save$/))) return {
       get: async () => { const r = await findOne('Save', 'uid', m[1]); return { exists: !!r, data: () => (r ? r.data : null) }; },
-      set: (v) => upsert('Save', 'uid', m[1], { ts: +v.ts || Date.now(), data: v }),
+      set: async (v) => {
+        await upsert('Save', 'uid', m[1], { ts: +v.ts || Date.now(), data: v });
+        // Crédits et XP vérifiés côté serveur : on renvoie la valeur validée.
+        try {
+          const res = await base44.functions.invoke('saveProgress', { cr: v.S && v.S.cr, pts: v.S && v.S.pts });
+          return (res && res.data) || null;
+        } catch (e) {
+          return null;
+        }
+      },
     };
     if ((m = path.match(/^offers\/(.+)$/))) return {
       // Création côté serveur : l'expéditeur et son nom affiché ne sont jamais choisis par le client.
