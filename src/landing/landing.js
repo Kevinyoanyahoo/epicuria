@@ -57,7 +57,8 @@ const CSS = `
 #epLanding .step b{display:block;font-size:14.5px;margin-bottom:2px}
 #epLanding .step span{font-size:12.5px;color:#a89ab8;line-height:1.45}
 #epLanding footer{position:relative;z-index:2;width:min(1080px,92vw);margin:36px auto 0;padding:20px 0 calc(28px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.08);display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;font-size:12px;color:#8b7fa0}
-#epLanding footer .brands{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+#epLanding footer .brands{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+#epLanding footer .brand{display:inline-flex;align-items:center;gap:10px;white-space:nowrap}
 #epLanding footer b{color:#d9cfe6;font-weight:700}
 #epLanding footer .pill{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:104px;height:26px;padding:0 12px;
   border-radius:999px;border:1px solid rgba(233,195,122,.6);background:rgba(233,195,122,.18);color:#ffffff;
@@ -225,7 +226,7 @@ export function installLanding() {
     </section>
 
     <footer>
-      <div class="brands"><b>EpikurIA Corp</b><span class="pill">Disponible</span><b>EpikurIA Gouv</b><span class="pill soon">Bientôt</span></div>
+      <div class="brands"><span class="brand"><b>EpikurIA Corp</b><span class="pill">Disponible</span></span><span class="brand"><b>EpikurIA Gouv</b><span class="pill soon">Bientôt</span></span></div>
       <div class="links"><button id="epLegal">Mentions légales</button><button id="epContact">Contact</button></div>
     </footer>`;
   document.body.appendChild(el);
