@@ -84,7 +84,20 @@ function buildChair(kind) {
   return { group, materials: [seatMat, frameMat] };
 }
 
-export function buildNpcs(floor, { shadows = false } = {}) {
+export function buildNpcs(floor, { shadows = false, colliders = [], bounds = null } = {}) {
+  // Un personnage ne traverse jamais un meuble, une cloison ni un mur.
+  const RADIUS = 0.42;
+  function blocked(x, z) {
+    for (let i = 0; i < colliders.length; i++) {
+      const c = colliders[i];
+      if (Math.abs(x - c.x) < c.w / 2 + RADIUS && Math.abs(z - c.z) < c.d / 2 + RADIUS) return true;
+    }
+    if (bounds) {
+      if (x < bounds.minX + RADIUS || x > bounds.maxX - RADIUS) return true;
+      if (z < bounds.minZ + RADIUS || z > bounds.maxZ - RADIUS) return true;
+    }
+    return false;
+  }
   const group = new THREE.Group();
   const cast = floorCast(floor.id) || CAST[floor.kind] || CAST.construction;
   const npcs = [];
@@ -98,8 +111,9 @@ export function buildNpcs(floor, { shadows = false } = {}) {
     av.group.rotation.y = def.face || 0;
     if (shadows) av.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     group.add(av.group);
+    // Un collègue qui marche ne s'assoit pas : pas de chaise, pas de va-et-vient.
     // Un collègue par étage travaille assis même quand l'étage n'a pas de plan.
-    const seat = def.seat || (index === 0 && !def.route ? 'desk' : null);
+    const seat = def.route ? null : def.seat || (index === 0 ? 'desk' : null);
     if (seat) {
       const chair = buildChair(seatKind);
       chair.group.position.set(x, 0, z);
@@ -175,17 +189,29 @@ export function buildNpcs(floor, { shadows = false } = {}) {
               // Un PNJ ne traverse jamais le joueur : il s'arrête et attend.
               if (Math.hypot(nx - px, nz - pz) < 0.95) {
                 n.wait = Math.max(n.wait, 0.6);
-              } else {
+              } else if (!blocked(nx, nz)) {
                 n.x = nx;
                 n.z = nz;
                 n.rot = Math.atan2(dx, dz);
                 moving = true;
+              } else if (!blocked(nx, n.z)) {
+                // Il longe l'obstacle au lieu de le traverser.
+                n.x = nx;
+                n.rot = Math.atan2(dx, dz);
+                moving = true;
+              } else if (!blocked(n.x, nz)) {
+                n.z = nz;
+                n.rot = Math.atan2(dx, dz);
+                moving = true;
+              } else {
+                n.wait = Math.max(n.wait, 0.8);
               }
             }
           }
         }
-        // Debout, en marche ou assis : un collègue s'assoit à son poste.
-        const wantSeat = !!n.seat && !moving && n.wait > 0.3;
+        // Un collègue à son poste s'assoit une fois et y reste : plus de
+        // va-et-vient assis/debout toutes les quelques secondes.
+        const wantSeat = !!n.seat && !moving;
         if (wantSeat !== n.seated) {
           n.seated = wantSeat;
           if (wantSeat) n.av.sit(n.seat);

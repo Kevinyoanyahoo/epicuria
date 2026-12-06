@@ -322,7 +322,9 @@ export async function mountTower() {
     rig.addGlow(scene, -9.5, ROOM.h - 0.45, 6, 6);
     shell = buildShell(quality);
     content = buildContent(floor, quality);
-    npcs = buildNpcs(floor, { shadows });
+    // Les meubles de l'étage bloquent aussi les collègues qui marchent.
+    colliders = shell.colliders.concat(content.colliders);
+    npcs = buildNpcs(floor, { shadows, colliders, bounds: shell.bounds });
     scene.add(shell.group, content.group, npcs.group);
     if (shadows) {
       [shell.group, content.group].forEach((g) =>
@@ -333,7 +335,6 @@ export async function mountTower() {
         })
       );
     }
-    colliders = shell.colliders.concat(content.colliders);
     interactables = content.interactables.concat(npcs.talkables, [
       { x: 0, z: ROOM.core / 2 + 1.5, r: 2.7, label: 'Ascenseur · 22 étages', action: () => openLift() },
     ]);
