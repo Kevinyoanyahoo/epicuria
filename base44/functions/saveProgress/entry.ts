@@ -30,12 +30,18 @@ export default async function (req) {
     const prev = (rows && rows[0]) || null;
     const now = Date.now();
 
-    let outCr = Math.min(cr, CEIL_CR);
-    let outPts = Math.min(pts, CEIL_PTS);
+    let outCr: number;
+    let outPts: number;
     if (prev) {
       const hours = Math.max(0, Math.min(72, (now - (Number(prev.ts) || now)) / 3600000));
-      outCr = Math.min(outCr, Math.floor((Number(prev.cr) || 0) + STEP_CR + hours * RATE_CR));
-      outPts = Math.min(outPts, Math.floor((Number(prev.pts) || 0) + STEP_PTS + hours * RATE_PTS));
+      outCr = Math.min(cr, CEIL_CR, Math.floor((Number(prev.cr) || 0) + STEP_CR + hours * RATE_CR));
+      outPts = Math.min(pts, CEIL_PTS, Math.floor((Number(prev.pts) || 0) + STEP_PTS + hours * RATE_PTS));
+    } else {
+      // Premier enregistrement : la référence serveur part de zéro. Le solde et
+      // l'XP de départ ne peuvent donc pas dépasser un pas de jeu normal, quel
+      // que soit ce que le navigateur annonce.
+      outCr = Math.min(cr, STEP_CR);
+      outPts = Math.min(pts, STEP_PTS);
     }
 
     const payload = { uid: user.id, cr: outCr, pts: outPts, ts: now };
