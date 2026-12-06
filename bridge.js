@@ -14,7 +14,7 @@ function gate() {
     el.id = 'b44gate';
     el.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(14,16,36,.94);font-family:system-ui,sans-serif;padding:24px';
     el.innerHTML = `<div style="max-width:380px;width:100%;background:#20264F;border:2px solid #353b6a;border-radius:20px;padding:24px;color:#fff;text-align:center">
-      <div style="font-size:30px;font-weight:800;letter-spacing:2px;color:#FFC928">EPICUR<span style="color:#7FD48A">IA</span></div>
+      <div style="font-size:30px;font-weight:800;letter-spacing:2px;color:#F3E3BF">EPIKUR<span style="color:#F3E3BF">IA</span></div>
       <p style="color:#cdd3ff;line-height:1.45;margin:14px 0 20px">Connecte-toi pour retrouver ta progression sur tous tes appareils et retrouver les autres joueurs en ligne.</p>
       <button id="b44in" style="width:100%;padding:14px;border:0;border-radius:14px;background:#FFC928;color:#151832;font-size:17px;font-weight:800;cursor:pointer">Se connecter ou créer un compte</button>
       <button id="b44solo" style="width:100%;margin-top:10px;padding:12px;border:2px solid #353b6a;border-radius:14px;background:transparent;color:#cdd3ff;font-size:15px;cursor:pointer">Jouer sans compte (sur cet appareil)</button></div>`;

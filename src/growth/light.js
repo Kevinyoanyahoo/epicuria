@@ -104,7 +104,7 @@ function installPwaHead() {
     document.head.appendChild(el);
   };
   add('link', { rel: 'manifest', href: '/manifest.webmanifest' });
-  add('link', { rel: 'apple-touch-icon', href: '/icon.svg' });
+  add('link', { rel: 'apple-touch-icon', href: '/icon-192.png' });
   add('meta', { name: 'theme-color', content: '#140f20' });
   add('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' });
   add('meta', { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' });

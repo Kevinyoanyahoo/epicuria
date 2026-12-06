@@ -18,7 +18,7 @@ const CSS = `
 #epLoad .mark{width:64px;height:64px;border-radius:18px;border:1px solid rgba(233,195,122,.45);display:flex;align-items:center;justify-content:center;background:rgba(233,195,122,.08);box-shadow:0 0 40px rgba(233,195,122,.18);animation:epPulse 2.4s ease-in-out infinite}
 @keyframes epPulse{50%{box-shadow:0 0 56px rgba(233,195,122,.3)}}
 #epLoad .mark svg{width:34px;height:34px}
-#epLoad .wm{font-size:26px;font-weight:800;letter-spacing:.32em;text-transform:uppercase;color:#f9e6ba;padding-left:.32em}
+#epLoad .wm{font-size:26px;font-weight:800;letter-spacing:.32em;text-transform:uppercase;color:#F3E3BF;padding-left:.32em}
 #epLoad .track{width:min(280px,72vw);height:5px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
 #epLoad .fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#b78d43,#f9e6ba);transition:width .35s ease}
 #epLoad .msg{min-height:18px;font-size:12.5px;letter-spacing:.02em;color:#cbbdda}

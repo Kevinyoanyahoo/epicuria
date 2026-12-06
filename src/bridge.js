@@ -15,7 +15,7 @@ const AUTH_CSS = `
 #b44gate{position:fixed;inset:0;z-index:99999;overflow-y:auto;padding:18px 16px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% -10%,#3a1f4f 0%,#171a33 45%,#0d0f1c 80%);color:#f5f0e4;font-family:'Outfit',system-ui,sans-serif}
 #b44gate *{box-sizing:border-box}
 #b44gate .wrap{width:100%;max-width:400px;margin:0 auto;display:flex;flex-direction:column;gap:11px;padding-top:max(6px,3vh)}
-#b44gate .logo{font-family:'Bangers',Impact,sans-serif;font-size:52px;line-height:.9;text-align:center;letter-spacing:3px;background:linear-gradient(#fff6b0 10%,#ffc928 45%,#ff6a2b 75%,#c2261b);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #120c1a)}
+#b44gate .logo{font-family:'Bangers',Impact,sans-serif;font-size:52px;line-height:.9;text-align:center;letter-spacing:3px;color:#F3E3BF;filter:drop-shadow(0 3px 0 #120c1a)}
 #b44gate .sub{text-align:center;color:#cdd3ff;font-size:14.5px;line-height:1.45;margin:0}
 #b44gate .card{background:linear-gradient(180deg,#22264a,#1a1d36);border:2px solid #353b6a;border-radius:18px;padding:15px;display:flex;flex-direction:column;gap:10px}
 #b44gate .tabs{display:flex;gap:5px;background:#12152b;border-radius:12px;padding:4px}

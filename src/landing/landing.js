@@ -13,7 +13,7 @@ const CSS = `
 #epLanding .top{position:fixed;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:16px 20px;pointer-events:none}
 #epLanding .brand{display:flex;align-items:center;gap:10px;pointer-events:auto}
 #epLanding .brand svg{width:30px;height:30px}
-#epLanding .brand b{font-size:15px;font-weight:800;letter-spacing:.34em;text-transform:uppercase;color:#f9e6ba}
+#epLanding .brand b{font-size:15px;font-weight:800;letter-spacing:.34em;text-transform:uppercase;color:#F3E3BF}
 #epLanding .snd{display:flex;gap:8px;pointer-events:auto}
 #epLanding .snd button{width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(18,12,28,.55);color:#e7dcc6;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);transition:background .15s,border-color .15s}
 #epLanding .snd button:hover{background:rgba(233,195,122,.18);border-color:rgba(233,195,122,.5)}
@@ -74,7 +74,7 @@ const CSS = `
 }
 `;
 
-const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 58V20" stroke="#e9c37a" stroke-width="3" stroke-linecap="round" fill="none"/><g fill="#e9c37a" opacity=".9"><ellipse cx="23" cy="26" rx="8" ry="4" transform="rotate(-35 23 26)"/><ellipse cx="41" cy="26" rx="8" ry="4" transform="rotate(35 41 26)"/><ellipse cx="22" cy="38" rx="9" ry="4.4" transform="rotate(-30 22 38)"/><ellipse cx="42" cy="38" rx="9" ry="4.4" transform="rotate(30 42 38)"/><ellipse cx="23" cy="50" rx="8" ry="4" transform="rotate(-25 23 50)"/><ellipse cx="41" cy="50" rx="8" ry="4" transform="rotate(25 41 50)"/></g><circle cx="32" cy="13" r="7" fill="#f9e6ba"/></svg>';
+const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 58V20" stroke="#237A53" stroke-width="3" stroke-linecap="round" fill="none"/><g fill="#2E9E6B" opacity=".9"><ellipse cx="23" cy="26" rx="8" ry="4" transform="rotate(-35 23 26)"/><ellipse cx="41" cy="26" rx="8" ry="4" transform="rotate(35 41 26)"/><ellipse cx="22" cy="38" rx="9" ry="4.4" transform="rotate(-30 22 38)"/><ellipse cx="42" cy="38" rx="9" ry="4.4" transform="rotate(30 42 38)"/><ellipse cx="23" cy="50" rx="8" ry="4" transform="rotate(-25 23 50)"/><ellipse cx="41" cy="50" rx="8" ry="4" transform="rotate(25 41 50)"/></g><circle cx="32" cy="13" r="7" fill="#5CC88F"/></svg>';
 
 const SOUND_ON = '<svg viewBox="0 0 24 24"><path d="M4 10v4h3l4 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11"/></svg>';
 const SOUND_OFF = '<svg viewBox="0 0 24 24"><path d="M4 10v4h3l4 4V6L7 10z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
