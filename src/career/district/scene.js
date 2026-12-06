@@ -10,6 +10,7 @@ import { buildEmployerTower, buildProp, buildMarker } from './towers.js';
 import { buildStreet } from './street.js';
 import { buildFountain } from './fountain.js';
 import { buildFurniture } from './furniture.js';
+import { createDistrictPeers } from './peers.js';
 import { buildCityRing } from './cityring.js';
 import { createRankBoard } from './rankboard.js';
 import { openTowerEvent, eventState } from '../events.js';
@@ -181,6 +182,8 @@ function createDistrict(handlers) {
       o.receiveShadow = true;
     }
   });
+  // Les autres joueurs présents dans le quartier.
+  const districtPeers = createDistrictPeers(scene, FOOT);
 
   const controls = createControls(canvas, {
     minDist: 2.4,
@@ -198,6 +201,8 @@ function createDistrict(handlers) {
   const prevHud = hud ? hud.style.display : null;
   if (hud) hud.style.display = 'none';
   window.__epDistrict = true;
+  // Position publiée aux autres joueurs de la ville (présence temps réel).
+  window.__epDistrictPos = () => ({ x: player.x, z: player.z, rot: player.rot });
   startCity();
   setMusicLevel(0.32);
 
@@ -633,6 +638,8 @@ function createDistrict(handlers) {
     }
     updatePlayer(dt);
     updateCamera(dt);
+    districtPeers.sync();
+    districtPeers.update(dt);
 
     // Ombres longues recalculées autour du joueur.
     dir.target.position.set(player.x, 0, player.z);
@@ -734,6 +741,8 @@ function createDistrict(handlers) {
     if (rankBoard) rankBoard.dispose();
     stopCity();
     setMusicLevel(0.34);
+    districtPeers.dispose();
+    delete window.__epDistrictPos;
     delete window.__epDistrict;
     if (hud) hud.style.display = prevHud || '';
     // Les textures PBR restent en cache pour la prochaine visite.

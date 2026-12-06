@@ -4,7 +4,7 @@ import { Actor } from "base44:runtime/actors";
 // et événements. Les étages utilisent chacun une instance ; le lobby garde les invitations.
 const TOPICS = ["chat", "dm", "inv"];
 // Seuls ces champs sont publics. Un message privé ou une invitation ne voyage jamais dans la présence.
-const PUBLIC_PRESENCE = ["nm", "pl", "rm", "ci", "cj", "dir", "lv", "mt", "lk", "em", "et", "ms", "tx", "tz", "tr", "fl"];
+const PUBLIC_PRESENCE = ["nm", "pl", "rm", "loc", "ci", "cj", "dir", "lv", "mt", "lk", "em", "et", "ms", "tx", "tz", "tr", "fl"];
 // `identity` vient de la connexion (compte authentifié) ou, pour un visiteur,
 // de son identifiant de pair : jamais d'un champ fourni par le client.
 function publicPresence(raw, identity) {
@@ -70,15 +70,15 @@ export default class Room extends Actor {
       const out = { type: "ev", topic: msg.topic, peer: p.peer, data: msg.data };
       if (msg.topic === "chat") {
         const room = typeof p.presence.rm === 'string' ? p.presence.rm.slice(0, 96) : '';
+        const loc = typeof p.presence.loc === 'string' ? p.presence.loc.slice(0, 48) : '';
         const text = typeof msg.data?.t === 'string' ? msg.data.t.trim().replace(/[\u0000-\u001f]/g, ' ').slice(0, 120) : '';
         const now = Date.now();
-        if (!room || !text || now - (p.lastChat || 0) < 600) return;
+        if (!text || now - (p.lastChat || 0) < 600) return;
         p.lastChat = now;
-        // Le salon, l'auteur et l'heure viennent du serveur, pas du message envoyé.
-        const data = { rm: room, t: text, nm: String(p.presence.nm || 'Joueur').slice(0, 24), ts: now };
-        for (const recipient of this.getConnections()) {
-          if (this.peers.get(recipient.id)?.presence.rm === room) recipient.send({ type: 'ev', topic: 'chat', peer: p.peer, data });
-        }
+        // Le chat est celui de la ville : il atteint tout le monde, y compris
+        // les joueurs qui se trouvent dans un autre bâtiment.
+        const data = { rm: room, loc, t: text, nm: String(p.presence.nm || 'Joueur').slice(0, 24), ts: now };
+        for (const recipient of this.getConnections()) recipient.send({ type: 'ev', topic: 'chat', peer: p.peer, data });
         return;
       }
       // Message privé ou invitation : envoyé seulement au destinataire (et à l'expéditeur).

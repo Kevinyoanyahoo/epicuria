@@ -68,6 +68,10 @@ export async function mountTower() {
   const quality = detectQuality();
   const player = { x: 0, z: 6.2, rot: Math.PI };
   const peers = new Map();
+  // Tous les joueurs de la ville, y compris ceux qui sont dans un bâtiment où
+  // l'on n'a pas accès : on les voit en ligne et on peut leur parler.
+  const cityPeers = new Map();
+  let firstPeers = true;
   const cityName = city();
   let current = 0;
   let currentRoom = roomSlug(cityName.id, 0);
@@ -294,12 +298,17 @@ export async function mountTower() {
   window.__twLevel = () => level();
   // Joueurs de la ville présents (réseau social local : « Ma ville »).
   window.__epCityOnline = () => {
-    const list = [{ uid, nm: playerName(), lv: level(), city: cityName.id }];
-    peers.forEach((e) => {
-      if (e && e.nm) list.push({ uid: e.uid, nm: e.nm, lv: e.lv || 1, city: cityName.id });
+    const list = [{ uid, nm: playerName(), lv: level(), city: cityName.id, loc: myLoc(), me: true }];
+    cityPeers.forEach((e) => {
+      if (e && e.nm) list.push({ uid: e.uid, nm: e.nm, lv: e.lv || 1, city: cityName.id, loc: e.loc || '' });
     });
     return list;
   };
+  // Joueurs présents dans le quartier : rendus par la scène de l'esplanade.
+  window.__epCityPeers = () =>
+    [...cityPeers.values()]
+      .filter((e) => e.rm === 'district')
+      .map((e) => ({ uid: e.uid, nm: e.nm, lv: e.lv, lk: e.lk, x: e.x, z: e.z, rot: e.rot }));
   // Après une embauche : entrer directement dans le bureau du joueur (étage du poste).
   window.__epEnterOffice = (id) => goTo(Math.max(0, Math.min(18, Math.round(Number(id) || 0))), true);
 
@@ -406,16 +415,42 @@ export async function mountTower() {
     } catch (e) {}
   }
 
-  /* ---------- réseau (actor Room, un salon par ville et par étage) ---------- */
+  // Là où je me trouve, en clair, pour que les autres sachent où je suis.
+  function myLoc() {
+    if (window.__epDistrict) return 'Quartier des affaires';
+    const f = floorById(current);
+    return f.id === 0 ? 'RDC · Hall d’accueil' : `Étage ${f.short} · ${f.label}`;
+  }
+
+  /* ---------- réseau (actor Room, un seul salon par ville) ---------- */
   function onPeers(list) {
     if (disposed) return;
     const now = performance.now();
     const present = new Set();
+    const here = new Set();
     list.forEach((p) => {
       if (!p || p.isMe || !p.presence) return;
       const pr = p.presence;
-      if (pr.rm !== currentRoom || !pr.nm || typeof pr.tx !== 'number' || typeof pr.tz !== 'number') return;
+      if (!pr.nm || typeof pr.tx !== 'number' || typeof pr.tz !== 'number') return;
       present.add(p.peer);
+      const known = cityPeers.has(p.peer);
+      cityPeers.set(p.peer, {
+        peer: p.peer,
+        uid: pr.uid || p.peer,
+        nm: String(pr.nm).slice(0, 14),
+        lv: Math.max(1, Math.round(pr.lv || 1)),
+        lk: pr.lk || null,
+        rm: pr.rm || '',
+        loc: pr.loc || '',
+        x: pr.tx,
+        z: pr.tz,
+        rot: typeof pr.tr === 'number' ? pr.tr : 0,
+        seen: now,
+      });
+      // Quelqu'un arrive : on le signale avec l'endroit où il se trouve.
+      if (!known && !firstPeers) toast(`${String(pr.nm).slice(0, 14)} est en ligne · ${pr.loc || 'dans la ville'}`);
+      if (pr.rm !== currentRoom) return;
+      here.add(p.peer);
       let e = peers.get(p.peer);
       if (!e) {
         const peerLook = safeLook(lookFrom(pr.lk));
@@ -432,21 +467,28 @@ export async function mountTower() {
       e.seen = now;
     });
     peers.forEach((e, k) => {
-      if (!present.has(k)) {
+      if (!here.has(k)) {
         scene.remove(e.av.group);
         e.av.dispose();
         peers.delete(k);
       }
     });
-    team.setPresence(list.filter((p) => p.presence?.rm === currentRoom).length);
+    cityPeers.forEach((e, k) => {
+      if (!present.has(k)) cityPeers.delete(k);
+    });
+    firstPeers = false;
+    team.setPresence(here.size + 1);
   }
 
+  // Le chat est celui de la ville : on échange même depuis deux bâtiments
+  // différents, et la bulle ne s'affiche que si le joueur est dans la pièce.
   function onChat(m) {
-    if (disposed || !m || m.rm !== currentRoom) return;
+    if (disposed || !m) return;
     const peer = peers.get(m.peer);
     if (m.isMe) me.setBubble(m.text, playerName());
     else if (peer) peer.av.setBubble(m.text, '');
-    team.pushPlayer(m.isMe ? 'Toi' : m.name || peer?.nm || 'Joueur', m.text, m.isMe, m.ts);
+    const away = !m.isMe && m.rm && m.rm !== currentRoom && m.loc ? ` · ${m.loc}` : '';
+    team.pushPlayer(m.isMe ? 'Toi' : (m.name || peer?.nm || 'Joueur') + away, m.text, m.isMe, m.ts);
   }
 
   try {
@@ -461,18 +503,24 @@ export async function mountTower() {
   }
 
   const net = createNet({
-    self: () => ({
-      rm: currentRoom,
-      nm: playerName(),
-      lv: level(),
-      lk: look(),
-      uid,
-      tag: myTag(),
-      x: player.x,
-      z: player.z,
-      rot: player.rot,
-      floor: current,
-    }),
+    self: () => {
+      // Dans le quartier, la position est celle de l'esplanade.
+      const d = window.__epDistrict && typeof window.__epDistrictPos === 'function' ? window.__epDistrictPos() : null;
+      return {
+        city: cityName.id,
+        rm: window.__epDistrict ? 'district' : currentRoom,
+        loc: myLoc(),
+        nm: playerName(),
+        lv: level(),
+        lk: look(),
+        uid,
+        tag: myTag(),
+        x: d ? d.x : player.x,
+        z: d ? d.z : player.z,
+        rot: d ? d.rot : player.rot,
+        floor: current,
+      };
+    },
     onPeers,
     onChat,
     onStatus: (status) => team.setStatus(status),
@@ -771,8 +819,12 @@ export async function mountTower() {
     if (staging && !wasStaging && team) team.notifyMission();
     wasStaging = staging;
     controls.setEnabled(!window.__epDistrict && !staging);
-    net.setActive(!window.__epDistrict && !staging);
-    if (window.__epDistrict) return;
+    net.setActive(!staging);
+    // Dans le quartier, on continue d'annoncer sa présence et de voir les autres.
+    if (window.__epDistrict) {
+      net.tick();
+      return;
+    }
     if (staging) {
       stage.update(dt);
       stage.render(renderer);
@@ -862,6 +914,7 @@ export async function mountTower() {
     delete window.__epEnterOffice;
     delete window.__epDress;
     delete window.__epCityOnline;
+    delete window.__epCityPeers;
     delete window.__epSay;
     stopMusic();
     controls.dispose();

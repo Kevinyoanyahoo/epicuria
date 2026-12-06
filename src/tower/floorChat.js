@@ -313,8 +313,8 @@ export function installFloorChat({ getContext, getUid, inMission, onSend }) {
   // Le bouton ne doit jamais apparaître sur l'écran de création.
   const watch = setInterval(() => {
     const create = document.getElementById('sCreate');
-    // Dans le quartier, les boutons de droite occupent déjà le bas de l'écran.
-    const away = !!(create && create.classList.contains('on')) || !!window.__epDistrict;
+    // Le chat reste disponible dans le quartier : on y parle aux joueurs croisés.
+    const away = !!(create && create.classList.contains('on'));
     if (away && panel.classList.contains('on')) close();
     btn.classList.toggle('hide', away || panel.classList.contains('on'));
   }, 600);
