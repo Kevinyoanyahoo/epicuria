@@ -12,21 +12,21 @@ const GOOGLE_SVG = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden=
 const FACEBOOK_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path fill="#fff" d="M15.6 12.6h-2.3V21h-3.4v-8.4H8.2V9.7h1.7V8.2c0-2.2 1-3.6 3.6-3.6h2v2.9h-1.3c-.9 0-.9.3-.9.9v1.3h2.3l-.3 2.9z"/></svg>';
 
 const AUTH_CSS = `
-#b44gate{position:fixed;inset:0;z-index:99999;overflow-y:auto;padding:18px 16px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% -10%,#3a1f4f 0%,#171a33 45%,#0d0f1c 80%);color:#f5f0e4;font-family:'Barlow',system-ui,sans-serif}
+#b44gate{position:fixed;inset:0;z-index:99999;overflow-y:auto;padding:18px 16px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% -10%,#3a1f4f 0%,#171a33 45%,#0d0f1c 80%);color:#f5f0e4;font-family:'Outfit',system-ui,sans-serif}
 #b44gate *{box-sizing:border-box}
 #b44gate .wrap{width:100%;max-width:400px;margin:0 auto;display:flex;flex-direction:column;gap:11px;padding-top:max(6px,3vh)}
 #b44gate .logo{font-family:'Bangers',Impact,sans-serif;font-size:52px;line-height:.9;text-align:center;letter-spacing:3px;background:linear-gradient(#fff6b0 10%,#ffc928 45%,#ff6a2b 75%,#c2261b);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #120c1a)}
 #b44gate .sub{text-align:center;color:#cdd3ff;font-size:14.5px;line-height:1.45;margin:0}
 #b44gate .card{background:linear-gradient(180deg,#22264a,#1a1d36);border:2px solid #353b6a;border-radius:18px;padding:15px;display:flex;flex-direction:column;gap:10px}
 #b44gate .tabs{display:flex;gap:5px;background:#12152b;border-radius:12px;padding:4px}
-#b44gate .tabs button{flex:1;padding:9px 4px;border:0;border-radius:9px;background:transparent;color:#a7a2b8;font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:800;font-size:14.5px;letter-spacing:1px;text-transform:uppercase;cursor:pointer}
+#b44gate .tabs button{flex:1;padding:9px 4px;border:0;border-radius:9px;background:transparent;color:#a7a2b8;font-family:'Outfit',system-ui,sans-serif;font-weight:800;font-size:14.5px;letter-spacing:1px;text-transform:uppercase;cursor:pointer}
 #b44gate .tabs button.on{background:linear-gradient(#ffd84a,#ff9a1f);color:#120c1a}
-#b44gate label{display:block;font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:700;font-size:12.5px;letter-spacing:1.4px;text-transform:uppercase;color:#a7a2b8}
-#b44gate input{width:100%;margin-top:5px;padding:12px;border-radius:11px;border:2px solid #353b6a;background:#141830;color:#fff;font-family:'Barlow',system-ui,sans-serif;font-size:16px;-webkit-user-select:text;user-select:text}
+#b44gate label{display:block;font-family:'Outfit',system-ui,sans-serif;font-weight:700;font-size:12.5px;letter-spacing:1.4px;text-transform:uppercase;color:#a7a2b8}
+#b44gate input{width:100%;margin-top:5px;padding:12px;border-radius:11px;border:2px solid #353b6a;background:#141830;color:#fff;font-family:'Outfit',system-ui,sans-serif;font-size:16px;-webkit-user-select:text;user-select:text}
 #b44gate input:focus{outline:0;border-color:#ffc928}
-#b44gate .go{width:100%;margin-top:2px;padding:13px;border:3px solid #120c1a;border-radius:12px;background:linear-gradient(#ffd84a,#ff9a1f);color:#120c1a;font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:800;font-size:18px;letter-spacing:1.2px;text-transform:uppercase;cursor:pointer;box-shadow:0 4px 0 #8a3b06}
+#b44gate .go{width:100%;margin-top:2px;padding:13px;border:3px solid #120c1a;border-radius:12px;background:linear-gradient(#ffd84a,#ff9a1f);color:#120c1a;font-family:'Outfit',system-ui,sans-serif;font-weight:800;font-size:18px;letter-spacing:1.2px;text-transform:uppercase;cursor:pointer;box-shadow:0 4px 0 #8a3b06}
 #b44gate .go:disabled{opacity:.62;cursor:progress}
-#b44gate .alt{width:100%;padding:11px;border:2px solid #353b6a;border-radius:12px;background:#1c2040;color:#eee9ff;font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:700;font-size:15.5px;letter-spacing:.4px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px}
+#b44gate .alt{width:100%;padding:11px;border:2px solid #353b6a;border-radius:12px;background:#1c2040;color:#eee9ff;font-family:'Outfit',system-ui,sans-serif;font-weight:700;font-size:15.5px;letter-spacing:.4px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px}
 #b44gate .alt svg{flex:none}
 #b44gate .sep{display:flex;align-items:center;gap:10px;color:#6f6a86;font-size:12.5px;text-transform:uppercase;letter-spacing:1.5px}
 #b44gate .sep::before,#b44gate .sep::after{content:'';flex:1;height:1px;background:#353b6a}
@@ -56,7 +56,7 @@ function gate() {
     <div class="note">Ta progression est enregistrée dans ton compte et rechargée à chaque connexion.</div>
   </div>
   <div class="card" id="b44code" style="display:none">
-    <div style="font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:800;font-size:18px;letter-spacing:1px;text-transform:uppercase;color:#ffc928">Vérifie ton adresse</div>
+    <div style="font-family:'Outfit',system-ui,sans-serif;font-weight:800;font-size:18px;letter-spacing:1px;text-transform:uppercase;color:#ffc928">Vérifie ton adresse</div>
     <div class="note" style="text-align:left">Un code à 6 chiffres vient d’être envoyé à <b id="b44mail"></b>. Il est valable 10 minutes.</div>
     <input id="b44otp" class="otp" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code">
     <div class="err" id="b44cerr"></div>
@@ -331,14 +331,14 @@ const ROOM_NAMES = { hall: 'Le Hall', library: 'La Bibliothèque', shop: 'La Bou
 
 function chatStyles() {
   return `
-#epzChat{position:fixed;z-index:9500;right:max(10px,calc((100vw - 584px)/2 + 10px));bottom:calc(104px + env(safe-area-inset-bottom));display:none;font-family:'Barlow',system-ui,sans-serif}
+#epzChat{position:fixed;z-index:9500;right:max(10px,calc((100vw - 584px)/2 + 10px));bottom:calc(104px + env(safe-area-inset-bottom));display:none;font-family:'Outfit',system-ui,sans-serif}
 #epzChatFab{position:relative;width:52px;height:52px;border-radius:50%;border:3px solid #120c1a;background:linear-gradient(#ffd84a,#ff9a1f);color:#120c1a;font-size:21px;line-height:1;cursor:pointer;box-shadow:0 5px 0 #8a3b06,0 8px 20px #0008}
 #epzChatFab b{position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;padding:0 4px;border-radius:11px;background:#e23a3a;border:2px solid #120c1a;color:#fff;font-size:12.5px;font-weight:800;line-height:19px;display:none}
 #epzChatBox{display:none;position:absolute;right:0;bottom:62px;width:min(330px,86vw);height:min(44vh,380px);background:#161a33;border:2px solid #4a5188;border-radius:16px;box-shadow:0 20px 44px #000c;flex-direction:column;overflow:hidden}
 #epzChat.open #epzChatBox{display:flex}
 #epzChat.open #epzChatFab{background:linear-gradient(#ffe680,#ffb347)}
 #epzChatHead{display:flex;align-items:center;gap:8px;padding:9px 11px;background:#20264f;border-bottom:2px solid #353b6a}
-#epzChatHead span{flex:1;font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:800;font-size:13.5px;letter-spacing:1.2px;text-transform:uppercase;color:#ffc928;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#epzChatHead span{flex:1;font-family:'Outfit',system-ui,sans-serif;font-weight:800;font-size:13.5px;letter-spacing:1.2px;text-transform:uppercase;color:#ffc928;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #epzChatHead button{border:0;background:#2b3160;color:#fff;border-radius:9px;width:28px;height:28px;cursor:pointer;font-size:14px}
 #epzChatList{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px}
 #epzChatList .hint{font-size:12.5px;color:#8d88a6;line-height:1.4;text-align:center;padding:8px 4px}
@@ -346,9 +346,9 @@ function chatStyles() {
 #epzChatList .r.me{justify-content:flex-end}
 #epzChatList .b{background:#2a3166;border-radius:13px;padding:7px 11px;max-width:84%;font-size:14.5px;line-height:1.35;color:#f0ecff;word-break:break-word}
 #epzChatList .r.me .b{background:#3d438f}
-#epzChatList .w{font-family:'Barlow Condensed',system-ui,sans-serif;font-size:11.5px;font-weight:700;letter-spacing:.6px;color:#a9b0ff;margin-bottom:2px}
+#epzChatList .w{font-family:'Outfit',system-ui,sans-serif;font-size:11.5px;font-weight:700;letter-spacing:.6px;color:#a9b0ff;margin-bottom:2px}
 #epzChatFoot{display:flex;gap:6px;padding:8px;border-top:2px solid #353b6a;background:#20264f}
-#epzChatFoot input{flex:1;min-width:0;padding:10px 11px;border-radius:11px;border:2px solid #353b6a;background:#141830;color:#fff;font-size:15px;font-family:'Barlow',system-ui,sans-serif}
+#epzChatFoot input{flex:1;min-width:0;padding:10px 11px;border-radius:11px;border:2px solid #353b6a;background:#141830;color:#fff;font-size:15px;font-family:'Outfit',system-ui,sans-serif}
 #epzChatFoot button{border:0;border-radius:11px;background:linear-gradient(#ffd84a,#ff9a1f);color:#120c1a;font-weight:800;font-size:16px;padding:0 15px;cursor:pointer}
 #epzChatPing{position:fixed;right:max(10px,calc((100vw - 584px)/2 + 10px));bottom:calc(166px + env(safe-area-inset-bottom));max-width:270px;background:#20264f;border:2px solid #4a5188;border-radius:13px;padding:9px 12px;color:#f0ecff;font-size:14px;line-height:1.35;box-shadow:0 10px 26px #000a;z-index:9501;cursor:pointer}
 `;

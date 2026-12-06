@@ -46,29 +46,29 @@ export function createRankBoard() {
     g.font = '700 26px Outfit, Arial, sans-serif';
     g.fillText('CLASSEMENT DES EMPLOYEURS', 24, 50);
     g.fillStyle = '#a89ab8';
-    g.font = '500 17px Barlow, Arial, sans-serif';
+    g.font = '500 17px Outfit, Arial, sans-serif';
     g.fillText(String(cityLabel || '').slice(0, 22) + ' · ' + String(event).slice(0, 30), 24, 78);
 
     if (!rows.length) {
       g.fillStyle = '#f6f1e6';
-      g.font = '500 20px Barlow, Arial, sans-serif';
+      g.font = '500 20px Outfit, Arial, sans-serif';
       g.fillText('Aucun vote pour l’instant.', 24, 140);
       g.fillStyle = '#a89ab8';
-      g.font = '500 18px Barlow, Arial, sans-serif';
+      g.font = '500 18px Outfit, Arial, sans-serif';
       g.fillText('Prends position sur le panneau voisin.', 24, 172);
     } else {
       const max = rows.reduce((m, r) => Math.max(m, r.score || 0), 1);
       rows.slice(0, 4).forEach((r, i) => {
         const y = 116 + i * 52;
         g.fillStyle = '#f6f1e6';
-        g.font = '600 20px Barlow, Arial, sans-serif';
+        g.font = '600 20px Outfit, Arial, sans-serif';
         g.fillText(i + 1 + '. ' + String(employerName(r.employer)).slice(0, 20), 24, y);
         g.fillStyle = 'rgba(233,195,122,0.18)';
         g.fillRect(296, y - 15, 172, 16);
         g.fillStyle = '#e9c37a';
         g.fillRect(296, y - 15, Math.max(6, Math.round(172 * ((r.score || 0) / max))), 16);
         g.fillStyle = '#a89ab8';
-        g.font = '500 15px Barlow, Arial, sans-serif';
+        g.font = '500 15px Outfit, Arial, sans-serif';
         g.fillText(r.score + ' pts', 474, y);
       });
     }
