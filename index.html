@@ -3171,7 +3171,7 @@ function panelProfile(){
  openSheet('Profil',h);$('#shB .prof b').textContent=S.name;drawPortrait($('#prC'),S.look,'smile',['#cbb8ff','#4a2a9a']);
  $('#prCV').onclick=panelCV;$('#prAn').onclick=e=>analyseProfile(e.currentTarget);
  document.querySelectorAll('#prMode button').forEach(b=>b.onclick=()=>{if(S.mode===b.dataset.v)return;S.mode=b.dataset.v;save();pushPublic();SFX.good();startPlaza();});
- $('#prMu').onclick=()=>{initAudio();setMusic(!AUD.music);panelProfile();};$('#prVo').onclick=()=>{initAudio();setVoice(!AUD.voice);panelProfile();};
+ $('#prMu').onclick=()=>{initAudio();const on=!AUD.music;setMusic(on);if(window.__epMusic&&window.__twTower)window.__epMusic.setMuted(!on);panelProfile();};$('#prVo').onclick=()=>{initAudio();setVoice(!AUD.voice);panelProfile();};
  $('#prEdit').onclick=()=>{hideSheet();leavePlaza();if(G)G.running=false;fillCreate();go(()=>show('#sCreate'));};}
 function liCard(P){if(P.bot||!P.id)return'';const d=(NET.players||[]).find(x=>x.id===P.id);if(!d)return'';let h='';
  if(d.hl)h+=`<div class="mut" style="margin:-4px 0 8px">${esc(String(d.hl).slice(0,120))}</div>`;
@@ -3839,9 +3839,9 @@ document.querySelectorAll('.lr button').forEach(b=>{
  b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);b.addEventListener('contextmenu',e=>e.preventDefault());
 });
 $('#bA').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();action();});
-$('#gMusic').onclick=()=>{initAudio();setMusic(!AUD.music);};
+$('#gMusic').onclick=()=>{initAudio();const on=!AUD.music;setMusic(on);if(window.__epMusic&&window.__twTower)window.__epMusic.setMuted(!on);};
 $('#gVoice').onclick=()=>{initAudio();setVoice(!AUD.voice);};
-$('#tMusic').onclick=()=>{initAudio();const on=!(AUD.music||AUD.voice);setMusic(on);setVoice(on);if(on)speak('Son activé.',COACH.v);};
+$('#tMusic').onclick=()=>{initAudio();const on=!(AUD.music||AUD.voice);setMusic(on);setVoice(on);if(window.__epMusic&&window.__twTower)window.__epMusic.setMuted(!on);if(on)speak('Son activé.',COACH.v);};
 $('#tFS').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();}catch(e){}};
 $('#gExit').onclick=()=>{if(busy&&G&&G.mode==='duel')return;if(G)G.running=false;busy=false;closeDialog();hideCoach();hideSheet();stopTimer();$('#modal').style.display='none';$('#intro').style.display='none';startPlaza();};
 

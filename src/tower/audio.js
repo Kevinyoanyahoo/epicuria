@@ -347,3 +347,20 @@ export function onMuteChange(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
+
+/* ---------- déblocage du son sur téléphone ---------- */
+// Un navigateur mobile ne libère le son qu'après un premier geste : on reprend
+// le contexte à ce moment-là, sinon la musique reste muette malgré le bouton.
+function unlock() {
+  const a = ac();
+  if (!a) return;
+  if (a.state === 'suspended') a.resume().catch(() => {});
+  // L'ambiance ne démarre qu'une fois la tour ouverte, jamais sur l'accueil.
+  if (window.__twTower && !muted && !timer) startMusic();
+}
+
+if (typeof window !== 'undefined') {
+  ['pointerdown', 'touchstart', 'keydown'].forEach((t) => window.addEventListener(t, unlock, { passive: true }));
+  // Le bouton son du jeu pilote aussi l'ambiance de la tour.
+  window.__epMusic = { isMuted, setMuted };
+}

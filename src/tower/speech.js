@@ -39,6 +39,11 @@ export async function speak(text, female = false, language = 'fr') {
   } finally { if (isCurrent()) loading(false); }
 }
 export default function installSpeech() {
+  // Les voix du téléphone arrivent après le chargement : on les prépare.
+  try {
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.addEventListener?.('voiceschanged', () => window.speechSynthesis.getVoices());
+  } catch (e) {}
   window.epSpeech = { play: speak, stop };
   window.addEventListener('pointerdown', unlockSpeech, { passive: true });
   window.addEventListener('keydown', unlockSpeech, { passive: true });
