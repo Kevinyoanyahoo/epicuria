@@ -169,8 +169,10 @@ function createDistrict(handlers) {
   /* ---------- joueur et commandes ---------- */
   const player = { x: 0, z: 12, rot: Math.PI };
   const glbAtStart = charactersReady();
+  // Les pavés de l'esplanade sont posés à 3 cm : on marche dessus, pas dedans.
+  const FOOT = 0.055;
   let me = createAvatar({ name: playerName(), level: level(), look: look(), isSelf: true });
-  me.group.position.set(player.x, 0, player.z);
+  me.group.position.set(player.x, FOOT, player.z);
   me.group.rotation.y = player.rot;
   scene.add(me.group);
   me.group.traverse((o) => {
@@ -573,7 +575,7 @@ function createDistrict(handlers) {
       me.update(dt, false, 1);
     }
     resolveCollisions();
-    me.group.position.set(player.x, 0, player.z);
+    me.group.position.set(player.x, FOOT, player.z);
     me.group.rotation.y = player.rot;
   }
 
@@ -691,7 +693,7 @@ function createDistrict(handlers) {
         scene.remove(me.group);
         me.dispose();
         me = createAvatar({ name: playerName(), level: level(), look: look(), isSelf: true });
-        me.group.position.set(px, 0, pz);
+        me.group.position.set(px, FOOT, pz);
         me.group.rotation.y = rot;
         me.group.traverse((o) => {
           if (o.isMesh) {

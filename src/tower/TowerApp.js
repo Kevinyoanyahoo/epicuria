@@ -28,8 +28,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const hexColor = (v, d) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d);
 const HAIRS = ['short', 'afro', 'long', 'bun', 'locks', 'bald', 'bob', 'braids', 'wrap', 'fade', 'ponytail'];
 const TOPS = ['suit', 'blazer', 'shirt', 'turtleneck', 'dress', 'evening', 'blouse', 'boubou', 'polo', 'trench', 'vest', 'smoking'];
-const FACIALS = ['none', 'stache', 'goatee', 'beard'];
-const ACCS = ['glasses', 'tie', 'bowtie', 'scarf', 'watch', 'jewel', 'bag', 'earrings', 'necklace'];
+// Barbes du catalogue actuel ; les anciennes valeurs restent lisibles.
+const FACIALS = ['none', 'moustache', 'bouc'];
+const LEGACY_FACIAL = { stache: 'moustache', goatee: 'bouc', beard: 'bouc' };
+const ACCS = ['glasses', 'tie', 'bowtie', 'scarf', 'watch', 'jewel', 'bag', 'earrings', 'necklace', 'casquette', 'casque'];
 const oneOf = (arr, v, fb) => (arr.indexOf(v) >= 0 ? v : fb);
 const idx = (v, n) => Math.max(0, Math.min(n - 1, Math.round(Number(v) || 0)));
 const safeLook = (lk) => ({
@@ -49,7 +51,7 @@ const safeLook = (lk) => ({
   face: idx(lk && lk.face, 3),
   eyes: idx(lk && lk.eyes, 3),
   brows: idx(lk && lk.brows, 3),
-  facial: oneOf(FACIALS, lk && lk.facial, 'none'),
+  facial: oneOf(FACIALS, LEGACY_FACIAL[lk && lk.facial] || (lk && lk.facial), 'none'),
   freckles: !!(lk && lk.freckles),
   accs: Array.isArray(lk && lk.accs) ? lk.accs.filter((a) => ACCS.indexOf(a) >= 0).slice(0, 6) : [],
   tag: typeof (lk && lk.tag) === 'string' ? lk.tag.slice(0, 2) : '',

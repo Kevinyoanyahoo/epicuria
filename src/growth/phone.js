@@ -19,7 +19,7 @@ import { ask as askNotify, permission } from './notify.js';
 
 // Téléphone du jeu : une seule entrée (touche T ou bouton) vers toutes les applis.
 const CSS = `
-#epPhoneBtn{position:fixed;right:14px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:26;width:52px;height:52px;border-radius:16px;
+#epPhoneBtn{position:fixed;left:14px;top:calc(86px + env(safe-area-inset-top));right:auto;bottom:auto;z-index:26;width:52px;height:52px;border-radius:16px;
   border:1px solid rgba(233,195,122,.45);background:linear-gradient(180deg,rgba(41,31,58,.96),rgba(18,12,28,.96));color:#f9e6ba;
   font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 14px 30px rgba(0,0,0,.45);backdrop-filter:blur(8px)}
 #epPhoneBtn i{position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:50%;background:#e9c37a;display:none}
@@ -39,7 +39,7 @@ const CSS = `
 #epPhone h5{margin:16px 2px 8px;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#e9c37a}
 #epPhone .foot{padding:10px 14px;border-top:1px solid rgba(255,255,255,.07);display:flex;gap:8px}
 #epPhone .foot button{flex:1;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:transparent;color:#f4efe4;font-family:inherit;font-weight:600;cursor:pointer}
-@media (max-width:760px){#epPhoneBtn{bottom:calc(150px + env(safe-area-inset-bottom));right:12px;width:48px;height:48px}}
+@media (max-width:760px){#epPhoneBtn{left:12px;top:calc(80px + env(safe-area-inset-top));width:48px;height:48px}}
 `;
 
 function dyn(path, name) {

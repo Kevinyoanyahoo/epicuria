@@ -57,7 +57,10 @@ export function normalizeSelection(look = {}) {
   const asked = look.lh || look.hairShape || legacyIndex[look.hs] || 'auto';
   const legacy = LEGACY_HAIR[female ? 'f' : 'h'][asked] || 'auto';
   const lh = hairs.some((h) => h.id === asked) ? asked : hairs.some((h) => h.id === legacy) ? legacy : 'auto';
-  const accs = [...new Set([...(Array.isArray(look.accs) ? look.accs : []), look.acc].filter((a) => accessoriesFor(female).some(([id]) => id === a)))];
+  const accs = [...new Set([...(Array.isArray(look.accs) ? look.accs : []), look.acc].filter((a) => accessoriesFor(female).some(([id]) => id === a)))].filter(
+    // Cravate et nœud papillon ne se portent jamais ensemble.
+    (a) => !(a === 'tie' && [].concat(look.accs || [], look.acc || []).indexOf('bowtie') >= 0)
+  );
   const shoes = shoesFor(female).some(([, id]) => id === look.shoes) ? look.shoes : female ? 2 : 0;
   // Le choix de visage ne changeait rien : la tête du modèle est conservée.
   const faceSrc = 'auto';

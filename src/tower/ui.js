@@ -73,6 +73,9 @@ const CSS = `
   #twTopRight{padding:8px 10px;gap:7px}
   #twTopRight .bar{width:52px}
   #twTopRight .cr{font-size:11px}
+  /* L'indication se place à droite du joystick, jamais dessous. */
+  #twHint{left:auto;right:10px;bottom:calc(120px + env(safe-area-inset-bottom));transform:none;
+    max-width:calc(100vw - 160px);white-space:normal;text-align:center;font-size:13px;padding:9px 12px}
 }
 `;
 

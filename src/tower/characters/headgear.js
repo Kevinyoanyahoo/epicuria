@@ -139,11 +139,11 @@ export function buildBeard(kind, color, head) {
   const { group, add } = builder();
   const materials = [mat];
   const H = head || DEFAULT_HEAD;
-  const moustache = () => add(boxGeo(0.058, 0.014, 0.022), mat, 0, -H.ry * 0.48, H.rz * 0.9, -0.05, 0, 0);
+  const moustache = () => add(boxGeo(H.rx * 0.92, 0.016, 0.03), mat, 0, -H.ry * 0.4, H.rz * 1.02, -0.06, 0, 0);
   if (kind === 'moustache') moustache();
   if (kind === 'bouc') {
     moustache();
-    add(boxGeo(0.048, 0.05, 0.03), mat, 0, -H.ry * 0.95, H.rz * 0.75, 0.05, 0, 0);
+    add(boxGeo(H.rx * 0.62, 0.062, 0.045), mat, 0, -H.ry * 0.9, H.rz * 0.9, 0.05, 0, 0);
   }
   return { group, materials };
 }

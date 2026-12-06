@@ -149,7 +149,8 @@ const ACC = {
   earrings: { rel: [0, -0.048, 0], mat: 'gold', boxes: [[0.014, 0.026, 0.014, -0.084, 0, 0], [0.014, 0.026, 0.014, 0.084, 0, 0]] },
   tie: { bone: ['Chest', 'Torso'], at: [0, 1.44, 0.18], mat: 'dark', boxes: [[0.042, 0.18, 0.012, 0, -0.09, 0], [0.03, 0.03, 0.016, 0, 0.015, 0]] },
   bowtie: { bone: ['Chest', 'Torso'], at: [0, 1.47, 0.18], mat: 'dark', boxes: [[0.05, 0.03, 0.014, -0.028, 0, 0], [0.05, 0.03, 0.014, 0.028, 0, 0], [0.016, 0.016, 0.018, 0, 0, 0]] },
-  scarf: { bone: 'Neck', at: [0, 1.47, 0], mat: 'cloth', boxes: [[0.15, 0.055, 0.15, 0, 0, 0]] },
+  // L'écharpe se porte devant : un col autour du cou et un pan qui retombe sur la poitrine.
+  scarf: { bone: 'Neck', at: null, mat: 'cloth', boxes: [[0.2, 0.062, 0.18, 0, 0.012, 0], [0.09, 0.3, 0.03, 0.02, -0.16, 0.088]] },
   watch: { bone: ['WristL', 'PalmL'], at: null, mat: 'gold', boxes: [[0.055, 0.022, 0.055, 0, 0, 0]] },
   necklace: { bone: 'Neck', at: [0, 1.45, 0.17], mat: 'gold', boxes: [[0.09, 0.006, 0.006, 0, 0, 0], [0.022, 0.022, 0.012, 0, -0.02, 0]] },
   jewel: { bone: ['Chest', 'Torso'], at: [0, 1.43, 0.18], mat: 'gold', boxes: [[0.07, 0.008, 0.008, 0, 0, 0], [0.026, 0.026, 0.014, 0, -0.022, 0]] },
@@ -218,8 +219,22 @@ function prepare(id, gltf) {
     c.name = name;
     clips.push(c);
   });
-  const headFrame = MODELS.find((item) => item.id === id)?.female ? headSurface(root, s) : null;
-  bases.set(id, { id, root, clips, head, hairMesh, headBone, boneSpaceOk, headFrame, scale: s, hairMats: HAIR_MATS[id] || [] });
+  // Le crâne est mesuré sur la peau du modèle, hommes et femmes : coiffures,
+  // lunettes et barbes se posent sur le vrai visage au lieu d'être devinés.
+  let headFrame = null;
+  let hairFrame = null;
+  const isFemaleModel = !!(MODELS.find((item) => item.id === id) || {}).female;
+  try {
+    headFrame = headSurface(root, s);
+  } catch (e) {}
+  // Chez les femmes, la chevelure du pack forme le haut du crâne : la coiffure
+  // dessinée est moulée sur cette chevelure pour que la tête reste entière.
+  if (isFemaleModel) {
+    try {
+      hairFrame = headSurface(root, s, true);
+    } catch (e) {}
+  }
+  bases.set(id, { id, root, clips, head, hairMesh, headBone, boneSpaceOk, headFrame, hairFrame, scale: s, hairMats: HAIR_MATS[id] || [] });
 }
 
 // Un fichier qui ne répond pas ne doit jamais bloquer le démarrage : on abandonne
@@ -380,9 +395,13 @@ export function instantiateGltf(look) {
   // --- tête : la coiffure est dessinée autour du centre du crâne ---
   const unitScale = 1 / (base.scale || 1);
   const hairStyle = look.hairShape || 'auto';
-  const capId = (look.accs || []).find((a) => a === 'casque' || a === 'casquette');
-  // Coiffure dessinée : la chevelure du pack est masquée pour éviter le doublon.
-  if (hairStyle !== 'auto' || capId) {
+  const accList = (look.accs || []).filter((a, i, arr) => !(a === 'tie' && arr.indexOf('bowtie') >= 0));
+  const capId = accList.find((a) => a === 'casque' || a === 'casquette');
+  const femaleModel = !!(MODELS.find((m) => m.id === id) || {}).female;
+  // Chez les femmes, la chevelure du pack forme le haut du crâne : on la garde
+  // (recolorée) sous la coiffure dessinée, sinon la tête apparaît coupée.
+  const hideBaseHair = !femaleModel && (capId || hairStyle !== 'auto');
+  if (hideBaseHair) {
     model.traverse((o) => {
       if (!o.isMesh) return;
       [].concat(o.material).forEach((m) => {
@@ -391,17 +410,21 @@ export function instantiateGltf(look) {
     });
   }
 
-  // Repère de la tête : l'os quand il est fiable, sinon le haut de la silhouette.
+  // Repère de la tête : le crâne mesuré quand il est disponible, sinon l'os fiable.
   model.updateMatrixWorld(true);
   const localBox = new THREE.Box3().setFromObject(model);
   localBox.applyMatrix4(new THREE.Matrix4().copy(model.matrixWorld).invert());
-  // Proportions du crâne déduites de la taille du personnage : les coiffures
-  // épousent la tête réelle au lieu de poser une boule sur le crâne.
   const bodyH = Math.max(1.5, (localBox.max.y - localBox.min.y) * (base.scale || 1));
-  const head = { rx: bodyH * 0.04, ry: bodyH * 0.059, rz: bodyH * 0.053 };
+  const frame = base.headFrame;
+  const head = frame
+    ? { rx: frame.rx, ry: frame.ry, rz: frame.rz, surface: frame.surface, caps: frame.caps }
+    : { rx: bodyH * 0.04, ry: bodyH * 0.059, rz: bodyH * 0.053 };
   const headBone = base.boneSpaceOk ? bones.Head || bones['Head'] : null;
   let headAnchor;
-  if (headBone) {
+  if (frame) {
+    // Le centre du crâne mesuré, ramené dans l'unité locale du modèle.
+    headAnchor = frame.center.clone().multiplyScalar(unitScale);
+  } else if (headBone) {
     const hp = new THREE.Vector3();
     headBone.getWorldPosition(hp);
     model.worldToLocal(hp);
@@ -418,18 +441,11 @@ export function instantiateGltf(look) {
   if (headBone) headBone.attach(holder);
 
   if (hairStyle !== 'auto' && hairStyle !== 'ras') {
-    const measured = look.female ? base.headFrame : null;
-    const built = buildHair(hairStyle, hair, accent, measured || head);
-    if (measured) {
-      // Le centre mesuré comprend le décalage avant/arrière du visage et l'échelle du pack.
-      const fitted = new THREE.Group();
-      fitted.position.copy(measured.center).multiplyScalar(unitScale);
-      fitted.scale.setScalar(unitScale);
-      fitted.add(built.group);
-      model.add(fitted);
-      model.updateMatrixWorld(true);
-      if (bones.Head) bones.Head.attach(fitted);
-    } else holder.add(built.group);
+    // La coiffure est moulée sur la chevelure mesurée (femmes) : la tête reste entière.
+    const shell = base.hairFrame || head;
+    const built = buildHair(hairStyle, hair, accent, shell);
+    if (base.hairFrame && frame) built.group.position.copy(base.hairFrame.center).sub(frame.center).multiplyScalar(unitScale);
+    holder.add(built.group);
     extraMats.push(...built.materials);
   }
   if (capId) {
@@ -444,7 +460,7 @@ export function instantiateGltf(look) {
   }
 
   const tracked = [];
-  (look.accs || []).forEach((accId) => {
+  accList.forEach((accId) => {
     const conf = ACC[accId];
     if (!conf) return;
     const mat = conf.mat === 'gold' ? goldMat : conf.mat === 'cloth' ? clothMat : darkMat;
@@ -457,8 +473,12 @@ export function instantiateGltf(look) {
       extra.push(m);
     });
     if (conf.rel) {
-      // Posé sur le crâne (lunettes, boucles d'oreilles) : suit la tête.
-      g.position.set(conf.rel[0], conf.rel[1], conf.rel[2]);
+      // Posé sur le crâne mesuré : lunettes sur les yeux, boucles aux oreilles.
+      const k = Math.min(1.35, Math.max(0.8, head.rx / 0.071));
+      g.scale.setScalar(k);
+      if (accId === 'glasses') g.position.set(0, -head.ry * 0.08, head.rz * 0.98);
+      else if (accId === 'earrings') g.position.set(0, -head.ry * 0.42, 0);
+      else g.position.set(conf.rel[0], conf.rel[1], conf.rel[2]);
       holder.add(g);
       return;
     }

@@ -13,7 +13,7 @@ const KEY_CACHE = 'epicuria.teamcache';
 const KEY_BADGE = 'epicuria.teambadge';
 
 const CSS = `
-#epTeamBtn{position:fixed;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:32;display:flex;align-items:center;gap:8px;
+#epTeamBtn{position:fixed;left:14px;top:calc(146px + env(safe-area-inset-top));right:auto;bottom:auto;z-index:32;display:flex;align-items:center;gap:8px;
   padding:10px 14px;border-radius:999px;border:1px solid rgba(233,195,122,.4);background:linear-gradient(180deg,rgba(41,31,58,.95),rgba(20,14,31,.95));
   color:#f4efe4;font-family:var(--ep-font,'Outfit',sans-serif);font-size:13px;font-weight:700;cursor:pointer;backdrop-filter:blur(8px);
   box-shadow:0 10px 24px rgba(0,0,0,.4)}
@@ -56,7 +56,7 @@ const CSS = `
 #epTeamQuota[hidden]{display:none}
 @media (max-width:760px){
   #epTeam{left:8px;right:8px;bottom:calc(84px + env(safe-area-inset-bottom));width:auto;height:min(62vh,460px)}
-  #epTeamBtn{bottom:calc(88px + env(safe-area-inset-bottom));font-size:12px;padding:9px 12px}
+  #epTeamBtn{left:12px;top:calc(136px + env(safe-area-inset-top));font-size:12px;padding:9px 12px}
 }
 `;
 
@@ -206,9 +206,16 @@ export function installFloorChat({ getContext, getUid, inMission, onSend }) {
     } catch (e) {}
   }
 
+  // Le joystick ne doit jamais passer par-dessus la conversation.
+  function stick(away) {
+    const joy = document.getElementById('epJoystick');
+    if (joy) joy.classList.toggle('away', !!away);
+  }
+
   function open() {
     panel.classList.add('on');
     btn.classList.add('hide');
+    stick(true);
     setTimeout(() => input.focus(), 60);
     if (!log.children.length) {
       push({ sys: true, text: 'Tes collègues de l’étage sont là. Pose ta question, ils répondent depuis leur métier.' });
@@ -218,6 +225,7 @@ export function installFloorChat({ getContext, getUid, inMission, onSend }) {
   function close() {
     panel.classList.remove('on');
     btn.classList.remove('hide');
+    stick(false);
   }
 
   async function ask(text) {
@@ -305,10 +313,11 @@ export function installFloorChat({ getContext, getUid, inMission, onSend }) {
   // Le bouton ne doit jamais apparaître sur l'écran de création.
   const watch = setInterval(() => {
     const create = document.getElementById('sCreate');
-    const hidden = !!window.__epDistrict || !!(create && create.classList.contains('on'));
-    if (hidden && panel.classList.contains('on')) close();
-    btn.classList.toggle('hide', hidden || panel.classList.contains('on'));
-  }, 1200);
+    // Dans le quartier, les boutons de droite occupent déjà le bas de l'écran.
+    const away = !!(create && create.classList.contains('on')) || !!window.__epDistrict;
+    if (away && panel.classList.contains('on')) close();
+    btn.classList.toggle('hide', away || panel.classList.contains('on'));
+  }, 600);
 
   const api = {
     open,

@@ -219,7 +219,15 @@ export function installCreateScreen() {
     const list = Array.isArray(s.look.accs) ? s.look.accs.slice() : s.look.acc && s.look.acc !== 'none' ? [s.look.acc] : [];
     const i = list.indexOf(id);
     if (i >= 0) list.splice(i, 1);
-    else list.push(id);
+    else {
+      list.push(id);
+      // Cravate et nœud papillon ne se portent jamais ensemble.
+      const twin = id === 'bowtie' ? 'tie' : id === 'tie' ? 'bowtie' : null;
+      if (twin) {
+        const j = list.indexOf(twin);
+        if (j >= 0) list.splice(j, 1);
+      }
+    }
     s.look.accs = list;
     s.look.acc = list[0] || 'none';
     touch();

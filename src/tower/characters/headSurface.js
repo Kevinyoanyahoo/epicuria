@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 
 // Mesure la peau réellement déformée par le squelette, jamais la taille du corps.
-export default function headSurface(root, scale) {
+export default function headSurface(root, scale, withHair = false) {
   root.updateMatrixWorld(true);
   const inverse = root.matrixWorld.clone().invert();
+  const skinTest = withHair ? /^(?:skin|hair)/i : /^skin(?:_|$)/i;
   const triangles = [], point = new THREE.Vector3(), box = new THREE.Box3();
   root.traverse((mesh) => {
     if (!mesh.isSkinnedMesh) return;
@@ -22,7 +23,7 @@ export default function headSurface(root, scale) {
     };
     const groups = geometry.groups.length ? geometry.groups : [{ start: 0, count: geometry.index?.count || geometry.attributes.position.count, materialIndex: 0 }];
     groups.forEach((group) => {
-      if (!/^skin(?:_|$)/i.test(materials[group.materialIndex]?.name || '')) return;
+      if (!skinTest.test(materials[group.materialIndex]?.name || '')) return;
       for (let i = group.start; i < group.start + group.count; i += 3) {
         const face = [0, 1, 2].map((j) => vertex(geometry.index ? geometry.index.getX(i + j) : i + j));
         if (face.some((value) => !value)) continue;

@@ -25,6 +25,8 @@ const CSS = `
   #epDistHud .mini canvas{width:106px;height:106px}
   #epDistHud button{padding:10px 13px;font-size:12.5px}
   #epDistHud .epTitle{font-size:11.5px;padding:7px 13px}
+  /* L'indication se place à droite du joystick, jamais dessous. */
+  #epDistHud .hint{left:auto;right:10px;bottom:calc(120px + env(safe-area-inset-bottom));transform:none;max-width:calc(100vw - 160px);white-space:normal;text-align:center}
 }
 `;
 

@@ -28,9 +28,18 @@ const CSS = `
 #epLanding .cta .ava{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(32,22,44,.85);color:#f9e6ba;font-size:14px;font-weight:800}
 #epLanding .cta .txt{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
 #epLanding .cta .txt small{font-size:11.5px;font-weight:600;opacity:.72;letter-spacing:.02em}
-#epLanding .sub{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;margin-top:10px}
-#epLanding .sub button{border:0;background:none;padding:4px 0;color:#bfb2d0;font-family:inherit;font-size:12.5px;font-weight:600;letter-spacing:.02em;cursor:pointer;border-bottom:1px solid transparent;transition:color .15s,border-color .15s}
-#epLanding .sub button:hover{color:#f9e6ba;border-color:rgba(233,195,122,.6)}
+#epLanding .sub{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
+#epLanding .sub button{border:1px solid transparent;padding:10px 18px;border-radius:999px;font-family:inherit;font-size:13px;font-weight:700;letter-spacing:.01em;cursor:pointer;transition:transform .15s,filter .15s,background .15s,border-color .15s;white-space:nowrap}
+#epLanding .sub button:hover{transform:translateY(-1px);filter:brightness(1.06)}
+#epLanding #epNew{background:linear-gradient(180deg,#fbeecd,#e3b96c);color:#20162c;border-color:rgba(255,255,255,.25);box-shadow:0 10px 26px rgba(0,0,0,.4)}
+#epLanding #epCode{background:rgba(233,195,122,.14);color:#f9e6ba;border-color:rgba(233,195,122,.55)}
+#epLanding #epCode:hover{background:rgba(233,195,122,.24)}
+#epLanding #epLogin{background:rgba(122,208,255,.13);color:#cbe8ff;border-color:rgba(122,208,255,.5)}
+#epLanding #epLogin:hover{background:rgba(122,208,255,.24)}
+@media (max-width:520px){
+  #epLanding .sub{gap:8px;width:100%}
+  #epLanding .sub button{flex:1 1 100%;font-size:13.5px;padding:11px 16px}
+}
 #epLanding .disc{margin-top:26px;border:1px solid rgba(255,255,255,.18);background:rgba(18,12,28,.42);color:#d9cfe6;border-radius:999px;padding:9px 18px;font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(6px);display:inline-flex;align-items:center;gap:8px}
 #epLanding .disc span{animation:epBob 1.8s ease-in-out infinite}
 @keyframes epBob{0%,100%{transform:translateY(-1px)}50%{transform:translateY(3px)}}
@@ -48,10 +57,12 @@ const CSS = `
 #epLanding .step b{display:block;font-size:14.5px;margin-bottom:2px}
 #epLanding .step span{font-size:12.5px;color:#a89ab8;line-height:1.45}
 #epLanding footer{position:relative;z-index:2;width:min(1080px,92vw);margin:36px auto 0;padding:20px 0 calc(28px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.08);display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;font-size:12px;color:#8b7fa0}
-#epLanding footer .brands{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+#epLanding footer .brands{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
 #epLanding footer b{color:#d9cfe6;font-weight:700}
-#epLanding footer .pill{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border-radius:999px;border:1px solid rgba(233,195,122,.35);color:#e9c37a}
-#epLanding footer .pill.soon{border-color:rgba(255,255,255,.16);color:#8b7fa0}
+#epLanding footer .pill{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:104px;height:26px;padding:0 12px;
+  border-radius:999px;border:1px solid rgba(233,195,122,.6);background:rgba(233,195,122,.18);color:#ffffff;
+  font-family:inherit;font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;transform:none;-webkit-text-stroke:0;text-shadow:none;line-height:1}
+#epLanding footer .pill.soon{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#ffffff}
 #epLanding footer .links{display:flex;gap:16px}
 #epLanding footer button{border:0;background:none;color:#8b7fa0;font-family:inherit;font-size:12px;cursor:pointer;padding:0}
 #epLanding footer button:hover{color:#f9e6ba}
