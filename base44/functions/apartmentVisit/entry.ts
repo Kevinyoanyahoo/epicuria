@@ -1,9 +1,12 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 
 // Paiement d'entrée d'un appartement : le montant et le destinataire sont lus
-// sur l'appartement côté serveur, jamais dans la requête du joueur.
+// sur l'appartement côté serveur, jamais dans la requête du joueur. Le solde du
+// visiteur est vérifié et débité côté serveur avant de créer le transfert.
 const MIN_FEE = 10;
 const MAX_FEE = 5000;
+
+const listOf = (page) => (Array.isArray(page) ? page : (page && page.items) || []);
 
 export default async function (req) {
   try {
@@ -32,14 +35,29 @@ export default async function (req) {
     const existing = (pending && pending.items ? pending.items : [])[0];
     if (existing) return Response.json({ ok: true, paid: Number(existing.amount) || fee, transferId: existing.id });
 
-    const transfer = await base44.asServiceRole.entities.CreditTransfer.create({
-      fromUid: user.id,
-      fromName: String(user.full_name || 'Joueur').slice(0, 20),
-      toUid: apt.ownerUid,
-      apartmentId,
-      amount: fee,
-      status: 'pending',
-    });
+    // Le solde de référence est celui du serveur (Progress, alimenté par
+    // saveProgress) : sans crédits validés, aucun transfert n'est créé.
+    const progress = listOf(await base44.asServiceRole.entities.Progress.filter({ uid: user.id }, '-created_date', 1));
+    const account = progress[0] || null;
+    const balance = Math.max(0, Math.round(Number(account && account.cr) || 0));
+    if (!account || balance < fee) return Response.json({ ok: false, reason: 'credits' }, { status: 402 });
+    await base44.asServiceRole.entities.Progress.update(account.id, { cr: balance - fee });
+
+    let transfer = null;
+    try {
+      transfer = await base44.asServiceRole.entities.CreditTransfer.create({
+        fromUid: user.id,
+        fromName: String(user.full_name || 'Joueur').slice(0, 20),
+        toUid: apt.ownerUid,
+        apartmentId,
+        amount: fee,
+        status: 'pending',
+      });
+    } catch (e) {
+      // Le transfert n'a pas été créé : le débit est rendu au visiteur.
+      await base44.asServiceRole.entities.Progress.update(account.id, { cr: balance }).catch(() => {});
+      throw e;
+    }
     await base44.asServiceRole.entities.Apartment.update(apartmentId, {
       visits: Math.max(0, Math.round(Number(apt.visits) || 0)) + 1,
     });

@@ -239,8 +239,8 @@ export async function claimWage(companyId, month, amount) {
     if (claims[companyId] === month) return false;
     claims[companyId] = month;
     data.wageClaims = claims;
-    if (rec) await b.entities.Player.update(rec.id, { data });
-    else await b.entities.Player.create({ uid: user.id, data });
+    // Le profil public s'écrit côté serveur, jamais l'entité directement.
+    await b.functions.invoke('playerProfile', { data: { wageClaims: claims } });
     const s = S();
     if (s) {
       s.cr = Math.round((s.cr || 0) + amount);

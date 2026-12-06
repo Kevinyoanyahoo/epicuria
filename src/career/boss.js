@@ -98,14 +98,14 @@ async function publish() {
     const b = window.base44;
     if (!b) return;
     if (!(await b.auth.isAuthenticated())) return;
-    const me = await b.auth.me();
-    const rows = await b.entities.Player.filter({ uid: me.id });
-    const rec = rows && rows[0];
     const s = S() || {};
-    const data = Object.assign({}, (rec && rec.data) || {}, { boss: true, bossAt: Date.now() });
-    const patch = { data, isBoss: true, city: s.city || 'kinshasa', name: String(s.name || 'Joueur') };
-    if (rec) await b.entities.Player.update(rec.id, patch);
-    else await b.entities.Player.create(Object.assign({ uid: me.id, xp: 0 }, patch));
+    // Statut de Boss publié par le serveur, qui garde la main sur l'XP.
+    await b.functions.invoke('playerProfile', {
+      isBoss: true,
+      city: s.city || 'kinshasa',
+      name: String(s.name || 'Joueur'),
+      data: { boss: true, bossAt: Date.now() },
+    });
   } catch (e) {}
 }
 

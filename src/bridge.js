@@ -239,7 +239,12 @@ function makeDb(uid) {
   function doc(path) {
     let m;
     if ((m = path.match(/^players\/(.+)$/))) return {
-      set: (d) => upsert('Player', 'uid', m[1], { xp: +d.xp || 0, data: d }),
+      // Profil public écrit côté serveur : l'XP et les crédits du navigateur
+      // sont ignorés.
+      set: async (d) => {
+        const res = await base44.functions.invoke('playerProfile', { data: d });
+        return (res && res.data) || null;
+      },
     };
     if ((m = path.match(/^data\/users\/(.+)\/save$/))) return {
       get: async () => { const r = await findOne('Save', 'uid', m[1]); return { exists: !!r, data: () => (r ? r.data : null) }; },

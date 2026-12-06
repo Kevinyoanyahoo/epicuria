@@ -18,6 +18,8 @@ import { isBoss } from '../../tower/config.js';
 
 // Tableau de bord de l'entreprise : indicateurs, décisions mensuelles, équipe,
 // financement (banque, levée, LBO) et classement des entreprises de la ville.
+// Les candidatures viennent d'autres joueurs : tout texte affiché est échappé.
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const st = { tab: 'cockpit', picks: {}, banner: '', jobs: [], apps: [], invs: [], rank: [], busy: false };
 const NPCS = ['Awa', 'Kwame', 'Nadia', 'Moussa', 'Chidi', 'Fatou', 'Thabo', 'Zola', 'Inès', 'Kofi'];
 const ROLES = ['Commercial', 'Développeur', 'Analyste', 'Opérations', 'Juriste', 'Designer'];
@@ -135,8 +137,8 @@ function team(c, m) {
     </div>
     <div class="card"><b>Candidatures reçues</b>
       ${(st.apps || []).map((a) => `<div style="margin-top:8px">
-        <div class="muted"><b style="color:#f4efe4">${a.applicantName || 'Joueur'}</b> · ${a.status} · score ${a.score || 0}/100</div>
-        ${(a.answers || []).slice(0, 3).map((x) => `<div class="muted" style="font-size:11.5px">« ${String(x).slice(0, 120)} »</div>`).join('')}
+        <div class="muted"><b style="color:#f4efe4">${esc(a.applicantName || 'Joueur')}</b> · ${esc(a.status)} · score ${Math.max(0, Math.round(Number(a.score) || 0))}/100</div>
+        ${(a.answers || []).slice(0, 3).map((x) => `<div class="muted" style="font-size:11.5px">« ${esc(String(x).slice(0, 120))} »</div>`).join('')}
         ${a.status === 'pending' ? `<div class="btnrow"><button class="go" data-hireapp="${a.id}" style="font-size:12px;padding:7px 10px">Embaucher</button><button class="ghost" data-refuseapp="${a.id}" style="font-size:12px;padding:7px 10px">Refuser</button></div>` : ''}
       </div>`).join('') || '<div class="muted" style="margin-top:6px">Aucune candidature pour l’instant.</div>'}
     </div>`;

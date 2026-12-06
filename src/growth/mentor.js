@@ -85,13 +85,8 @@ export async function creditMentor() {
     const b = api();
     const user = await me();
     if (!b || !user) return;
-    const list = await b.entities.Player.filter({ uid: m.uid }, { limit: 1 });
-    const rows = Array.isArray(list) ? list : list.items || [];
-    const p = rows[0];
-    if (!p) return;
-    const data = Object.assign({}, p.data || {});
-    data.mentorScore = (Number(data.mentorScore) || 0) + 1;
-    await b.entities.Player.update(p.id, { data });
+    // Le score de mentor d'un autre joueur s'incrémente côté serveur, d'une unité.
+    await b.functions.invoke('playerProfile', { action: 'mentor', targetUid: m.uid });
     await syncProfile({});
   } catch (e) {}
 }

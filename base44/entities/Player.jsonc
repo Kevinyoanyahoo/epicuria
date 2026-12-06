@@ -50,14 +50,20 @@
   ],
   "rls": {
     "create": {
-      "data.uid": "{{user.id}}"
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "read": null,
     "update": {
-      "created_by": "{{user.email}}"
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "delete": {
-      "created_by": "{{user.email}}"
+      "user_condition": {
+        "role": "admin"
+      }
     }
   }
 }

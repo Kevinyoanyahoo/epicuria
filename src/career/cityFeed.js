@@ -54,7 +54,6 @@ async function load() {
   const s = S() || {};
   await syncProfile({
     name: String(s.name || 'Joueur'),
-    xp: Math.max(0, Math.round(s.pts || 0)),
     city: id,
     isBoss: !!s.boss,
   });

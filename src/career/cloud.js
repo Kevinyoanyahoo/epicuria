@@ -25,11 +25,14 @@ export async function syncProfile(patch) {
   const b = api();
   const user = await me();
   if (!b || !user) return null;
-  const data = Object.assign({ uid: user.id }, patch || {});
+  // L'XP et les crédits ne passent jamais par le client : le profil public est
+  // écrit côté serveur, qui garde l'XP validée par saveProgress.
+  const data = Object.assign({}, patch || {});
+  delete data.xp;
+  delete data.cr;
   try {
-    const mine = rows(await b.entities.Player.filter({ uid: user.id }));
-    if (mine[0]) return await b.entities.Player.update(mine[0].id, data);
-    return await b.entities.Player.create(Object.assign({ xp: 0 }, data));
+    const res = await b.functions.invoke('playerProfile', data);
+    return (res && res.data) || null;
   } catch (e) {
     return null;
   }
