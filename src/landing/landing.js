@@ -51,7 +51,7 @@ const CSS = `
 #epLanding .disc span{animation:epBob 1.8s ease-in-out infinite}
 @keyframes epBob{0%,100%{transform:translateY(-1px)}50%{transform:translateY(3px)}}
 #epLanding .block{position:relative;z-index:2;width:min(1080px,92vw);margin:0 auto;padding:26px 0 10px}
-#epLanding .block h2{margin:0 0 4px;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:#e9c37a;font-weight:700}
+#epLanding .block h2{margin:0 0 14px;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:#e9c37a;font-weight:700}
 #epLanding .block p.sub2{margin:0 0 18px;color:#b3a6c4;font-size:14px}
 #epLanding .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 #epLanding .card{background:linear-gradient(180deg,rgba(38,28,54,.86),rgba(20,14,31,.9));border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:18px;backdrop-filter:blur(10px);box-shadow:0 18px 44px rgba(0,0,0,.34)}
@@ -199,17 +199,27 @@ function show(on) {
   refresh();
   maybeSeuil();
   syncSound();
-  if (!backdrop) {
-    const box = el.querySelector('#epBg');
-    const small = window.matchMedia('(max-width: 760px)').matches && window.matchMedia('(pointer: coarse)').matches;
-    const stored = localStorage.getItem('epicuria.quality');
-    backdrop = createBackdrop(box, { quality: stored === 'low' || small ? 'low' : 'medium' });
-    // Petit téléphone : une seule image fixe du même rendu.
-    if (small) backdrop.still();
+  // Le décor 3D se construit après la première image : le seuil et l'accueil
+  // s'affichent tout de suite, la tour arrive juste derrière.
+  if (backdrop) {
+    if (!smallScreen()) backdrop.start();
+  } else {
+    setTimeout(buildBackdrop, 140);
   }
-  if (!(window.matchMedia('(max-width: 760px)').matches && window.matchMedia('(pointer: coarse)').matches)) {
-    backdrop.start();
-  }
+}
+
+function smallScreen() {
+  return window.matchMedia('(max-width: 760px)').matches && window.matchMedia('(pointer: coarse)').matches;
+}
+
+function buildBackdrop() {
+  if (!el || backdrop || !visible) return;
+  const small = smallScreen();
+  const stored = localStorage.getItem('epicuria.quality');
+  backdrop = createBackdrop(el.querySelector('#epBg'), { quality: stored === 'low' || small ? 'low' : 'medium' });
+  // Petit téléphone : une seule image fixe du même rendu.
+  if (small) backdrop.still();
+  else backdrop.start();
 }
 
 function observe() {
@@ -252,7 +262,7 @@ export function installLanding() {
         <p class="kicksub" id="epKickSub"></p>
       </div>
       <h1>Deviens qui tu dois <em>être</em></h1>
-      <p class="lead">Entre stagiaire, deviens dirigeant. Une carrière complète dans une tour d’entreprise africaine, avec l’IA et de vrais joueurs.</p>
+      <p class="lead">De stagiaire à dirigeant, dans une tour africaine. Avec l’IA et de vrais joueurs.</p>
       <button class="cta" id="epCta"><span class="txt">Commencer ma carrière</span></button>
       <div class="sub">
         <button id="epNew">Nouvelle partie</button>
@@ -264,33 +274,31 @@ export function installLanding() {
 
     <section class="block" id="epCards">
       <h2>Le jeu</h2>
-      <p class="sub2">Trois promesses, une seule tour.</p>
       <div class="cards">
         <div class="card">
           <svg viewBox="0 0 24 24"><path d="M6 21V7l6-4 6 4v14"/><path d="M6 21h12"/><path d="M10 21v-5h4v5"/><path d="M9.5 9.5h1M13.5 9.5h1M9.5 12.5h1M13.5 12.5h1"/></svg>
           <b>Ta carrière</b>
-          <span>De stagiaire au COMEX, 20 étages à gravir. Chaque mission validée ouvre l’étage suivant.</span>
+          <span>De stagiaire au COMEX, 20 étages à gravir.</span>
         </div>
         <div class="card">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/></svg>
           <b>L’Afrique</b>
-          <span>Villes africaines, entreprises, régulateurs et enjeux du continent : les décisions se prennent ici.</span>
+          <span>Villes, entreprises, régulateurs : les décisions se prennent ici.</span>
         </div>
         <div class="card">
           <svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5"/><path d="M16 6a3 3 0 0 1 0 6"/><path d="M17 14c2 .6 4 2.4 4 5"/></svg>
           <b>Ensemble</b>
-          <span>Joueurs en ligne dans la tour, chat d’étage et appels d’offres en duel.</span>
+          <span>Chat d’étage, appels d’offres et duels entre joueurs.</span>
         </div>
       </div>
     </section>
 
     <section class="block">
       <h2>Comment ça marche</h2>
-      <p class="sub2">Trois étapes avant ton premier dossier.</p>
       <div class="steps">
-        <div class="step"><i>1</i><div><b>Choisis ta ville et ta filière</b><span>Un métier, un secteur, une expérience de départ.</span></div></div>
-        <div class="step"><i>2</i><div><b>Passe ton entretien</b><span>Le premier comité juge ton raisonnement, pas tes slogans.</span></div></div>
-        <div class="step"><i>3</i><div><b>Monte dans la tour</b><span>Missions, savoirs, appels d’offres : chaque étage se mérite.</span></div></div>
+        <div class="step"><i>1</i><div><b>Choisis ta ville et ta filière</b><span>Un métier, un secteur, une ville.</span></div></div>
+        <div class="step"><i>2</i><div><b>Passe ton entretien</b><span>Le comité juge ton raisonnement.</span></div></div>
+        <div class="step"><i>3</i><div><b>Monte dans la tour</b><span>Chaque étage se mérite.</span></div></div>
       </div>
     </section>
 

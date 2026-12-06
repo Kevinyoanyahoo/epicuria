@@ -64,7 +64,7 @@ export function showThreshold(logo) {
     if (closing) return;
     if (i < WORDS.length) {
       q('#epSeuilWord').textContent = WORDS[i++];
-      setTimeout(next, 620);
+      setTimeout(next, 520);
       return;
     }
     // Le seuil est franchi : on nomme l'espace.
@@ -72,9 +72,9 @@ export function showThreshold(logo) {
     q('#epSeuilRule').classList.add('on');
     q('#epSeuilLine').classList.add('on');
     q('#epSeuilSub').classList.add('on');
-    setTimeout(close, 1700);
+    setTimeout(close, 1200);
   };
 
   el.onclick = close;
-  setTimeout(next, 380);
+  setTimeout(next, 300);
 }

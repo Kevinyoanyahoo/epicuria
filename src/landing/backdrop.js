@@ -35,7 +35,8 @@ export function createBackdrop(container, { quality = 'medium' } = {}) {
     canvas.remove();
     return { start() {}, stop() {}, still() {}, dispose() {} };
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, low ? 1 : 1.6));
+  // Image plus nette sur les écrans denses ; le rendu est plafonné plus bas.
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, low ? 1.5 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.35;
@@ -191,6 +192,8 @@ export function createBackdrop(container, { quality = 'medium' } = {}) {
   function frame(t) {
     if (!running) return;
     raf = requestAnimationFrame(frame);
+    // Environ 40 images par seconde : l'image reste nette sans chauffer l'appareil.
+    if (last && t - last < 24) return;
     const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
     last = t;
     angle += dt * 0.035;
