@@ -39,7 +39,7 @@ export function showLoading() {
   const el = document.createElement('div');
   el.id = 'epLoad';
   el.innerHTML = `
-    <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#e9c37a" stroke-width="1.6" stroke-linejoin="round"><path d="M6 21V7l6-4 6 4v14"/><path d="M6 21h12"/><path d="M10 21v-5h4v5"/><path d="M9.5 9.5h1M13.5 9.5h1M9.5 12.5h1M13.5 12.5h1"/></svg></div>
+    <div class="mark"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 58V20" stroke="#237A53" stroke-width="3" stroke-linecap="round" fill="none"/><g fill="#2E9E6B"><ellipse cx="23" cy="26" rx="8" ry="4" transform="rotate(-35 23 26)"/><ellipse cx="41" cy="26" rx="8" ry="4" transform="rotate(35 41 26)"/><ellipse cx="22" cy="38" rx="9" ry="4.4" transform="rotate(-30 22 38)"/><ellipse cx="42" cy="38" rx="9" ry="4.4" transform="rotate(30 42 38)"/><ellipse cx="23" cy="50" rx="8" ry="4" transform="rotate(-25 23 50)"/><ellipse cx="41" cy="50" rx="8" ry="4" transform="rotate(25 41 50)"/></g><circle cx="32" cy="13" r="7" fill="#5CC88F"/></svg></div>
     <div class="wm">EpikurIA</div>
     <div class="track"><div class="fill"></div></div>
     <div class="msg">Ouverture de la tour…</div>
