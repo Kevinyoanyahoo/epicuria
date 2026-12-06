@@ -111,12 +111,12 @@ function hasSave() {
 const KICK_FINAL = 'Bienvenue à Epikuria';
 const KICK_LINE = 'Un jardin pour apprendre, un temple pour devenir';
 
-function setKicker(returning, name, lv) {
+function setKicker(returning, lv) {
   const k = el.querySelector('#epKick');
   const sub = el.querySelector('#epKickSub');
   if (!k) return;
   if (returning) {
-    k.textContent = name ? `Bon retour, ${name}` : 'Bon retour';
+    k.textContent = KICK_FINAL;
     if (sub) {
       const floor = unlockedFloor(lv);
       const s = state();
@@ -134,14 +134,12 @@ function setKicker(returning, name, lv) {
   }
 }
 
-// Seuil : un espace à part qu'on franchit avant l'accueil. Une seule fois par
-// visite, et jamais pour un joueur qui a déjà sa partie.
+// Seuil : un espace à part qu'on franchit avant l'accueil, pour tout le monde,
+// une seule fois par visite.
 let seuilTried = false;
 function maybeSeuil() {
   if (seuilTried) return;
   seuilTried = true;
-  const s = state();
-  if (hasSave() || String((s && s.name) || '').trim()) return;
   let seen = false;
   try {
     seen = sessionStorage.getItem('epikuria.seuil') === '1';
@@ -161,7 +159,7 @@ function refresh() {
   const s = state();
   const real = String((s && s.name) || '').trim();
   const returning = hasSave() || !!real;
-  setKicker(returning, real, lv);
+  setKicker(returning, lv);
   if (returning) {
     cta.innerHTML = `<span class="ava">${(real || '?').slice(0, 1).toUpperCase()}</span>
       <span class="txt">Continuer ma carrière</span>`;
