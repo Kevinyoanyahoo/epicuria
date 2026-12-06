@@ -24,6 +24,7 @@ import { lookFrom } from './stage/look.js';
 import { selectionAssets } from '@/tower/characters/options.js';
 import { installFloorChat } from './floorChat.js';
 import { career, track } from '../career/state.js';
+import { cityName as cityLabelOf } from '../career/cities.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const hexColor = (v, d) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d);
@@ -300,14 +301,15 @@ export async function mountTower() {
   window.__epCityOnline = () => {
     const list = [{ uid, nm: playerName(), lv: level(), city: cityName.id, loc: myLoc(), me: true }];
     cityPeers.forEach((e) => {
-      if (e && e.nm) list.push({ uid: e.uid, nm: e.nm, lv: e.lv || 1, city: cityName.id, loc: e.loc || '' });
+      if (e && e.nm) list.push({ uid: e.uid, nm: e.nm, lv: e.lv || 1, city: e.ci || cityName.id, loc: e.loc || '' });
     });
     return list;
   };
   // Joueurs présents dans le quartier : rendus par la scène de l'esplanade.
+  // Ceux d'une autre ville restent joignables par le chat, mais on ne les croise pas.
   window.__epCityPeers = () =>
     [...cityPeers.values()]
-      .filter((e) => e.rm === 'district')
+      .filter((e) => e.rm === 'district' && (!e.ci || e.ci === cityName.id))
       .map((e) => ({ uid: e.uid, nm: e.nm, lv: e.lv, lk: e.lk, x: e.x, z: e.z, rot: e.rot }));
   // Après une embauche : entrer directement dans le bureau du joueur (étage du poste).
   window.__epEnterOffice = (id) => goTo(Math.max(0, Math.min(18, Math.round(Number(id) || 0))), true);
@@ -442,13 +444,19 @@ export async function mountTower() {
         lk: pr.lk || null,
         rm: pr.rm || '',
         loc: pr.loc || '',
+        ci: pr.ci || '',
         x: pr.tx,
         z: pr.tz,
         rot: typeof pr.tr === 'number' ? pr.tr : 0,
         seen: now,
       });
-      // Quelqu'un arrive : on le signale avec l'endroit où il se trouve.
-      if (!known && !firstPeers) toast(`${String(pr.nm).slice(0, 14)} est en ligne · ${pr.loc || 'dans la ville'}`);
+      // Quelqu'un arrive : on le signale avec l'endroit où il se trouve. S'il est
+      // dans une autre ville, on précise qu'on ne peut l'atteindre que par le chat.
+      if (!known && !firstPeers) {
+        const nm = String(pr.nm).slice(0, 14);
+        if (pr.ci && pr.ci !== cityName.id) toast(`${nm} est en ligne à ${cityLabelOf(pr.ci)} · joignable par le chat`);
+        else toast(`${nm} est en ligne · ${pr.loc || 'dans la ville'}`);
+      }
       if (pr.rm !== currentRoom) return;
       here.add(p.peer);
       let e = peers.get(p.peer);
@@ -487,8 +495,11 @@ export async function mountTower() {
     const peer = peers.get(m.peer);
     if (m.isMe) me.setBubble(m.text, playerName());
     else if (peer) peer.av.setBubble(m.text, '');
-    const away = !m.isMe && m.rm && m.rm !== currentRoom && m.loc ? ` · ${m.loc}` : '';
-    team.pushPlayer(m.isMe ? 'Toi' : (m.name || peer?.nm || 'Joueur') + away, m.text, m.isMe, m.ts);
+    // Un message venu d'une autre ville est signalé par le nom de la ville :
+    // on ne peut y répondre que par le chat, sauf à voyager.
+    const otherCity = !m.isMe && m.city && m.city !== cityName.id ? cityLabelOf(m.city) : '';
+    const away = m.isMe ? '' : otherCity ? ` · ${otherCity}` : m.rm && m.rm !== currentRoom && m.loc ? ` · ${m.loc}` : '';
+    team.pushPlayer(m.isMe ? 'Toi' : (m.name || 'Joueur') + away, m.text, m.isMe, m.ts);
   }
 
   try {

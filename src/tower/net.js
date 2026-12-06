@@ -1,10 +1,12 @@
 import { base44 } from '@/api/base44Client';
 
-// Un seul salon par ville : chacun y annonce où il se trouve (étage, quartier).
-// On voit ainsi qui est en ligne, même dans un bâtiment où l'on n'a pas accès,
-// et le chat atteint tous les joueurs de la ville.
+// Un seul salon pour tout le jeu : chacun y annonce sa ville et l'endroit où il
+// se trouve (étage, quartier). On voit ainsi qui est en ligne, même dans un
+// bâtiment où l'on n'a pas accès ou dans une autre ville, et le chat atteint
+// tout le monde. Seuls les joueurs de la même ville se croisent dans la 3D.
+const WORLD = 'epicuria';
 export function createNet({ self, onPeers, onChat, onStatus }) {
-  let connection = null, subscription = null, timer = 0, current = '', myPeer = '';
+  let connection = null, subscription = null, timer = 0, myPeer = '';
   let active = true, ready = false, last = 0, lastChat = 0;
   const peers = new Map();
   let id = sessionStorage.getItem('epicuria.cityConnection');
@@ -15,7 +17,7 @@ export function createNet({ self, onPeers, onChat, onStatus }) {
     clearTimeout(timer);
     subscription?.unsubscribe(); subscription = null;
     const previous = connection; connection = null;
-    previous?.close(); ready = false; current = ''; myPeer = '';
+    previous?.close(); ready = false; myPeer = '';
     const had = peers.size;
     peers.clear();
     if (had) notify();
@@ -23,11 +25,11 @@ export function createNet({ self, onPeers, onChat, onStatus }) {
   function presence() {
     const p = self();
     if (!ready || !p || !p.city) return;
-    connection.send({ type: 'presence', p: { pl: 1, rm: p.rm, loc: p.loc, nm: p.nm, lv: p.lv, lk: p.lk, tag: p.tag, tx: Math.round(p.x * 100) / 100, tz: Math.round(p.z * 100) / 100, tr: Math.round(p.rot * 100) / 100, fl: p.floor } });
+    connection.send({ type: 'presence', p: { pl: 1, ci: p.city, rm: p.rm, loc: p.loc, nm: p.nm, lv: p.lv, lk: p.lk, tag: p.tag, tx: Math.round(p.x * 100) / 100, tz: Math.round(p.z * 100) / 100, tr: Math.round(p.rot * 100) / 100, fl: p.floor } });
   }
-  function join(key) {
-    disconnect(); current = key; status('connecting');
-    const conn = base44.actors.Room(`city:${key}`).connect({ id });
+  function join() {
+    disconnect(); status('connecting');
+    const conn = base44.actors.Room(WORLD).connect({ id });
     connection = conn;
     timer = setTimeout(() => { if (!ready) status('offline'); }, 8000);
     subscription = conn.subscribe((message) => {
@@ -42,6 +44,7 @@ export function createNet({ self, onPeers, onChat, onStatus }) {
           isMe: message.peer === myPeer,
           rm: message.data.rm || '',
           loc: message.data.loc || '',
+          city: message.data.ci || '',
           text: message.data.t,
           name: message.data.nm,
           ts: message.data.ts,
@@ -54,7 +57,7 @@ export function createNet({ self, onPeers, onChat, onStatus }) {
       if (!active) return;
       const p = self();
       if (!p || !p.city) return;
-      if (p.city !== current) join(p.city);
+      if (!connection) join();
       const now = performance.now();
       if (!force && now - last < 100) return;
       last = now; presence();

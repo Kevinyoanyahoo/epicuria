@@ -77,7 +77,8 @@ export default class Room extends Actor {
         p.lastChat = now;
         // Le chat est celui de la ville : il atteint tout le monde, y compris
         // les joueurs qui se trouvent dans un autre bâtiment.
-        const data = { rm: room, loc, t: text, nm: String(p.presence.nm || 'Joueur').slice(0, 24), ts: now };
+        const city = typeof p.presence.ci === 'string' ? p.presence.ci.slice(0, 24) : '';
+        const data = { rm: room, loc, ci: city, t: text, nm: String(p.presence.nm || 'Joueur').slice(0, 24), ts: now };
         for (const recipient of this.getConnections()) recipient.send({ type: 'ev', topic: 'chat', peer: p.peer, data });
         return;
       }
