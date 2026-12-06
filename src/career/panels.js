@@ -465,7 +465,7 @@ export function openCards() {
   const items = c.cards.length
     ? c.cards
         .map(
-          (x) => `<div class="card"><div class="k">${x.type}</div><div class="t">${x.text}</div><div class="s">${new Date(x.t).toLocaleDateString('fr-FR')} · EpicurIA</div></div>`
+          (x) => `<div class="card"><div class="k">${x.type}</div><div class="t">${x.text}</div><div class="s">${new Date(x.t).toLocaleDateString('fr-FR')} · EpikurIA</div></div>`
         )
         .join('')
     : '<div class="q muted">Aucune carte pour l’instant. Une embauche, une promotion, une formation validée ou un licenciement surmonté en génèrent une.</div>';

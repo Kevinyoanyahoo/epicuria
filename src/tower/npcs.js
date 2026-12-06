@@ -21,7 +21,7 @@ const CAST = {
     {
       name: 'Nadia', look: LOOKS.nadia, at: [-8.5, 8.7], face: Math.PI, role: 'Hôtesse d’accueil',
       lines: [
-        'Bienvenue chez EpicurIA. Ton badge est prêt.',
+        'Bienvenue chez EpikurIA. Ton badge est prêt.',
         'L’ascenseur est au centre, tous les étages y mènent.',
         'Un dossier t’attend : commence par les missions courtes.',
       ],

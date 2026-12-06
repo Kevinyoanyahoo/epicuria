@@ -165,7 +165,7 @@ export function screenTexture(lines, title) {
   g.fillRect(0, 0, 512, 52);
   g.fillStyle = '#e9c37a';
   g.fillRect(0, 50, 512, 2);
-  const head = String(title || 'EPICURIA · ACTUALITÉS');
+  const head = String(title || 'EPIKURIA · ACTUALITÉS');
   g.textAlign = 'left';
   g.textBaseline = 'middle';
   const hs = fitFont(g, head, 468, 27);

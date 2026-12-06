@@ -78,7 +78,7 @@ export function buildOffice(floor, quality) {
     group.add(strip);
   });
 
-  const sign = wallSign(emp ? emp.name : 'EpicurIA', emp ? emp.motto : 'Tour du quartier d’affaires', 5.6, 2);
+  const sign = wallSign(emp ? emp.name : 'EpikurIA', emp ? emp.motto : 'Tour du quartier d’affaires', 5.6, 2);
   at(sign, 0, 2.55, -ROOM.d / 2 + 0.26);
   group.add(sign);
   if (!low) {

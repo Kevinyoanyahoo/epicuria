@@ -124,23 +124,23 @@ export function openBossCard() {
   const s = S() || {};
   const name = String(s.name || 'Joueur');
   const lv = level();
-  const text = `${name} est désormais Boss de la ville sur EpicurIA (niveau ${lv}) : COMEX, résidences et toit-terrasse.`;
+  const text = `${name} est désormais Boss de la ville sur EpikurIA (niveau ${lv}) : COMEX, résidences et toit-terrasse.`;
   sheet(
     'Carte LinkedIn',
     `<div class="card" style="border-color:rgba(233,195,122,.6);background:linear-gradient(160deg,rgba(233,195,122,.22),rgba(233,195,122,.04))">
       <div class="pill">Boss de la ville</div>
       <div class="big" style="margin-top:8px">${name}</div>
-      <div class="muted">EpicurIA · Kinshasa · niveau ${lv}</div>
+      <div class="muted">EpikurIA · Kinshasa · niveau ${lv}</div>
     </div>
     <div class="btnrow"><button class="go" id="epBossLi" style="flex:1">Partager sur LinkedIn</button></div>
     <div class="btnrow"><button class="ghost" id="epBossCopy" style="flex:1">Copier le texte</button></div>`
   );
   const li = q('#epBossLi');
-  if (li) li.onclick = () => window.open('https://www.linkedin.com/feed/?shareActive=true&text=' + encodeURIComponent(text + ' https://epicuria.base44.app'), '_blank');
+  if (li) li.onclick = () => window.open('https://www.linkedin.com/feed/?shareActive=true&text=' + encodeURIComponent(text + ' https://epikuria.app'), '_blank');
   const cp = q('#epBossCopy');
   if (cp)
     cp.onclick = async () => {
-      await copy(text + ' https://epicuria.base44.app');
+      await copy(text + ' https://epikuria.app');
       toast('Texte copié');
     };
 }

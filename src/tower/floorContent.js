@@ -55,7 +55,7 @@ export function buildContent(floor, quality) {
     add(waxRug(9, 6, 1), 0, 6.4, 0);
     add(waxCushion('#7d2a38', 1), 9.6, 7.9, 0);
 
-    const screen = bigScreen('EPICURIA · ACTUALITÉS', [
+    const screen = bigScreen('EPIKURIA · ACTUALITÉS', [
       'Les appels d’offres du continent sont ouverts',
       'Nouveaux savoirs disponibles à la bibliothèque',
       'La tour recrute à tous les étages',
@@ -63,7 +63,7 @@ export function buildContent(floor, quality) {
     screen.position.set(0, 2.3, -ROOM.d / 2 + 0.25);
     group.add(screen);
 
-    const welcome = wallSign('EPICURIA', 'Tour du quartier d’affaires', 4.2, 2);
+    const welcome = wallSign('EPIKURIA', 'Tour du quartier d’affaires', 4.2, 2);
     welcome.position.set(-ROOM.w / 2 + 0.22, 2.6, -4);
     welcome.rotation.y = Math.PI / 2;
     group.add(welcome);

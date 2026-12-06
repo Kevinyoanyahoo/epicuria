@@ -1,6 +1,6 @@
 import { Actor } from "base44:runtime/actors";
 
-// Salle temps réel d'EpicurIA : présence des joueurs (position, salle, émote, message de bulle)
+// Salle temps réel d'EpikurIA : présence des joueurs (position, salle, émote, message de bulle)
 // et événements. Les étages utilisent chacun une instance ; le lobby garde les invitations.
 const TOPICS = ["chat", "dm", "inv"];
 // Seuls ces champs sont publics. Un message privé ou une invitation ne voyage jamais dans la présence.

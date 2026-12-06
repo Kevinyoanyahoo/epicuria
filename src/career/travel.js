@@ -207,7 +207,7 @@ function meeting() {
         badge: 'Rendez-vous d’affaires',
         name: String((s && s.name) || 'Boss'),
         lines: [cityName(city().id), info.country, `${fmt(gain)} crédits`],
-        text: `Rendez-vous d’affaires conclu à ${cityName(city().id)} sur EpicurIA : ${fmt(gain)} crédits et un nouveau client local. https://epicuria.base44.app`,
+        text: `Rendez-vous d’affaires conclu à ${cityName(city().id)} sur EpikurIA : ${fmt(gain)} crédits et un nouveau client local. https://epikuria.app`,
       });
       setTimeout(returnHome, 600);
     };
@@ -258,7 +258,7 @@ function summit() {
         badge: 'Sommet continental',
         name: String((st && st.name) || 'Boss'),
         lines: ['Appel d’offres international', `${fmt(gain)} crédits`, `niveau ${level()}`],
-        text: `Sommet continental remporté sur EpicurIA avec d’autres Boss : ${fmt(gain)} crédits et un contrat international. https://epicuria.base44.app`,
+        text: `Sommet continental remporté sur EpikurIA avec d’autres Boss : ${fmt(gain)} crédits et un contrat international. https://epikuria.app`,
       });
     };
   });

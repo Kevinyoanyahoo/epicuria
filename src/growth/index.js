@@ -8,7 +8,7 @@ import { installRetention } from './retention.js';
 import { installCoachHook } from './coach.js';
 import { setTrack, setCity, S } from '../career/state.js';
 
-// Adoption d'EpicurIA : invité, défi entre amis, parrainage, confort, accessibilité, fil rouge.
+// Adoption d'EpikurIA : invité, défi entre amis, parrainage, confort, accessibilité, fil rouge.
 export function installGrowth() {
   if (window.EPGrowth) return;
 

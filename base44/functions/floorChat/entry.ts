@@ -52,7 +52,7 @@ export default async function (req) {
 
     const roster = COLLEAGUES.map((c) => `- ${c.id} : ${c.name}, ${c.role} (${c.style})`).join('\n');
 
-    const prompt = `Tu animes le chat d'étage d'EpicurIA, un serious game sur le leadership, l'IA et les enjeux du développement africain.
+    const prompt = `Tu animes le chat d'étage d'EpikurIA, un serious game sur le leadership, l'IA et les enjeux du développement africain.
 
 Profil du joueur :
 ${profile}

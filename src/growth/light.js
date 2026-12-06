@@ -108,7 +108,7 @@ function installPwaHead() {
   add('meta', { name: 'theme-color', content: '#140f20' });
   add('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' });
   add('meta', { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' });
-  add('meta', { name: 'apple-mobile-web-app-title', content: 'EpicurIA' });
+  add('meta', { name: 'apple-mobile-web-app-title', content: 'EpikurIA' });
 }
 
 export function installLight() {
@@ -139,7 +139,7 @@ export function installLight() {
 
   pwa = document.createElement('div');
   pwa.id = 'epPwa';
-  pwa.innerHTML = `<div style="flex:1"><b>${t('Installer EpicurIA', 'Install EpicurIA')}</b>
+  pwa.innerHTML = `<div style="flex:1"><b>${t('Installer EpikurIA', 'Install EpikurIA')}</b>
     <small>${t('Sur ton écran d’accueil, en plein écran, comme une app.', 'On your home screen, full screen, like an app.')}</small></div>
     <button class="go" id="epPwaGo">${t('Installer', 'Install')}</button>
     <button class="no" id="epPwaNo">${t('Non', 'No')}</button>`;

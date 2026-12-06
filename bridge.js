@@ -1,4 +1,4 @@
-// EpicurIA × Base44 : couche de connexion.
+// EpikurIA × Base44 : couche de connexion.
 // Le jeu parle à « window.claude.use(nom) » (user, db, room, sample, tts).
 // Ce fichier fournit les mêmes fonctions en s'appuyant sur Base44 : comptes, données, salle temps réel, IA.
 import { createClient } from '@base44/sdk';

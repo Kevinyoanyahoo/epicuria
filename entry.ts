@@ -1,6 +1,6 @@
 import { Actor } from "base44:runtime/actors";
 
-// Salle temps réel d'EpicurIA : présence des joueurs (position, salle, émote, message de bulle)
+// Salle temps réel d'EpikurIA : présence des joueurs (position, salle, émote, message de bulle)
 // et événements (chat de salle, messages privés, invitations). Une seule instance « lobby ».
 type Peer = { peer: string; by: string | null; presence: Record<string, unknown> };
 const TOPICS = ["chat", "dm", "inv"];

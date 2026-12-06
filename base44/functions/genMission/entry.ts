@@ -182,7 +182,7 @@ function buildPrompt(kind, ctx) {
       ? 'Ces dossiers sont des missions VIP à très haute valeur : enjeux de plusieurs milliards de francs CFA, décisions irréversibles, conseil d’administration, régulateurs et opinion publique.'
       : 'Ces dossiers remplacent les missions fixes épuisées : ils doivent tenir le joueur en haleine et prolonger sa progression.';
   return (
-    'Tu conçois ' + count + ' mission(s) pour EpicurIA, un jeu sérieux francophone de leadership et de transformation IA ancré dans les réalités africaines.\n' +
+    'Tu conçois ' + count + ' mission(s) pour EpikurIA, un jeu sérieux francophone de leadership et de transformation IA ancré dans les réalités africaines.\n' +
     'Contexte : joueur de niveau ' + level + ', filière ' + trackLabel + ', à l’étage « ' + floorLabel + ' » de la tour du quartier d’affaires.\n' +
     'Ville du joueur : ' + (CITY_LABEL[ctx.city] || CITY_LABEL.kinshasa) + '. Ancre les dossiers dans les priorités économiques et les institutions de ce pays (énergie, financement, régulation, intégration régionale), sans jamais nommer de personne réelle.\n' +
     'Ancre chaque dilemme dans les grands agendas du continent : ' + AGENDAS + '. Cite des institutions, des projets, des contraintes réelles (financement, souveraineté des données, compétences, énergie, intégration régionale).\n' +

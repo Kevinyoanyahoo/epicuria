@@ -192,7 +192,7 @@ function launch(payload) {
     badge: 'Nouvelle entreprise',
     name: co.name,
     lines: [SECTORS.find((s) => s.id === co.sector).name, city().name, `${co.floors.length} étage${co.floors.length > 1 ? 's' : ''}`],
-    text: `${co.name} rejoint EpicurIA à ${city().name} : ${SECTORS.find((s) => s.id === co.sector).name}, ${co.floors.length} étage(s) dans la tour du quartier.`,
+    text: `${co.name} rejoint EpikurIA à ${city().name} : ${SECTORS.find((s) => s.id === co.sector).name}, ${co.floors.length} étage(s) dans la tour du quartier.`,
     action: { label: 'Ouvrir mon entreprise', onClick: () => import('./dashboard.js').then((m) => m.openStartup()) },
   });
   // Le siège apparaît aussitôt dans le quartier des affaires.

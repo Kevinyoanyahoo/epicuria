@@ -1,4 +1,4 @@
-// Thème unique d'EpicurIA : accueil, chargement, menu, HUD, panneaux et écrans de mission.
+// Thème unique d'EpikurIA : accueil, chargement, menu, HUD, panneaux et écrans de mission.
 // Injecté une fois au démarrage ; ne touche à aucune logique de jeu.
 const CSS = `
 :root{

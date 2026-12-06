@@ -56,7 +56,8 @@ export function toast(text) {
 }
 
 export function link(path, params) {
-  const url = new URL(window.location.origin + (window.location.pathname || '/'));
+  // Tous les liens partagés (invitations, défis, parrainage) pointent sur l'adresse publique du jeu.
+  const url = new URL('https://epikuria.app' + (window.location.pathname || '/'));
   Object.keys(params || {}).forEach((k) => url.searchParams.set(k, params[k]));
   return url.toString();
 }
@@ -112,7 +113,7 @@ export function wireShare(text, url) {
     wa: `https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`,
     li: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`,
     sms: `sms:?&body=${encodeURIComponent(`${text} ${url}`)}`,
-    mail: `mailto:?subject=${encodeURIComponent(t('EpicurIA · un défi t’attend', 'EpicurIA · a challenge awaits'))}&body=${encodeURIComponent(`${text}\n\n${url}`)}`,
+    mail: `mailto:?subject=${encodeURIComponent(t('EpikurIA · un défi t’attend', 'EpikurIA · a challenge awaits'))}&body=${encodeURIComponent(`${text}\n\n${url}`)}`,
   };
   all('[data-share]').forEach((b) => {
     b.onclick = () => open(map[b.dataset.share] || 'copy');

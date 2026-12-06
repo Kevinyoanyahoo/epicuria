@@ -24,7 +24,7 @@ export default async function (req) {
       const score = Math.max(0, Math.min(120, Math.round(Number(body.score) || 0)));
       const track = String(body.track || 'finance').slice(0, 20);
       const level = Math.max(1, Math.min(400, Math.round(Number(body.level) || 1)));
-      const prompt = `Tu es le coach de carrière d'Epicuria, un jeu professionnel sur l'IA et le développement africain.
+      const prompt = `Tu es le coach de carrière d'Epikuria, un jeu professionnel sur l'IA et le développement africain.
 Le joueur vient de terminer une mission (niveau ${level}, filière ${track}) avec la note ${grade} et un score de ${score}/100.
 Ses quatre jauges de fin de mission sont : Leadership ${comp.L || 0}, Communication ${comp.C || 0}, Risques ${comp.R || 0}, Valeur ${comp.V || 0}.
 Écris un débrief de trente secondes, en français, à la deuxième personne, trois phrases maximum :
@@ -50,7 +50,7 @@ Aucune flatterie, aucun jargon, pas de note chiffrée inventée. Puis choisis la
     }
 
     if (action === 'news') {
-      const prompt = `Tu prépares la mission d'actualité hebdomadaire d'Epicuria, un jeu professionnel sur l'IA et le développement africain.
+      const prompt = `Tu prépares la mission d'actualité hebdomadaire d'Epikuria, un jeu professionnel sur l'IA et le développement africain.
 Choisis un grand sujet économique africain réel et récent (énergie, corridors, ZLECAf, industrialisation, dette, IA, agriculture, villes).
 Rédige en français : un titre de huit mots maximum, un contexte de deux phrases factuelles et prudentes, une question de décision professionnelle, et trois options courtes avec un gain de crédits entre 60 et 220.
 N'invente aucun chiffre précis.`;

@@ -152,7 +152,7 @@ function daily() {
   }
 
   if (isClub()) {
-    inbox('Club Epicuria', 'Ta mission sur mesure du jour est disponible.');
+    inbox('Club Epikuria', 'Ta mission sur mesure du jour est disponible.');
   }
 }
 

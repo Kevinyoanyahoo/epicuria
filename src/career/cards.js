@@ -3,10 +3,10 @@ import { city } from './state.js';
 import { cityInfo } from './cities.js';
 
 // Cartes LinkedIn : statut de Boss, ouverture d'une filiale, titre d'Ambassadeur.
-const URL = 'https://epicuria.base44.app';
+const URL = 'https://epikuria.app';
 
 export function shareCard({ badge, name, lines, text, action }) {
-  const body = text || `${name} · ${badge} · EpicurIA ${URL}`;
+  const body = text || `${name} · ${badge} · EpikurIA ${URL}`;
   sheet(
     'Carte LinkedIn',
     `<div class="card" style="border-color:rgba(233,195,122,.6);background:linear-gradient(160deg,rgba(233,195,122,.22),rgba(233,195,122,.04))">
@@ -41,7 +41,7 @@ export function branchCard(branch, ownerName, lv) {
     badge: 'Nouvelle filiale',
     name,
     lines: [`${branch.name || 'Filiale'} · ${info.country}`, `étage ${branch.floor}`, `niveau ${lv}`],
-    text: `${name} ouvre une filiale à ${branch.city} sur EpicurIA (étage ${branch.floor}, équipe de ${(branch.team || []).length}). ${URL}`,
+    text: `${name} ouvre une filiale à ${branch.city} sur EpikurIA (étage ${branch.floor}, équipe de ${(branch.team || []).length}). ${URL}`,
   });
 }
 
@@ -50,7 +50,7 @@ export function ambassadorCard(ownerName, lv) {
   shareCard({
     badge: info.title,
     name: ownerName || 'Un Boss',
-    lines: ['EpicurIA', city().name, `niveau ${lv}`],
-    text: `${ownerName || 'Un Boss'} devient ${info.title} sur EpicurIA, dans le trio de tête des Boss de ${city().name} (niveau ${lv}). ${URL}`,
+    lines: ['EpikurIA', city().name, `niveau ${lv}`],
+    text: `${ownerName || 'Un Boss'} devient ${info.title} sur EpikurIA, dans le trio de tête des Boss de ${city().name} (niveau ${lv}). ${URL}`,
   });
 }

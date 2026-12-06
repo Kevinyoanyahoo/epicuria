@@ -174,7 +174,7 @@ export function installLanding() {
     <div class="bg" id="epBg"></div>
     <div class="veil"></div>
     <div class="top">
-      <div class="brand">${LOGO}<b>EpicurIA</b></div>
+      <div class="brand">${LOGO}<b>EpikurIA</b></div>
       <div class="snd">
         <button id="epMusic" title="Son" aria-label="Son"></button>
         <button id="epFS" title="Plein écran" aria-label="Plein écran">${FULL_ICON}</button>
@@ -225,7 +225,7 @@ export function installLanding() {
     </section>
 
     <footer>
-      <div class="brands"><b>EpicurIA Corp</b><span class="pill">Disponible</span><b>EpicurIA Gouv</b><span class="pill soon">Bientôt</span></div>
+      <div class="brands"><b>EpikurIA Corp</b><span class="pill">Disponible</span><b>EpikurIA Gouv</b><span class="pill soon">Bientôt</span></div>
       <div class="links"><button id="epLegal">Mentions légales</button><button id="epContact">Contact</button></div>
     </footer>`;
   document.body.appendChild(el);
@@ -271,7 +271,7 @@ export function installLanding() {
   q('#epLegal').onclick = () =>
     legal(
       'Mentions légales',
-      `<div class="card"><div class="t">Éditeur</div><div class="mut">EpicurIA Corp, jeu de gestion de carrière. Application éditée sur la plateforme Base44.</div></div>
+      `<div class="card"><div class="t">Éditeur</div><div class="mut">EpikurIA Corp, jeu de gestion de carrière. Application éditée sur la plateforme Base44.</div></div>
        <div class="card" style="margin-top:10px"><div class="t">Données</div><div class="mut">Progression, profil et messages sont liés à ton compte. Aucune donnée n’est revendue.</div></div>
        <div class="card" style="margin-top:10px"><div class="t">Contenus</div><div class="mut">Les scénarios, entreprises et personnages sont fictifs. Toute ressemblance serait fortuite.</div></div>`
     );

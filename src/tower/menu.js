@@ -136,7 +136,7 @@ export function createMenu(handlers = {}) {
             .join('')}</section>`
         ).join('')}
       </div>
-      <div class="ft">EpicurIA Corp · la carrière se joue dans la tour</div>
+      <div class="ft">EpikurIA Corp · la carrière se joue dans la tour</div>
     </div>`;
   (document.getElementById('twRoot') || document.body).appendChild(el);
 

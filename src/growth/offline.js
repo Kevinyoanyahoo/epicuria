@@ -104,7 +104,7 @@ export async function openOffline() {
   sheet(
     'Pendant ton absence',
     `<div class="card"><div class="muted">${d.hours >= CAP_H ? '24 heures de production (plafond atteint)' : Math.round(d.hours * 60) + ' minutes d’absence'}</div>
-      <div class="big">+${fmt(d.amount)} crédits</div>${d.club ? '<div class="pill">Club Epicuria · revenus doublés</div>' : ''}</div>
+      <div class="big">+${fmt(d.amount)} crédits</div>${d.club ? '<div class="pill">Club Epikuria · revenus doublés</div>' : ''}</div>
     ${rowsHtml}
     <div class="btnrow"><button class="go" onclick="__epAct.ofClaim()">Récupérer</button></div>`
   );

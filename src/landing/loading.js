@@ -40,7 +40,7 @@ export function showLoading() {
   el.id = 'epLoad';
   el.innerHTML = `
     <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#e9c37a" stroke-width="1.6" stroke-linejoin="round"><path d="M6 21V7l6-4 6 4v14"/><path d="M6 21h12"/><path d="M10 21v-5h4v5"/><path d="M9.5 9.5h1M13.5 9.5h1M9.5 12.5h1M13.5 12.5h1"/></svg></div>
-    <div class="wm">EpicurIA</div>
+    <div class="wm">EpikurIA</div>
     <div class="track"><div class="fill"></div></div>
     <div class="msg">Ouverture de la tour…</div>
     <div class="tip"><b>Le savais-tu ?</b><span class="tipTxt"></span></div>`;

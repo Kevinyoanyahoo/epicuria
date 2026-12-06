@@ -158,7 +158,7 @@ function openProfile() {
     <div class="card"><b>Collection</b><div class="muted">Album des grands projets africains.</div>
       <div class="btnrow"><button class="ghost" onclick="__epAct.pfAlbum()">Ouvrir l’album</button></div></div>
     <div class="btnrow"><button class="go" onclick="__epAct.pfCareer()">Parcours professionnel</button></div>
-    <div class="muted" style="margin-top:10px">${isClub() ? 'Membre du Club Epicuria.' : 'Le Club Epicuria ajoute du confort et des objets, jamais de l’XP.'}</div>`
+    <div class="muted" style="margin-top:10px">${isClub() ? 'Membre du Club Epikuria.' : 'Le Club Epikuria ajoute du confort et des objets, jamais de l’XP.'}</div>`
   );
 }
 
@@ -191,7 +191,7 @@ function draw() {
   const e = Math.round(energy());
   const tile = (a) => `<button class="app" data-app="${a.id}"><span>${a.icon}</span>${esc(a.label)}</button>`;
   root.innerHTML = `<div class="ph">
-    <div class="bar"><b>Epicuria</b><span>Niv ${lv} · 🪙 ${fmt(balance())} · ⚡ ${e}/${energyMax()}</span></div>
+    <div class="bar"><b>Epikuria</b><span>Niv ${lv} · 🪙 ${fmt(balance())} · ⚡ ${e}/${energyMax()}</span></div>
     <div class="screen">
       <h5>Applications</h5>
       <div class="grid">${APPS.map(tile).join('')}</div>

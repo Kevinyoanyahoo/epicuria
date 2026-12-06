@@ -1,4 +1,4 @@
-// EpicurIA × Base44 : couche de connexion.
+// EpikurIA × Base44 : couche de connexion.
 // Le jeu parle à « window.claude.use(nom) » (user, db, room, sample, tts).
 // Ce fichier fournit les mêmes fonctions en s'appuyant sur Base44 : comptes, données, salle temps réel, IA.
 import { createClient } from '@base44/sdk';
@@ -45,7 +45,7 @@ function gate() {
     host.innerHTML = `
 <style>${AUTH_CSS}</style>
 <div class="wrap">
-  <div class="logo">EPICURIA</div>
+  <div class="logo">EPIKURIA</div>
   <p class="sub">Ton compte garde ta progression et te relie aux autres joueurs.</p>
   <div class="card" id="b44form">
     <div class="tabs"><button type="button" id="b44T1" class="on">Se connecter</button><button type="button" id="b44T2">Créer un compte</button></div>

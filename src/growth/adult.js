@@ -130,7 +130,7 @@ export function openAdult() {
   sheet(
     'Cadre professionnel',
     `<div class="card"><b>${a ? `${a} ans` : 'Date de naissance requise'}</b>
-      <div class="muted">Epicuria est un espace professionnel réservé aux 18 ans et plus.</div>
+      <div class="muted">Epikuria est un espace professionnel réservé aux 18 ans et plus.</div>
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><input id="adBirth" type="date" value="${esc(birth())}" style="padding:10px;border-radius:10px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.16);color:#f4efe4;font-family:inherit" />
       <button class="go" onclick="__epAct.adBirth()">Enregistrer</button></div></div>
     <div class="card"><b>Plafond de dépenses mensuel</b>

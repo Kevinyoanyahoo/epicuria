@@ -1,4 +1,4 @@
-/* EpicurIA · mode immersif plein écran, interface façon Habbo */
+/* EpikurIA · mode immersif plein écran, interface façon Habbo */
 (function(){const s=document.createElement('style');s.textContent=`
 body.imm{overflow:hidden;height:100dvh}
 body.imm #app{max-width:none;padding:0;min-height:0}
@@ -63,7 +63,7 @@ function hxBuild(){if($('#hxTL'))return;const root=document.body;
 const _rpb0=renderPlazaBar;
 renderPlazaBar=function(){_rpb0();if(!IMM){return;}hxBuild();document.querySelectorAll('.hx').forEach(e=>e.style.display='flex');$('#plazaBar').style.display='none';
  const lv=myLv(),a=XPN(lv),b=XPN(lv+1),pc=lv>=50?100:Math.round((S.pts-a)/(b-a)*100),bc=badgeCount(),un=typeof unreadN==='function'?unreadN():0;
- $('#hxRoom').innerHTML=`${esc(G&&G.R?G.R.name:'')}<small>${NET.peersN?NET.peersN+' joueur(s) en ligne':'EpicurIA'}</small>`;
+ $('#hxRoom').innerHTML=`${esc(G&&G.R?G.R.name:'')}<small>${NET.peersN?NET.peersN+' joueur(s) en ligne':'EpikurIA'}</small>`;
  $('#hxTR .nm').textContent=S.name;$('#hxTR .rk').textContent=rankOf(lv);$('#hxTR .xp i').style.width=pc+'%';$('#hxTR .lv').textContent='NIV '+lv;$('#hxTR .cr').textContent='🪙 '+fmt(S.cr);
  drawPortrait($('#hxAv'),S.look,'smile',['#cbb8ff','#4a2a9a']);
  const B=(id,ic,lab,n)=>`<button class="hxB" id="${id}">${ic}<span>${lab}</span>${n?`<b>${n}</b>`:''}</button>`;

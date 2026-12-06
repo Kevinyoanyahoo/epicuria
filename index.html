@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>EpicurIA</title>
+<title>EpikurIA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Bangers&display=swap" rel="stylesheet">
 <style>
@@ -272,7 +272,7 @@ body{font-family:'Outfit',system-ui,sans-serif}
 
 .logo{font-size:46px!important;letter-spacing:5px!important}.logo .ia{-webkit-text-fill-color:#7fd48a;color:#7fd48a}@media(max-width:520px){.logo{font-size:34px!important;letter-spacing:3px!important}.logoWrap svg{width:40px;height:40px}}
 </style>
-<script>window.EPICURIA_BRIDGE=new Promise(r=>window.__bridgeResolve=r);</script>
+<script>window.EPIKURIA_BRIDGE=new Promise(r=>window.__bridgeResolve=r);</script>
 <script type="module" src="/src/bridge.js"></script>
 </head>
 <body>
@@ -1873,7 +1873,7 @@ function panelSavoirs(sel){
 }
 
 
-/* =================== EPICURIA v5 · MONDE ISOMÉTRIQUE =================== */
+/* =================== EPIKURIA v5 · MONDE ISOMÉTRIQUE =================== */
 function layoutRoom(R){const n=R.w+R.h;let tw=Math.min(68,1800/n,520/(n/4+1.9));tw=Math.floor(tw/2)*2;R.tw=tw;R.th=tw/2;R.wh=Math.round(tw*1.9);
  R.ox=VW/2-(R.w-R.h)*tw/4;R.oy=Math.round((VH-(n*R.th/2)-R.wh)/2+R.wh);R.u=tw/64;
  R.block=Array.from({length:R.w},()=>Array(R.h).fill(false));
@@ -1933,7 +1933,7 @@ function socialRoom(id,owner){
  const A=isAfr();let R;
  if(id==='hall')R={w:14,h:12,floor:{type:'wood',c1:'#c9a46e',c2:'#bb955f'},wallc:['#e7dcc6','#d3c5a8'],light:'warm',
   furni:[FU('rug',4,4,{w:5,d:4,c:'#7a2f3f'}),FU('counter',2,1,{w:3}),FU('board',7,1,{act:'missions'}),FU('kiosk',11,2,{act:'rank'}),FU('kiosk',1,6,{act:'offers'}),FU('fountain',6,5),FU('sofa',3,9,{c:'#2a5bd7'}),FU('sofa',9,9,{c:'#2a5bd7'}),FU('armchair',12,6,{c:'#c8643c'}),F(A?'palm':'bigplant',0,0),F(A?'palm':'bigplant',13,0),FU('bigplant',0,11),FU('bigplant',13,11),FU('lamp',5,1),FU('lamp',12,9),FU('cooler',10,1),FU('plant',2,9),FU('plant',11,9)],
-  wall:[W('R',2,2,'window'),W('R',5,1,'sign',{txt:'EPICURIA'}),W('R',8,2,'window'),W('R',12,1,'door',{to:'vip'}),W('L',1,1,'door',{to:'bureau'}),W('L',3,2,'window'),W('L',7,1,'door',{to:'library'}),W('L',10,1,'door',{to:'shop'})],spawn:[7,10]};
+  wall:[W('R',2,2,'window'),W('R',5,1,'sign',{txt:'EPIKURIA'}),W('R',8,2,'window'),W('R',12,1,'door',{to:'vip'}),W('L',1,1,'door',{to:'bureau'}),W('L',3,2,'window'),W('L',7,1,'door',{to:'library'}),W('L',10,1,'door',{to:'shop'})],spawn:[7,10]};
  if(id==='library')R={w:10,h:9,floor:{type:'carpet',c1:'#4a2f3f',c2:'#55374a'},wallc:['#3e3150','#33284a'],light:'warm',
   furni:[FU('shelf',1,0,{act:'savoirs'}),FU('shelf',2,0,{act:'savoirs'}),FU('shelf',3,0,{act:'savoirs'}),FU('shelf',6,0,{act:'savoirs'}),FU('shelf',7,0,{act:'savoirs'}),FU('shelf',8,0,{act:'savoirs'}),FU('shelf',0,2,{act:'savoirs'}),FU('shelf',0,3,{act:'savoirs'}),FU('table',3,4),FU('table',6,4),FU('armchair',2,4,{c:'#2f8f5b'}),FU('armchair',8,5,{c:'#2f8f5b'}),FU('lamp',9,1),FU('lamp',1,7),FU('rug',3,3,{w:5,d:4,c:'#7a5a2a'}),FU('globe',9,7),FU('bigplant',9,8)],
   wall:[W('L',5,1,'door',{to:'hall'}),W('R',4,2,'art'),W('L',7,1,'sign',{txt:'SAVOIRS'})],spawn:[1,5]};
@@ -3142,7 +3142,7 @@ async function analyseProfile(btn){if(!NET.sample){toast2('Analyse indisponible 
  if(!S.cv&&!S.hl){toast2('Renseigne d’abord ton parcours');panelCV();return;}
  btn.disabled=true;btn.textContent='Analyse en cours…';
  const ms=MISSIONS.filter(m=>!m.hidden).map(m=>`${m.id} (niv. ${m.req}) : ${mInfo(m).t}`).join(' | ');const sv=SAVOIRS.map(f=>`${f.id} : ${f.t}`).join(' | ');
- const prompt=`Tu es le coach d’EpicurIA, un jeu de formation au leadership et à la transformation IA${isAfr()?' ancré dans des contextes africains':''}. Analyse le profil professionnel ci-dessous et propose un parcours de progression dans le jeu.
+ const prompt=`Tu es le coach d’EpikurIA, un jeu de formation au leadership et à la transformation IA${isAfr()?' ancré dans des contextes africains':''}. Analyse le profil professionnel ci-dessous et propose un parcours de progression dans le jeu.
 Profil : ${profileLine()}
 Niveau actuel dans le jeu : ${myLv()}.
 Missions disponibles : ${ms}
@@ -3199,7 +3199,7 @@ async function genCustom(btn){
  if(!S.cv&&!S.hl){toast2('Renseigne ton parcours pour une mission vraiment taillée pour toi');panelCV();return;}
  if(btn){btn.disabled=true;btn.textContent='Claude prépare ta mission…';}
  const lvl=myLv();const diff=lvl<6?'intermédiaire':lvl<15?'avancé':lvl<25?'expert':'très expert, digne d’un comité exécutif';
- const prompt=`Tu conçois une mission pour EpicurIA, un jeu sérieux de leadership et de transformation IA${isAfr()?', en contexte africain (pays, institutions et enjeux africains réalistes)':''}.
+ const prompt=`Tu conçois une mission pour EpikurIA, un jeu sérieux de leadership et de transformation IA${isAfr()?', en contexte africain (pays, institutions et enjeux africains réalistes)':''}.
 Profil du joueur : ${profileLine()}
 Niveau de difficulté : ${diff} (niveau de jeu ${lvl}).
 Conçois un dilemme professionnel réaliste, directement tiré de son métier et de son secteur, où l’IA est au cœur du problème. Exigences de qualité :
@@ -3251,7 +3251,7 @@ function socialRoom(id,owner){
  const A=isAfr();let R;
  if(id==='hall')R={w:14,h:12,floor:{type:'wood',c1:'#c9a46e',c2:'#bb955f'},wallc:['#e7dcc6','#d3c5a8'],light:'warm',
   furni:[FU('rug',4,4,{w:5,d:4,c:'#7a2f3f'}),FU('counter',2,1,{w:3}),FU('board',7,1,{act:'missions'}),FU('kiosk',11,2,{act:'rank'}),FU('kiosk',1,7,{act:'offers'}),FU('globe',12,4,{act:'afrique'}),FU('fountain',6,5),FU('sofa',3,9,{c:'#2a5bd7'}),FU('sofa',9,9,{c:'#2a5bd7'}),FU('armchair',12,6,{c:'#c8643c'}),FU(A?'palm':'bigplant',0,0),FU(A?'palm':'bigplant',13,0),FU('bigplant',0,11),FU('bigplant',13,11),FU('lamp',5,1),FU('lamp',12,9),FU('cooler',10,1),FU('plant',2,9),FU('plant',11,9)],
-  wall:[W('R',2,2,'window'),W('R',5,1,'sign',{txt:'EPICURIA'}),W('R',8,1,'door',{to:'lab'}),W('R',12,1,'door',{to:'vip'}),W('L',1,1,'door',{to:'bureau'}),W('L',4,1,'door',{to:'cafe'}),W('L',7,1,'door',{to:'library'}),W('L',10,1,'door',{to:'shop'})],spawn:[7,10]};
+  wall:[W('R',2,2,'window'),W('R',5,1,'sign',{txt:'EPIKURIA'}),W('R',8,1,'door',{to:'lab'}),W('R',12,1,'door',{to:'vip'}),W('L',1,1,'door',{to:'bureau'}),W('L',4,1,'door',{to:'cafe'}),W('L',7,1,'door',{to:'library'}),W('L',10,1,'door',{to:'shop'})],spawn:[7,10]};
  else if(id==='library')R={w:10,h:9,floor:{type:'carpet',c1:'#4a2f3f',c2:'#55374a'},wallc:['#3e3150','#33284a'],light:'warm',
   furni:[FU('shelf',1,0,{act:'savoirs'}),FU('shelf',2,0,{act:'savoirs'}),FU('shelf',3,0,{act:'savoirs'}),FU('shelf',5,0,{act:'savoirs'}),FU('shelf',6,0,{act:'savoirs'}),FU('shelf',0,2,{act:'savoirs'}),FU('shelf',0,3,{act:'savoirs'}),FU('table',3,4),FU('table',6,4),FU('armchair',2,4,{c:'#2f8f5b'}),FU('armchair',8,5,{c:'#2f8f5b'}),FU('lamp',9,1),FU('lamp',1,7),FU('rug',3,3,{w:5,d:4,c:'#7a5a2a'}),FU('globe',9,7),FU('bigplant',9,8)],
   wall:[W('L',5,1,'door',{to:'hall'}),W('R',3,2,'art'),W('R',8,1,'door',{to:'amphi'}),W('L',7,1,'sign',{txt:'SAVOIRS'})],spawn:[1,5]};
@@ -3628,7 +3628,7 @@ function netSendPresence(){if(!NET.room)return;const now=performance.now();if(no
 setInterval(()=>{if(!G||G.mode!=='plaza')netSendPresence();},1500);
 function netDiag(){const all=(NET.peers||[]).filter(p=>!p.isMe&&p.kind!=='agent');const busyN=all.filter(p=>p.presence&&p.presence.pl===0).length;
  const ok=v=>v?'✅':'❌';const room=!!NET.room;
- return `<div class="mc" style="display:block;border-color:${room?'#7FD48A':'#FF7A6A'}"><div class="t">📡 État de la connexion</div><div class="s">${ok(room)} Temps réel ${room?'actif':'indisponible'} · ${ok(!!NET.uid)} Compte ${NET.uid?'reconnu':'non reconnu'}${NET.prOK===false?' · ⚠️ présence refusée':''}${NET.evOK===false?' · ⚠️ messages directs limités':''}</div><div class="s">${all.length} autre(s) personne(s) sur la page${busyN?` dont ${busyN} en mission`:''}.</div>${room?'':'<div class="s" style="color:#FF7A6A">Ouvre le jeu depuis le lien partagé, connecté à ton compte EpicurIA, pour voir les autres joueurs.</div>'}</div>`;}
+ return `<div class="mc" style="display:block;border-color:${room?'#7FD48A':'#FF7A6A'}"><div class="t">📡 État de la connexion</div><div class="s">${ok(room)} Temps réel ${room?'actif':'indisponible'} · ${ok(!!NET.uid)} Compte ${NET.uid?'reconnu':'non reconnu'}${NET.prOK===false?' · ⚠️ présence refusée':''}${NET.evOK===false?' · ⚠️ messages directs limités':''}</div><div class="s">${all.length} autre(s) personne(s) sur la page${busyN?` dont ${busyN} en mission`:''}.</div>${room?'':'<div class="s" style="color:#FF7A6A">Ouvre le jeu depuis le lien partagé, connecté à ton compte EpikurIA, pour voir les autres joueurs.</div>'}</div>`;}
 const _panelOnline0=panelOnline;
 panelOnline=function(tab){_panelOnline0(tab);const B=$('#shB');if(B){const d=document.createElement('div');d.innerHTML=netDiag();B.insertBefore(d.firstChild,B.children[1]||null);}};
 
@@ -3875,7 +3875,7 @@ $('#bStart').onclick=()=>{initAudio();SFX.good();S.name=($('#iName').value.trim(
 if(load())$('#bContinue').style.display='block';
 fillCreate();syncToggles();
 $('#cbSend').onclick=sendChat;$('#chatIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')sendChat();});$('#cbWave').onclick=sendWave;$('#cbDecor').onclick=()=>panelDecor();
-window.EPICURIA_BRIDGE.then(()=>initNet()).then(()=>{hookChat();if(S.name)$('#bContinue').style.display='block';});
+window.EPIKURIA_BRIDGE.then(()=>initNet()).then(()=>{hookChat();if(S.name)$('#bContinue').style.display='block';});
 </script><script src="/epgen.js"></script><link rel="stylesheet" href="/habbo-ui.css"><script src="/immersive.js"></script><div id="root"></div><script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

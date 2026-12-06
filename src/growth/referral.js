@@ -59,8 +59,8 @@ export function openShare() {
   const count = followers();
   const pct = Math.min(100, Math.round((count / AMBASSADOR_AT) * 100));
   const text = t(
-    `Rejoins-moi dans la tour EpicurIA, la carrière se joue là. Mon code : ${code}`,
-    `Join me in the EpicurIA tower, where careers are made. My code: ${code}`
+    `Rejoins-moi dans la tour EpikurIA, la carrière se joue là. Mon code : ${code}`,
+    `Join me in the EpikurIA tower, where careers are made. My code: ${code}`
   );
   sheet(
     t('Parrainage', 'Referral'),

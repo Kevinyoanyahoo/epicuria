@@ -355,7 +355,7 @@ function wire(c, m) {
             badge: 'Première levée de fonds',
             name: c.name,
             lines: [money(res.amount), `${res.equity} % du capital`, city().name],
-            text: `${c.name} lève ${fmt(res.amount)} crédits sur EpicurIA (${res.equity} % du capital) à ${city().name}.`,
+            text: `${c.name} lève ${fmt(res.amount)} crédits sur EpikurIA (${res.equity} % du capital) à ${city().name}.`,
             action: { label: 'Retour au tableau de bord', onClick: () => openStartup('finance') },
           });
           return;
@@ -398,7 +398,7 @@ function wire(c, m) {
           badge: 'Premier rachat',
           name: c.name,
           lines: [target.name, money(target.price), 'LBO'],
-          text: `${c.name} rachète ${target.name} (${fmt(target.price)} crédits) par endettement sur EpicurIA.`,
+          text: `${c.name} rachète ${target.name} (${fmt(target.price)} crédits) par endettement sur EpikurIA.`,
           action: { label: 'Retour au tableau de bord', onClick: () => openStartup('finance') },
         });
         return;

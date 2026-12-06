@@ -54,8 +54,8 @@ function offerFor(ch) {
 export function shareChallenge(score, max) {
   const { url } = challengeLink(score, max);
   const text = t(
-    `Je viens de passer l’entretien EpicurIA avec ${num(score, 1000)}/${num(max, 1000)}. Tu fais mieux ?`,
-    `I just took the EpicurIA interview and scored ${num(score, 1000)}/${num(max, 1000)}. Can you beat it?`
+    `Je viens de passer l’entretien EpikurIA avec ${num(score, 1000)}/${num(max, 1000)}. Tu fais mieux ?`,
+    `I just took the EpikurIA interview and scored ${num(score, 1000)}/${num(max, 1000)}. Can you beat it?`
   );
   sheet(
     t('Défie un ami à l’entretien', 'Challenge a friend'),

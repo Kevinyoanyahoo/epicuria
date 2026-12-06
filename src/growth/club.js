@@ -5,7 +5,7 @@ import { S, save } from '../career/state.js';
 import { dayKey } from './clock.js';
 import { canSpend, noteSpend } from './adult.js';
 
-// Club Epicuria : abonnement mensuel payé en crédits. Il donne du confort et
+// Club Epikuria : abonnement mensuel payé en crédits. Il donne du confort et
 // des objets exclusifs, jamais de l'XP, des promotions ni des certificats.
 const PRICE = 5000;
 const DAYS = 30;
@@ -59,7 +59,7 @@ export function openClub() {
     noteSpend(PRICE);
     setG({ club: { until: Date.now() + DAYS * 86400000, since: Date.now() } });
     unlockCosmetics();
-    toast('Club Epicuria : bienvenue');
+    toast('Club Epikuria : bienvenue');
     openClub();
   });
   bind('clMission', () => openClubMission());
@@ -67,7 +67,7 @@ export function openClub() {
   const active = isClub();
   const left = Math.max(0, Math.ceil((clubUntil() - Date.now()) / 86400000));
   sheet(
-    'Club Epicuria',
+    'Club Epikuria',
     `<div class="card"><b>${active ? `Membre · ${left} jour${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''}` : 'Abonnement mensuel'}</b>
       <div class="muted">${active ? 'Tes avantages sont actifs.' : `${fmt(PRICE)} crédits pour 30 jours.`}</div>
       <div class="btnrow">${active ? '<button class="ghost" onclick="__epAct.clSalon()">Entrer dans le salon</button>' : '<button class="go" onclick="__epAct.clJoin()">Rejoindre le Club</button>'}</div></div>

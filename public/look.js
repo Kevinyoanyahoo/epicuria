@@ -1,4 +1,4 @@
-/* EpicurIA · garde-robe et coiffures des personnages
+/* EpikurIA · garde-robe et coiffures des personnages
    Fournit : les catalogues de personnalisation (teints, coiffures, tenues, accessoires),
    le corps animé (marche avec appuis au sol) et les vêtements dessinés pour
    la silhouette du monde, le portrait et la grande silhouette des scènes. */
