@@ -11,6 +11,8 @@ import { enterBuilding } from './enterBuilding.js';
 import { openPanel } from '../tower/game.js';
 import { lang } from '../growth/store.js';
 import { openStartup, openJobBoard } from './startup/index.js';
+import { openTraining } from './training.js';
+import { curriculumOf } from './curriculum.js';
 import { reputationMarkup } from '@/career/reputation.js';
 
 // Derrière la fenêtre d'inscription : la tour 3D, jamais l'ancien rendu pixelisé.
@@ -404,60 +406,19 @@ export function openTrainings() {
   const rows = TRAININGS.map((t) => {
     const own = hasTraining(t.id);
     return `<div class="row">
-      <div class="who"><b>${t.name}</b><small>${own ? 'Certifié · niveau ' + trainingLevel(t.id) : t.cost + ' crédits · quiz de validation'}</small></div>
+      <div class="who"><b>${t.name}</b><small>${own ? 'Certifié · niveau ' + trainingLevel(t.id) : `${t.cost} crédits · cours + ${(curriculumOf(t.id) || { q: [] }).q.length} questions`}</small></div>
       ${own ? '<span class="pill ok">Certificat</span>' : `<button class="go" data-buy="${t.id}">${t.cost} cr</button>`}
     </div>`;
   }).join('');
   sheet('Formations', `<div class="row" style="border:0;background:transparent;padding:0 0 8px"><div class="who"><b>${cr} crédits</b><small>Un certificat ouvre une « option éclairée » dans les missions.</small></div></div>${rows}<button class="ghost" id="epBack2">← Carrière</button>`);
   all('[data-buy]').forEach((b) => {
-    b.onclick = () => openQuiz(b.dataset.buy);
+    b.onclick = () => openTraining(b.dataset.buy);
   });
   const back = q('#epBack2');
   if (back) back.onclick = openCareer;
 }
 
-export function openQuiz(id) {
-  const t = trainingOf(id);
-  if (!t) return;
-  const qz = t.q[0];
-  sheet(
-    'Quiz · ' + t.name,
-    `<div class="q"><b>${qz[0]}</b>
-      ${qz[1].map((opt, i) => `<button class="opt" data-a="${i}">${opt}</button>`).join('')}
-     </div>
-     <div id="epQuizOut" class="why"></div>
-     <button class="ghost" id="epQuizBack" style="margin-top:8px">Annuler</button>`
-  );
-  let paid = false;
-  all('[data-a]').forEach((b) => {
-    b.onclick = () => {
-      if (paid) return;
-      paid = true;
-      const ok = Number(b.dataset.a) === qz[1];
-      const res = buyTraining(id);
-      const out = q('#epQuizOut');
-      if (!ok) {
-        if (res.ok) {
-          // Remboursé : le quiz doit être réussi.
-          const s = S();
-          if (s) s.cr += t.cost;
-          save();
-        }
-        if (out) out.textContent = 'Réponse incorrecte. Formation non validée, crédits rendus.';
-        return;
-      }
-      if (!res.ok) {
-        if (out) out.textContent = res.why;
-        return;
-      }
-      certify(id);
-      card('formation', `Certification « ${t.name} »`);
-      if (out) out.innerHTML = `<b>Certificat obtenu : ${t.name}</b><br>Grâce à ta formation, une option éclairée peut apparaître en mission.`;
-    };
-  });
-  const back = q('#epQuizBack');
-  if (back) back.onclick = openTrainings;
-}
+
 
 /* ---------- 10. cartes ---------- */
 export function openCards() {

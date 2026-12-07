@@ -1,5 +1,6 @@
 import { S, career, payDaily, promoPending, onMissionDone, toast } from './state.js';
 import { trainingOf } from './data.js';
+import { curriculumOf } from './curriculum.js';
 import { openOnboarding } from './panels.js';
 
 // Branchements discrets sur le jeu existant : aucune logique du jeu n'est réécrite.
@@ -83,7 +84,8 @@ export function installHooks() {
     if (!t) return;
     const el = document.createElement('div');
     el.className = 'epHint';
-    el.textContent = `Grâce à ta formation ${t.name} : ${HINTS[t.comp] || 'appuie ta décision sur des faits vérifiables'}.`;
+    const cur = curriculumOf(id);
+    el.textContent = `Grâce à ta formation ${t.name} : ${(cur && cur.reminder) || HINTS[t.comp] || 'appuie ta décision sur des faits vérifiables'}.`;
     box.prepend(el);
     setTimeout(() => el.remove(), 14000);
   });

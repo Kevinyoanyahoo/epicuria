@@ -124,14 +124,14 @@ export function offersFor(emp, trackId, lv) {
 }
 
 export const TRAININGS = [
-  { id: 'analyse-financiere', name: 'Analyse financière', cost: 180, comp: 'finance', q: [['Un ratio de liquidité générale inférieur à 1 signifie…', ['La trésorerie couvre le court terme', 'Le passif courant dépasse l’actif courant', 'La marge nette est négative', 'Le chiffre d’affaires baisse'], 1]] },
-  { id: 'negociation', name: 'Négociation', cost: 160, comp: 'commercial', q: [['En négociation, la meilleure première question est…', ['Quel est votre dernier prix ?', 'Qu’est-ce qui compte le plus pour vous dans cet accord ?', 'Pouvez-vous baisser de 20 % ?', 'Signez-vous aujourd’hui ?'], 1]] },
-  { id: 'gestion-projet', name: 'Gestion de projet', cost: 170, comp: 'ingenierie', q: [['Le chemin critique d’un projet est…', ['La liste des tâches les plus chères', 'La séquence de tâches qui fixe la durée totale', 'Le planning des réunions', 'Les tâches les plus risquées'], 1]] },
-  { id: 'ia-generative', name: 'IA générative et éthique', cost: 220, comp: 'tech', q: [['Un modèle génératif produit une donnée client erronée. Que faire ?', ['La publier, elle est plausible', 'La vérifier et documenter sa source avant tout usage', 'La supprimer sans trace', 'Changer de modèle'], 1]] },
-  { id: 'droit-affaires', name: 'Droit des affaires', cost: 200, comp: 'conformite', q: [['Une clause de non-concurrence sans contrepartie est…', ['Valable si signée', 'Potentiellement nulle', 'Obligatoire', 'Réservée aux cadres'], 1]] },
-  { id: 'leadership', name: 'Leadership', cost: 190, comp: 'management', q: [['Un collaborateur en difficulté demande d’abord…', ['Un avertissement écrit', 'Un entretien pour comprendre la cause', 'Une baisse de salaire', 'Un changement d’équipe'], 1]] },
-  { id: 'prise-de-parole', name: 'Prise de parole', cost: 140, comp: 'commercial', q: [['Un comité de direction retient surtout…', ['La densité des chiffres', 'Un message clair et une décision demandée', 'La durée de la présentation', 'Le nombre de slides'], 1]] },
-  { id: 'entretien', name: 'Entretien d’embauche', cost: 120, comp: 'management', q: [['À la question « vos défauts ? », il faut…', ['Dire qu’on n’en a pas', 'Citer un défaut réel et le progrès engagé', 'Parler d’un ancien collègue', 'Éviter la question'], 1]] },
+  { id: 'analyse-financiere', name: 'Analyse financière', cost: 180, comp: 'finance' },
+  { id: 'negociation', name: 'Négociation', cost: 160, comp: 'commercial' },
+  { id: 'gestion-projet', name: 'Gestion de projet', cost: 170, comp: 'ingenierie' },
+  { id: 'ia-generative', name: 'IA générative et éthique', cost: 220, comp: 'tech' },
+  { id: 'droit-affaires', name: 'Droit des affaires', cost: 200, comp: 'conformite' },
+  { id: 'leadership', name: 'Leadership', cost: 190, comp: 'management' },
+  { id: 'prise-de-parole', name: 'Prise de parole', cost: 140, comp: 'commercial' },
+  { id: 'entretien', name: 'Entretien d’embauche', cost: 120, comp: 'management' },
 ];
 
 export function trainingOf(id) {
