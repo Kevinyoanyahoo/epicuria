@@ -45,6 +45,9 @@ export function installCareer() {
     startup: openStartup,
     jobs: openJobBoard,
   };
+  // « Savoirs et formations » (menu de la tour, étagères, terminal, fil rouge)
+  // ouvre le vrai parcours : la leçon, puis le quiz de plusieurs questions.
+  window.panelSavoirs = () => openTrainings();
   installStartup();
   installHooks();
 }

@@ -85,6 +85,7 @@ export async function mountTower() {
   let near = null;
   let moving = false;
   let disposed = false;
+  let suspended = false;
   let room = null;
   let uid = null;
 
@@ -95,7 +96,7 @@ export async function mountTower() {
     onCity: () => openCity(),
     onTop: () => toggleTop(),
     onFull: () => toggleFull(),
-    onExit: () => dispose(),
+    onExit: () => quitToHome(),
     onInteract: () => doInteract(),
     onEmote: (text) => emote(text),
   });
@@ -842,7 +843,7 @@ export async function mountTower() {
   let wasStaging = false;
 
   function frame(t) {
-    if (disposed) return;
+    if (disposed || suspended) return;
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
     last = t;
@@ -927,9 +928,44 @@ export async function mountTower() {
   await wait(160);
   hud.openDoors();
 
+  // Sortie vers l'accueil : la tour est suspendue, jamais détruite. La toile et
+  // son contexte 3D restent vivants, donc revenir en partie ne reconstruit rien
+  // (c'est la reconstruction qui laissait un écran noir au retour).
+  function quitToHome() {
+    if (disposed || suspended) return;
+    suspended = true;
+    cancelAnimationFrame(raf);
+    if (document.fullscreenElement) {
+      try {
+        document.exitFullscreen();
+      } catch (e) {}
+    }
+    stopMusic();
+    // Détachée du document mais pas détruite : le contexte WebGL survit.
+    hud.root.remove();
+    window.__twPaused = true;
+    document.body.style.overflow = prevOverflow;
+    if (typeof window.show === 'function') window.show('#sTitle');
+  }
+
+  function resumeGame() {
+    if (disposed || !suspended) return;
+    suspended = false;
+    window.__twPaused = false;
+    document.body.appendChild(hud.root);
+    document.body.style.overflow = 'hidden';
+    resize();
+    last = 0;
+    startMusic();
+    raf = requestAnimationFrame(frame);
+  }
+
   function dispose() {
     if (disposed) return;
     disposed = true;
+    // Le quartier a son propre rendu : il se ferme avec la tour, sinon il garde
+    // l'écran et l'écran noir revient au lancement suivant.
+    import('../career/district/scene.js').then((m) => m.leaveDistrict()).catch(() => {});
     cancelAnimationFrame(raf);
     window.removeEventListener('resize', resize);
     canvas.removeEventListener('pointerdown', onTapDown);
@@ -976,6 +1012,7 @@ export async function mountTower() {
     }
     stage.dispose();
     delete window.__twTower;
+    delete window.__twPaused;
     window.__epFirstFrame = false;
     renderer.dispose();
     menu.dispose();
@@ -987,5 +1024,5 @@ export async function mountTower() {
     if (typeof window.show === 'function') window.show('#sTitle');
   }
 
-  return { dispose };
+  return { dispose, suspend: quitToHome, resume: resumeGame, isPaused: () => suspended };
 }

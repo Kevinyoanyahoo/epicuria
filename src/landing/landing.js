@@ -311,6 +311,11 @@ export function installLanding() {
   const q = (s) => el.querySelector(s);
 
   q('#epCta').onclick = () => {
+    // Partie déjà ouverte puis suspendue : on la reprend sans rien recharger.
+    if (typeof window.__epResumeTower === 'function' && window.__epResumeTower()) {
+      show(false);
+      return;
+    }
     if (!hasSave()) {
       openNewGame();
       return;
@@ -318,8 +323,12 @@ export function installLanding() {
     const target = document.getElementById('bContinue');
     if (target) target.click();
   };
-  q('#epNew').onclick = () => openNewGame();
+  q('#epNew').onclick = () => {
+    if (typeof window.__epDisposeTower === 'function') window.__epDisposeTower();
+    openNewGame();
+  };
   q('#epCode').onclick = () => {
+    if (typeof window.__epDisposeTower === 'function') window.__epDisposeTower();
     const b = document.getElementById('bRestore');
     if (b) b.click();
     else if (typeof window.toast2 === 'function') window.toast2('Le code de sauvegarde est dans ton profil');

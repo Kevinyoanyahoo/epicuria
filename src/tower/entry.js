@@ -19,6 +19,21 @@ export function reloadTower() {
 
 export function installTowerEntry() {
   window.__epReloadTower = reloadTower;
+  // Reprendre une partie suspendue : rien n'est reconstruit, donc aucun écran noir.
+  window.__epResumeTower = () => {
+    if (!mounted || typeof mounted.isPaused !== 'function' || !mounted.isPaused()) return false;
+    mounted.resume();
+    return true;
+  };
+  // Nouvelle partie ou reprise par code : on repart d'une tour neuve.
+  window.__epDisposeTower = () => {
+    if (!mounted) return;
+    const m = mounted;
+    mounted = null;
+    try {
+      m.dispose();
+    } catch (e) {}
+  };
   // Entrer dans le jeu (Continuer, Nouvelle partie, accueil) ouvre la tour.
   const start = window.startPlaza;
   if (typeof start === 'function' && !start.__towerWrapped) {
@@ -69,7 +84,15 @@ function retryLow() {
 }
 
 export async function openTower() {
-  if (mounted || loading) return;
+  if (mounted) {
+    // Tour suspendue (retour depuis l'accueil) : on la reprend telle quelle.
+    if (typeof mounted.isPaused === 'function' && mounted.isPaused()) {
+      mounted.resume();
+      return;
+    }
+    return;
+  }
+  if (loading) return;
   // Appareil sans WebGL : on le dit au lieu de laisser un écran noir.
   if (!webglAvailable()) {
     showFatal({
@@ -124,10 +147,15 @@ export async function openTower() {
         app.dispose();
         mounted = null;
       },
+      suspend: app.suspend,
+      resume: app.resume,
+      isPaused: app.isPaused,
     };
     // On atterrit directement sur l'esplanade du quartier des affaires.
     // Après un vol, on reste sur le toit de la tour d'arrivée.
     setTimeout(() => {
+      // Partie déjà quittée entre-temps : on n'ouvre pas le quartier par-dessus l'accueil.
+      if (window.__twPaused) return;
       if (window.__epArriveRoof) {
         window.__epArriveRoof = false;
         return;
