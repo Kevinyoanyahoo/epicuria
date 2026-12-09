@@ -38,7 +38,9 @@ export async function claim(code) {
   if (!clean || clean === myCode()) return;
   setG({ pendingCode: clean });
   const r = await api('claim', { code: clean });
-  if (r && r.ok) {
+  // Le code reste en attente tant que le filleul n'a pas joué : le parrainage
+  // sera enregistré plus tard, à la première progression validée.
+  if (r && r.ok && !r.pending) {
     setG({ pendingCode: '' });
     toast(t('Parrainage enregistré, merci !', 'Referral recorded, thank you!'));
   }

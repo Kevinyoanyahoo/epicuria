@@ -41,7 +41,14 @@ export default async function (req) {
     const account = progress[0] || null;
     const balance = Math.max(0, Math.round(Number(account && account.cr) || 0));
     if (!account || balance < fee) return Response.json({ ok: false, reason: 'credits' }, { status: 402 });
-    await base44.asServiceRole.entities.Progress.update(account.id, { cr: balance - fee });
+    // Débit atomique : la condition « solde suffisant » et le débit sont une
+    // seule opération. Deux requêtes concurrentes ne peuvent donc pas passer la
+    // vérification avec le même solde et repartir sans payer.
+    const debit = await base44.asServiceRole.entities.Progress.updateMany(
+      { id: account.id, cr: { $gte: fee } },
+      { $inc: { cr: -fee } }
+    );
+    if (!debit || Number(debit.updated) !== 1) return Response.json({ ok: false, reason: 'credits' }, { status: 402 });
 
     let transfer = null;
     try {
@@ -55,7 +62,7 @@ export default async function (req) {
       });
     } catch (e) {
       // Le transfert n'a pas été créé : le débit est rendu au visiteur.
-      await base44.asServiceRole.entities.Progress.update(account.id, { cr: balance }).catch(() => {});
+      await base44.asServiceRole.entities.Progress.updateMany({ id: account.id }, { $inc: { cr: fee } }).catch(() => {});
       throw e;
     }
     await base44.asServiceRole.entities.Apartment.update(apartmentId, {

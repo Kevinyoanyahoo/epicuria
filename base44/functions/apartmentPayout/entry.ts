@@ -21,26 +21,42 @@ export default async function (req) {
       { limit: 50 }
     );
     const list = page && page.items ? page.items : [];
-    const ids = [];
+    if (!list.length) return Response.json({ ok: true, total: 0, count: 0 });
+
+    // Le solde serveur doit exister avant qu'un transfert soit marqué payé.
+    const rows = listOf(await base44.asServiceRole.entities.Progress.filter({ uid: user.id }, '-created_date', 1));
+    const account = rows[0] || null;
+    if (!account) return Response.json({ ok: true, total: 0, count: 0 });
+
+    // Chaque transfert est réclamé par une transition conditionnelle
+    // « pending → paid » : deux appels concurrents ne peuvent pas la réussir
+    // tous les deux, donc un versement n'est jamais encaissé deux fois.
     let total = 0;
-    list.forEach((t) => {
+    let count = 0;
+    for (let i = 0; i < list.length; i++) {
+      const t = list[i];
       const amount = Math.round(Number(t.amount) || 0);
-      if (amount < MIN_FEE || amount > MAX_FEE) return;
+      if (amount < MIN_FEE || amount > MAX_FEE) continue;
+      const claim = await base44.asServiceRole.entities.CreditTransfer.updateMany(
+        { id: t.id, status: 'pending' },
+        { $set: { status: 'paid' } }
+      );
+      if (!claim || Number(claim.updated) !== 1) continue;
       total += Math.round(amount * SHARE);
-      ids.push(t.id);
-    });
-    if (ids.length) {
-      await base44.asServiceRole.entities.CreditTransfer.updateMany({ id: { $in: ids } }, { $set: { status: 'paid' } });
-      if (total > 0) {
-        const rows = listOf(await base44.asServiceRole.entities.Progress.filter({ uid: user.id }, '-created_date', 1));
-        const account = rows[0] || null;
-        if (account) {
-          const cr = Math.max(0, Math.round(Number(account.cr) || 0)) + total;
-          await base44.asServiceRole.entities.Progress.update(account.id, { cr: Math.min(cr, CEIL_CR) });
-        }
-      }
+      count += 1;
     }
-    return Response.json({ ok: true, total, count: ids.length });
+
+    if (total > 0) {
+      const current = Math.max(0, Math.round(Number(account.cr) || 0));
+      const gain = Math.min(total, Math.max(0, CEIL_CR - current));
+      if (gain > 0) {
+        // Incrément atomique : deux versements simultanés s'additionnent au lieu
+        // de s'écraser l'un l'autre.
+        await base44.asServiceRole.entities.Progress.updateMany({ id: account.id }, { $inc: { cr: gain } });
+      }
+      total = gain;
+    }
+    return Response.json({ ok: true, total, count });
   } catch (error) {
     return Response.json({ ok: false, reason: 'failed', error: error.message }, { status: 500 });
   }

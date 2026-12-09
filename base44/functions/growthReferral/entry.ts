@@ -4,6 +4,11 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 // quand le filleul crée son compte, badge Ambassadeur à 10 filleuls.
 const AMBASSADOR_AT = 10;
 const BONUS = 200;
+// Un compte créé ne suffit pas : il faut une progression validée par le serveur
+// (saveProgress) pour qu'un parrainage compte et rapporte le bonus.
+const MIN_XP = 150;
+
+const listOf = (page) => (Array.isArray(page) ? page : (page && page.items) || []);
 
 function codeFor(uid) {
   const s = String(uid || '');
@@ -68,6 +73,14 @@ export default async function (req) {
       const claimed = Array.isArray(rec.claimed) ? rec.claimed : [];
       if (claimed.includes(user.id)) {
         return Response.json({ ok: true, already: true, count: Math.max(0, Math.round(rec.count || 0)) });
+      }
+
+      // Preuve d'un vrai joueur : l'XP vient de saveProgress, jamais du client.
+      // Créer des comptes en série ne rapporte donc aucun crédit.
+      const prog = listOf(await admin.entities.Progress.filter({ uid: user.id }, '-created_date', 1));
+      const pts = Math.max(0, Math.round(Number((prog[0] || {}).pts) || 0));
+      if (pts < MIN_XP) {
+        return Response.json({ ok: true, pending: true, count: Math.max(0, Math.round(rec.count || 0)) });
       }
 
       const count = Math.max(0, Math.round(rec.count || 0)) + 1;
